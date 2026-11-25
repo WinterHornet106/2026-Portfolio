@@ -1392,6 +1392,19 @@
       c._lamp = over;
     }, { passive: true });
 
+    // Entering a page stirs the air (24 Nov 2026, Jay): the lamp gets a small
+    // push, about 9 degrees of sway, so it's already moving as it lights up.
+    // Coming back to a kept page (Back button) does it again if it's at rest.
+    const breeze = () => {
+      if (mode !== "hang" || raf) return;
+      const v = (Math.random() < 0.5 ? -1 : 1) * 0.68;
+      st[1] += v; st[3] += v;
+      beam.style.willChange = "transform";
+      raf = requestAnimationFrame(tick);
+    };
+    breeze();
+    window.addEventListener("pageshow", (e) => { if (e.persisted) breeze(); });
+
     // Keyboard: a see-through button over the lamp, last in the tab order.
     const key = document.createElement("button");
     key.type = "button";
