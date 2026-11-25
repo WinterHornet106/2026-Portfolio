@@ -1050,8 +1050,23 @@
           <radialGradient id="lampBulb" cx=".42" cy=".38" r=".7">
             <stop offset="0" class="lamp-bulb-a" stop-color="#6f6a60"/><stop offset="1" class="lamp-bulb-b" stop-color="#3b3833"/>
           </radialGradient>
+          <radialGradient id="lampArc">
+            <stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#dff0ff" stop-opacity=".9"/>
+            <stop offset=".4" stop-color="#ffcf8a" stop-opacity=".28"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+          </radialGradient>
         </defs>
-        <line x1="100" y1="0" x2="100" y2="112" stroke="#2b2f36" stroke-width="2.4"/>
+        <path class="lamp-cord" d="M100 0 L100 108" stroke="#2b2f36" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle class="lamp-arc" r="0" fill="url(#lampArc)"/>
+        <g class="lamp-sparks" fill="none" stroke-linecap="round">
+          <path stroke="#c2410c" stroke-width="1.5"/><path stroke="#ff8a2a" stroke-width="1.9"/>
+          <path stroke="#ffd27a" stroke-width="2.2"/><path stroke="#fffdf2" stroke-width="2.4"/>
+        </g>
+        <g class="lamp-rod" visibility="hidden">
+          <line x1="100" y1="-12" x2="100" y2="0" stroke="#4a505a" stroke-width="5"/>
+          <line x1="99" y1="-12" x2="99" y2="0" stroke="#fff" stroke-opacity=".16" stroke-width="1.4"/>
+          <circle cx="100" cy="0" r="5.5" fill="#4a505a"/><circle cx="98.6" cy="-1.4" r="1.8" fill="#fff" fill-opacity=".25"/>
+        </g>
+        <g class="lamp-shade">
         <rect x="93" y="104" width="14" height="16" rx="3" fill="#2f343c"/>
         <rect x="95" y="105" width="3" height="14" rx="1.5" fill="#fff" fill-opacity=".12"/>
         <path d="M100 118 C64 118 40 146 34 192 L166 192 C160 146 136 118 100 118 Z" fill="url(#lampShade)"/>
@@ -1072,6 +1087,7 @@
           <ellipse class="lamp-halo" cx="100" cy="196" rx="30" ry="12" fill="#ffe2b0"/>
           <circle cx="100" cy="194" r="12" fill="url(#lampBulb)"/>
         </g>
+        </g>
       </svg>`;
     document.body.prepend(room);
     // The product cards (and the project pages' demo panels) wait in the dark
@@ -1084,6 +1100,305 @@
     const lit = () => html.classList.add("lamp-lit");
     if (prefersReduced) { on(); lit(); }
     else { setTimeout(on, 900); setTimeout(lit, 900 + 500); }
+    if (!prefersReduced) swingLamp(room);
+  }
+
+  // ---------- The lamp swings when tapped (24 Nov 2026, Jay) ----------
+  // A real double pendulum: the cord (length L1, pinned to the ceiling) and
+  // the shade (a rigid body hinged on the cord's end), with the exact coupled
+  // equations of motion stepped by RK4 at 240Hz. Forces: gravity, friction at
+  // the ceiling (viscous, plus the hook's dry friction, which brings it to rest), air drag on the shade (grows with speed squared) and a stiff,
+  // damped joint where cord meets shade, so the shade lags and tips. A tap is
+  // an impulse at the spot you hit, so the rim kicks harder than the cap; like
+  // a real hand it adds less the faster the lamp already moves. Taps push the
+  // way it's going, so they build: sway, big swings, then full loops. A loop
+  // round the ceiling would be off screen, so as the energy nears what a loop
+  // needs, a sprung rod lowers the pivot (its acceleration is felt as extra or
+  // less gravity) and pulls back up as the lamp calms. Lengths are the SVG's
+  // own units (200 wide). The beam is fixed to the shade and swings with it.
+  //
+  // It can come off (24 Nov 2026, Jay). Looping fast pulls the cord past its
+  // strength for part of every turn; once it has spent SNAP seconds over that
+  // and gone round three times, it breaks at the bottom of a loop, where the
+  // pull peaks. The shade is then a free body: it keeps the speed and spin it
+  // had, with gravity and air drag, bounces off the screen's sides and falls
+  // out of view, and its light cuts out. The bare cord whips and
+  // is wound in as the rod springs back up, then a new lamp is lowered on a
+  // spring, sways from its own drop and switches on.
+  function swingLamp(room) {
+    const svg = room.querySelector(".lamp");
+    const cord = room.querySelector(".lamp-cord");
+    const rod = room.querySelector(".lamp-rod");
+    const shade = room.querySelector(".lamp-shade");
+    const beam = room.querySelector(".lamp-light");
+    const arc = room.querySelector(".lamp-arc");
+    const sparkPaths = [...room.querySelectorAll(".lamp-sparks path")];
+    const L1 = 108, L2 = 52, M1 = 0.12, M2 = 1, I2 = 784, G = 2600;
+    const A = (M1 + M2) * L1 * L1, B = M2 * L1 * L2, C = M2 * L2 * L2 + I2;
+    const PIVOT_DRAG = 9000, HOOK = 5000, AIR = 5e-5, JOINT_K = 90000, JOINT_D = 9000;
+    const TAP = 345, HAND = 2600;           // impulse, and how fast a hand can hit
+    const ROD = 224, ROD_W = 6;             // full drop, and its spring's frequency
+    const E_LOOP = 2 * G * (M1 * L1 + M2 * (L1 + L2));
+    let st = [0, 0, 0, 0];                  // cord angle, speed, shade angle, speed
+    let rodY = 0, rodV = 0, raf = 0, last = 0, acc = 0;
+    const STRENGTH = 12000, SNAP = 1.1;     // cord's safe pull, and seconds over it
+    const UP = -270, LOWER_W = 5.5;         // new lamp starts this far up; its spring
+    let mode = "hang";                      // hang, gone (broken off), lower (new one)
+    let strain = 0, turns = 0, pull = 0;    // wear on this cord
+    let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
+    let fly = null, len = L1, lenV = 0;     // the loose shade; the bare cord's length
+
+    const solve = (d, q1, q2) => {          // accelerations from generalised forces
+      const b = B * Math.cos(d), det = A * C - b * b;
+      return [(C * q1 - b * q2) / det, (A * q2 - b * q1) / det];
+    };
+    const deriv = ([t1, w1, t2, w2], g) => {
+      const d = t1 - t2, sn = Math.sin(d);
+      const c1 = Math.cos(t1), s1 = Math.sin(t1), c2 = Math.cos(t2), s2 = Math.sin(t2);
+      const vx = L1 * w1 * c1 + L2 * w2 * c2, vy = -L1 * w1 * s1 - L2 * w2 * s2;
+      const drag = AIR * Math.hypot(vx, vy);
+      const joint = JOINT_K * (t2 - t1) + JOINT_D * (w2 - w1);
+      const q1 = -B * sn * w2 * w2 - (M1 + M2) * g * L1 * s1 - PIVOT_DRAG * w1
+        - HOOK * Math.tanh(w1 / 0.006) + joint
+        - drag * L1 * (vx * c1 - vy * s1);
+      const q2 = B * sn * w1 * w1 - M2 * g * L2 * s2 - joint - drag * L2 * (vx * c2 - vy * s2);
+      const [a1, a2] = solve(d, q1, q2);
+      return [w1, a1, w2, a2];
+    };
+    const add = (a, k, h) => a.map((v, i) => v + k[i] * h);
+    const energy = () => {
+      const [t1, w1, t2, w2] = st;
+      return 0.5 * A * w1 * w1 + 0.5 * C * w2 * w2 + B * w1 * w2 * Math.cos(t1 - t2)
+        + G * ((M1 + M2) * L1 * (1 - Math.cos(t1)) + M2 * L2 * (1 - Math.cos(t2)));
+    };
+    const step = (h) => {
+      const e = Math.min(1, Math.max(0, (energy() / E_LOOP - 0.2) / 0.35));
+      const ra = ROD_W * ROD_W * (ROD * e * e * (3 - 2 * e) - rodY) - 2 * ROD_W * rodV;
+      rodV += ra * h; rodY += rodV * h;
+      if (rodY < 0) { rodY = 0; if (rodV < 0) rodV = 0; }
+      let da = 0;
+      if (mode === "lower") {
+        da = -LOWER_W * LOWER_W * drop - 2 * 0.6 * LOWER_W * dropV;
+        dropV += da * h; drop += dropV * h;
+      }
+      const g = Math.max(G * 0.25, G - ra - da);
+      const k1 = deriv(st, g), k2 = deriv(add(st, k1, h / 2), g);
+      const k3 = deriv(add(st, k2, h / 2), g), k4 = deriv(add(st, k3, h), g);
+      st = st.map((v, i) => v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+      // Keep whole turns out of the cord's angle (both together: the joint
+      // only cares about the difference).
+      const turn = Math.round(st[0] / (2 * Math.PI)) * 2 * Math.PI;
+      if (turn) { st[0] -= turn; st[2] -= turn; turns++; }
+      if (mode !== "hang") return;
+      const was = pull;
+      pull = M2 * (g * Math.cos(st[0]) + L1 * st[1] * st[1] + L2 * st[3] * st[3]);
+      if (pull > STRENGTH) strain += h;
+      if (strain > SNAP && turns >= 3 && pull > STRENGTH && pull < was && Math.abs(st[0]) < 0.3) snap();
+    };
+    const snap = () => {
+      const [t1, w1, t2, w2] = st;
+      const s1 = Math.sin(t1), c1 = Math.cos(t1), s2 = Math.sin(t2), c2 = Math.cos(t2);
+      fly = {
+        x: 100 + L1 * s1 + L2 * s2, y: rodY + L1 * c1 + L2 * c2, a: t2, w: w2,
+        vx: L1 * w1 * c1 + L2 * w2 * c2, vy: rodV - L1 * w1 * s1 - L2 * w2 * s2,
+      };
+      const s = scale(), half = (room.clientWidth / 2) / s - 62;
+      fly.lo = 100 - half; fly.hi = 100 + half;
+      mode = "gone"; len = L1; lenV = 0; wait = 0;
+      room.classList.add("is-cut");
+      spit(34, 900);
+      if (navigator.vibrate) { try { navigator.vibrate(25); } catch {} }
+    };
+    // After the snap: the loose shade falls freely; the bare cord is a light
+    // pendulum being reeled in (it speeds up as it shortens, like a skater).
+    // Sparks from the live end (24 Nov 2026, Jay): a burst at the break, then
+    // the cable shorts again at random, less and less often, for LIVE seconds.
+    // Each is a hot speck thrown off in any direction on top of the cable
+    // end's own speed, with gravity and air drag, cooling from white through
+    // yellow and orange to red; drawn as a streak the length of its motion.
+    const LIVE = 1;
+    let sparks = [], flash = 0;
+    const tip = () => [100 + len * Math.sin(st[0]), rodY + len * Math.cos(st[0])];
+    const spit = (n, power) => {
+      const [x, y] = tip(), tv = len * st[1];
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 2 * Math.PI, v = power * (0.25 + 0.75 * Math.random());
+        sparks.push({ x, y, age: 0, life: 0.2 + 0.55 * Math.random(),
+          vx: 0.35 * tv * Math.cos(st[0]) + v * Math.cos(a), vy: -0.35 * tv * Math.sin(st[0]) + v * Math.sin(a) - 120 });
+      }
+      flash = Math.max(flash, Math.min(1, n / 22));
+    };
+    const stepSparks = (h) => {
+      if (wait < LIVE && len > 4 && Math.random() < h * 16 * (1 - wait / LIVE)) spit(4 + Math.floor(Math.random() * 7), 620);
+      flash *= Math.exp(-h * 22);
+      sparks.forEach((p) => {
+        p.age += h;
+        p.vx -= 1.8 * p.vx * h; p.vy += (G * 0.8 - 1.8 * p.vy) * h;
+        p.x += p.vx * h; p.y += p.vy * h;
+      });
+      sparks = sparks.filter((p) => p.age < p.life);
+    };
+    const drawSparks = () => {
+      const d = ["", "", "", ""];
+      sparks.forEach((p) => {
+        const t = p.age / p.life, k = t < 0.18 ? 3 : t < 0.5 ? 2 : t < 0.78 ? 1 : 0, l = 0.014 * (1 - 0.6 * t);
+        d[k] += `M${p.x.toFixed(1)} ${p.y.toFixed(1)}l${(-p.vx * l).toFixed(1)} ${(-p.vy * l).toFixed(1)}`;
+      });
+      sparkPaths.forEach((el, i) => el.setAttribute("d", d[i]));
+      const [x, y] = tip();
+      arc.setAttribute("cx", x.toFixed(1)); arc.setAttribute("cy", y.toFixed(1));
+      arc.setAttribute("r", flash > 0.03 ? (95 * Math.sqrt(flash)).toFixed(1) : "0");
+      arc.setAttribute("opacity", Math.min(1, flash * 1.3).toFixed(2));
+    };
+    const stepGone = (h) => {
+      stepSparks(h);
+      if (fly) {
+        const d = AIR * Math.hypot(fly.vx, fly.vy);
+        fly.vx -= d * fly.vx * h; fly.vy += (G - d * fly.vy) * h; fly.w -= 0.15 * fly.w * h;
+        fly.x += fly.vx * h; fly.y += fly.vy * h; fly.a += fly.w * h;
+        // The sides of the screen are the room's walls: it bounces off them
+        // losing half its speed, and scraping the wall turns it.
+        const wall = fly.x < fly.lo ? fly.lo : fly.x > fly.hi ? fly.hi : null;
+        if (wall !== null && (fly.x - wall) * fly.vx > 0) {
+          fly.w = 0.5 * fly.w + Math.sign(fly.vx) * fly.vy * 0.004;
+          fly.vx *= -0.45; fly.vy *= 0.85;
+        }
+        if (wall !== null) fly.x = wall;
+      }
+      wait += h;
+      const ra = -ROD_W * ROD_W * rodY - 2 * ROD_W * rodV;
+      if (wait > 0.25) { rodV += ra * h; rodY = Math.max(0, rodY + rodV * h); }
+      if (wait > 0.45 && len > 0) { lenV -= 420 * h; len = Math.max(0, len + lenV * h); }
+      if (len > 1) {
+        const a = -(G / Math.max(len, 25)) * Math.sin(st[0]) - 2 * (lenV / Math.max(len, 25)) * st[1] - 2.2 * st[1];
+        st[1] = Math.max(-24, Math.min(24, st[1] + a * h)); st[0] += st[1] * h;
+      }
+    };
+    const stepAny = (h) => (mode === "gone" ? stepGone(h) : step(h));
+
+    const hinge = () => [100 + L1 * Math.sin(st[0]), rodY + drop + L1 * Math.cos(st[0])];
+    const scale = () => svg.clientWidth / 200;
+    const draw = () => {
+      const loose = mode === "gone";
+      const t2 = loose && fly ? fly.a : st[2], deg = (-t2 * 180) / Math.PI;
+      const sx = Math.sin(t2), cx = Math.cos(t2);
+      const [x, y] = !loose ? hinge() : fly ? [fly.x - L2 * sx, fly.y - L2 * cx] : [100, -600];
+      const pv = rodY + drop;
+      if (loose) {
+        cord.setAttribute("d", `M100 ${rodY.toFixed(2)} L${(100 + len * Math.sin(st[0])).toFixed(2)} ${(rodY + len * Math.cos(st[0])).toFixed(2)}`);
+        cord.setAttribute("visibility", len > 0.5 ? "visible" : "hidden");
+      } else {
+        cord.setAttribute("visibility", "visible");
+        cord.setAttribute("d", `M100 ${Math.min(0, pv).toFixed(2)} L100 ${pv.toFixed(2)} Q${(x - sx * 40).toFixed(2)} ${(y - cx * 40).toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)}`);
+      }
+      if (loose) drawSparks();
+      shade.setAttribute("transform", `translate(${(x - 100).toFixed(2)} ${(y - 108).toFixed(2)}) rotate(${deg.toFixed(3)} 100 108)`);
+      rod.setAttribute("visibility", rodY > 0.3 ? "visible" : "hidden");
+      rod.setAttribute("transform", `translate(0 ${rodY.toFixed(2)})`);
+      rod.querySelectorAll("line").forEach((l) => l.setAttribute("y1", (-rodY - 12).toFixed(2)));
+      const s = scale();
+      beam.style.transform = `translate(${((x + 84 * sx - 100) * s).toFixed(2)}px, ${((y + 84 * cx - 192) * s).toFixed(2)}px) rotate(${deg.toFixed(3)}deg)`;
+    };
+    const tick = (now) => {
+      acc += Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+      last = now;
+      while (acc >= 1 / 240) { stepAny(1 / 240); acc -= 1 / 240; }
+      if (mode === "gone") {
+        // Off the page once it's past an edge of what's on screen.
+        if (fly) {
+          const s = scale(), b = svg.getBoundingClientRect();
+          const cy = b.top + fly.y * s;
+          if (cy > innerHeight + 140 || wait > 4) { fly = null; beam.style.visibility = "hidden"; }
+        }
+        if (!fly && len <= 0 && rodY < 0.5 && wait > 2.1) {
+          // A new lamp, dark, up in the ceiling; a nudge so it sways on arrival.
+          mode = "lower"; drop = UP; dropV = 0; wait = 0; rodY = rodV = 0;
+          st = [0, 0.5 * (Math.random() < 0.5 ? -1 : 1), 0, 0];
+          strain = turns = pull = 0;
+          room.classList.remove("is-on", "is-cut");
+        }
+      } else if (mode === "lower" && Math.abs(drop) < 1 && Math.abs(dropV) < 12) {
+        mode = "hang"; drop = dropV = 0;
+        beam.style.visibility = "";
+        setTimeout(() => room.classList.add("is-on"), 350);
+      }
+      if (mode === "hang" && energy() < E_LOOP * 8e-6 && rodY < 0.2 && Math.abs(rodV) < 0.5) {
+        st = [0, 0, 0, 0]; rodY = rodV = 0; raf = 0; last = 0; acc = 0;
+        strain = turns = 0;
+        draw();
+        beam.style.transform = ""; beam.style.willChange = "";
+        return;
+      }
+      draw();
+      raf = requestAnimationFrame(tick);
+    };
+
+    // at: distance down the shade from the hinge; side: which side was hit.
+    const tap = (at, side) => {
+      if (mode !== "hang") return;
+      const [t1, w1, t2, w2] = st;
+      const along = L1 * w1 * Math.cos(t1 - t2) + at * w2;   // speed of the spot hit
+      const dir = Math.abs(along) > 25 ? Math.sign(along) : side;
+      const j = dir * TAP * Math.max(0, 1 - Math.abs(along) / HAND);
+      const [d1, d2] = solve(t1 - t2, j * L1 * Math.cos(t1 - t2), j * at);
+      st[1] += d1; st[3] += d2;
+      beam.style.willChange = "transform";
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    // Taps are matched by position, not by an element on top, because the lamp
+    // hangs behind the nav and text. Links and buttons win, except in the
+    // middle of a run of taps (0.7s since the last), so tapping fast never
+    // opens a link the lamp happens to be passing. While it's moving fast the
+    // whole circle it swings through counts.
+    let lastTap = -1e4, swallow = false;
+    const hit = (e) => {
+      const el = e.target;
+      if (mode !== "hang" || !el.closest || el.closest(".zoom, .pdf-modal, .nav.is-open, video, input")) return null;
+      const run = raf && performance.now() - lastTap < 700;
+      if (!run && el.closest("a, button, [role=button], img[data-zoom]")) return null;
+      const s = scale(), box = svg.getBoundingClientRect();
+      const x = (e.clientX - box.left) / s, y = (e.clientY - box.top) / s;
+      const [hx, hy] = hinge(), t2 = st[2];
+      const dx = x - hx, dy = y - hy;
+      const down = dx * Math.sin(t2) + dy * Math.cos(t2);     // along the shade
+      const across = dx * Math.cos(t2) - dy * Math.sin(t2);   // to its right
+      const pad = (e.pointerType === "touch" ? 16 : 8) / s;
+      const on = Math.abs(across) < 66 + pad && down > -8 - pad && down < 102 + pad;
+      const fast = energy() > E_LOOP * 0.12 && Math.hypot(x - 100, y - rodY) < 225;
+      if (!on && !fast) return null;
+      return { at: Math.min(95, Math.max(20, on ? down : 70)), side: across > 4 ? -1 : across < -4 ? 1 : Math.random() < 0.5 ? -1 : 1 };
+    };
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      const h = hit(e);
+      swallow = Boolean(h && e.target.closest("a, button, [role=button], img[data-zoom]"));
+      if (!h) return;
+      lastTap = performance.now();
+      tap(h.at, h.side);
+    }, true);
+    document.addEventListener("click", (e) => {
+      if (!swallow || e.detail === 0) return;
+      swallow = false;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+    document.addEventListener("mousedown", (e) => { if (hit(e)) e.preventDefault(); });   // no text selection
+    document.addEventListener("pointermove", (e) => {
+      const c = document.querySelector(".cursor");
+      if (!c || e.pointerType !== "mouse") return;
+      const over = Boolean(hit(e));
+      if (over === c._lamp) return;
+      if (over || c._lamp) c.classList.toggle("is-link", over || Boolean(e.target.closest("a, button, [role=button]")));
+      c._lamp = over;
+    }, { passive: true });
+
+    // Keyboard: a see-through button over the lamp, last in the tab order.
+    const key = document.createElement("button");
+    key.type = "button";
+    key.className = "lamp-key";
+    key.setAttribute("aria-label", "Swing the lamp");
+    key.addEventListener("click", () => tap(70, 1));
+    document.body.appendChild(key);
   }
 
   const hojiStage = document.querySelector("[data-hoji-stage]");
@@ -2317,11 +2632,6 @@
       window.addEventListener("load", refresh);
     }
   }
-
-  /* ---------- Year stamp ---------- */
-  document.querySelectorAll("[data-year]").forEach((el) => {
-    el.textContent = new Date().getFullYear();
-  });
 
   /* ---------- Local time stamp (hero ticker) ---------- */
   const clockEl = document.querySelector("[data-clock]");

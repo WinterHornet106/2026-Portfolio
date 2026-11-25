@@ -60,6 +60,9 @@ class RangeHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if not self.headers.get("Range"):
             self.send_header("Accept-Ranges", "bytes")
+        # Always check for a newer copy: without this the browser may show an old
+        # saved page (with the old script) when you click through the site.
+        self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
 
