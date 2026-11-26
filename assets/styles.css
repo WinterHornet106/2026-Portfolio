@@ -3220,7 +3220,12 @@ body.page-side { background-color: transparent; }
 .lamp-room {
   position: absolute;
   top: 0; left: 0; right: 0;
-  height: 1900px;
+  /* ends with the page (26 Nov 2026, Jay: a fixed 1900px let short pages
+     scroll on into empty dark); at least a screen, so a falling lamp can
+     still drop out of view. Before: styles-before-lamp-room-fit.css */
+  bottom: 0;
+  min-height: 100svh;
+  max-height: 1900px;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
@@ -4373,3 +4378,24 @@ body.has-toc .cs-insights--changes .cs-insight > .cs-pair {
    Before: .verbose-backup/styles-before-home-hero-space.css */
 main > .hero:has(.role-swap) { padding-bottom: calc(96px - var(--section-y)) !important; }
 @media (min-width: 1280px) { main > .hero:has(.role-swap) { padding-bottom: calc(128px - var(--section-y)) !important; } }
+
+/* ---------- Home approach, decluttered (26 Nov 2026, Jay: "too cluttered") ----------
+   The two titled columns and the ruled "More about how I work" link became one
+   short paragraph and the site's quiet text link. Before:
+   .verbose-backup/index-before-approach-declutter.html */
+.approach p { margin: 0; max-width: 46ch; font-size: var(--fs-lede); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.approach .btn { margin-top: var(--s-5); }
+
+/* ---------- Smaller text outside the case studies (26 Nov 2026, Jay: "too
+   big", naming Home's approach section, About's intro, headings, lede and
+   principles, and the Résumé intro). Section heads 24 to 20px, intros and
+   ledes 18 to 16, body 16 to 15, principle titles 19 to 16; phones a step
+   below. Case studies (body.has-toc) keep their own scale.
+   Before: .verbose-backup/styles-before-smaller-text.css */
+body:not(.has-toc) .sec-head h2 { font-size: clamp(18px, 1rem + 0.35vw, 20px); line-height: 1.3; }
+body:not(.has-toc) .hero__sub .hero__tag { font-size: clamp(15px, 0.9rem + 0.15vw, 16px); line-height: 1.6; }
+body:not(.has-toc) .approach p,
+body:not(.has-toc) .copy-block .lede { font-size: clamp(15px, 0.9rem + 0.15vw, 16px); line-height: 1.6; }
+body:not(.has-toc) .copy-block p:not(.lede),
+body:not(.has-toc) .principle__body p { font-size: 15px; line-height: 1.65; }
+body:not(.has-toc) .principle__title { font-size: 16px; line-height: 1.35; }

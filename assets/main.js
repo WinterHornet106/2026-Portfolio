@@ -47,10 +47,13 @@
     if (!half) return fallback();
 
     const vert = "attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
-    const head = "precision mediump float; varying vec2 uv;\n";
+    // highp where the chip has it: at mediump (16 bits on many phones) the
+    // noise's coordinates lose detail as the clock grows (26 Nov 2026).
+    const hiF = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    const head = `precision ${hiF && hiF.precision > 0 ? "highp" : "mediump"} float; varying vec2 uv;\n`;
     // The ambient flow, as premultiplied colour over the page.
     const flow = `
-      uniform float uTime, uAspect;
+      uniform float uTime, uAspect, uLift;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){
         vec2 i = floor(p), f = fract(p);
@@ -63,12 +66,20 @@
         for (int k = 0; k < 3; k++) { v += a * noise(p); p = p * 2.02 + 17.0; a *= 0.5; }
         return v;
       }
-      vec4 flowColour(vec2 st){
+      // The three values the colour layers are cut from.
+      vec3 flowField(vec2 st){
         vec2 p = vec2(st.x * uAspect, 1.0 - st.y) * 0.9;
         float t = uTime * 0.18;
         vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, -t * 0.8)));
         vec2 r = vec2(fbm(p + 3.0 * q + vec2(1.7, 9.2) + t * 0.6), fbm(p + 3.0 * q + vec2(8.3, 2.8) - t * 0.5));
         float f = fbm(p + 2.5 * r);
+        return vec3(f, r.x, min(1.0, f * r.y * 1.6));
+      }
+      // uLift lowers every layer's cut-off (or raises it, below 0), so the
+      // sky keeps the same amount of colour however the noise drifts.
+      vec4 flowColour(vec2 st){
+        vec3 fl = flowField(st);
+        float L = uLift;
         // Ramune blue, the soda bottle's glass (8 Nov 2026, Jay; navy before:
         // #97A8C8, #465F90, #132652; the hojicha browns #EBD6B4, #D6AE83, #9A6A3C)
         // lighter (Jay, 8 Nov 2026; was #CDEFFA, #7FD3EE, #2FA8D8)
@@ -76,11 +87,11 @@
         vec3 cyan = vec3(0.663, 0.890, 0.961);   // #A9E3F5 light Ramune blue
         vec3 sky2 = vec3(0.388, 0.769, 0.906);   // #63C4E7 Ramune blue
         vec4 o = vec4(0.0);
-        float a = smoothstep(0.45, 0.85, f) * 0.85;
+        float a = smoothstep(0.45 - L, 0.85 - L, fl.x) * 0.85;
         o = vec4(sky1 * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a));
-        a = smoothstep(0.42, 0.78, r.x) * 0.4;
+        a = smoothstep(0.42 - L, 0.78 - L, fl.y) * 0.4;
         o = vec4(cyan * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a));
-        a = smoothstep(0.45, 0.85, f * r.y * 1.6) * 0.22;
+        a = smoothstep(0.45 - L, 0.85 - L, fl.z) * 0.22;
         o = vec4(sky2 * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a));
         return o;
       }`;
@@ -229,9 +240,12 @@
       }
       return { pr, u };
     };
+    // A tiny render of the bare flow's three values, read back to steady it.
+    const probeFrag = head + flow + `void main(){ gl_FragColor = vec4(flowField(uv), 1.0); }`;
+    const probeP = program(probeFrag);
     const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), milkP = program(milkFrag);
     const divP = program(divFrag), jacP = program(jacFrag), gradP = program(gradFrag);
-    if (!velP || !colP || !showP || !milkP || !divP || !jacP || !gradP) return fallback();
+    if (!velP || !colP || !showP || !milkP || !divP || !jacP || !gradP || !probeP) return fallback();
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -311,6 +325,50 @@
       }, { passive: true });
     }
 
+    // Steady coverage (26 Nov 2026, Jay: "stop it fading or thinning"). The
+    // noise has only a few big shapes on screen, so the share of the sky
+    // that's coloured swung from almost nothing to about 40% as they drifted
+    // (mean opacity 3 to 108 of 255 over 20 minutes, sometimes 78 to 11 in
+    // five seconds). Four times a second the flow is drawn at 64 x 36 and
+    // read back; the cut-off shift that gives exactly COVER (average
+    // opacity) is found by halving the search, and uLift eases towards it.
+    // Before: .verbose-backup/main-before-steady-cover.js
+    const COVER = 0.26, PW = 64, PH = 36;
+    const probeTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, probeTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PW, PH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const probeFb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, probeTex, 0);
+    const probePx = new Uint8Array(PW * PH * 4);
+    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const cover = (L) => {
+      let sum = 0;
+      for (let i = 0; i < probePx.length; i += 4) {
+        const f = probePx[i] / 255, rx = probePx[i + 1] / 255, z = probePx[i + 2] / 255;
+        let o = ss(0.45 - L, 0.85 - L, f) * 0.85;
+        let a = ss(0.42 - L, 0.78 - L, rx) * 0.4; o = a + o * (1 - a);
+        a = ss(0.45 - L, 0.85 - L, z) * 0.22; o = a + o * (1 - a);
+        sum += o;
+      }
+      return sum / (PW * PH);
+    };
+    let lift = null, liftGoal = 0, probed = -1e9;
+    const probe = (time, aspect) => {
+      gl.useProgram(probeP.pr);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
+      gl.viewport(0, 0, PW, PH);
+      gl.uniform1f(probeP.u.uTime, time); gl.uniform1f(probeP.u.uAspect, aspect);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, probePx);
+      let lo = -0.15, hi = 0.4;
+      for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (cover(m) < COVER) lo = m; else hi = m; }
+      liftGoal = (lo + hi) / 2;
+      if (lift === null) lift = liftGoal;
+    };
+
     const pass = (p, out, bind) => {
       gl.useProgram(p.pr);
       gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null);
@@ -360,6 +418,8 @@
       if (!atRest) calmed = false;
       if (!resize()) return fallback();
       const aspect = canvas.width / canvas.height;
+      if (now - probed > 250) { probed = now; probe((now - start) / 1000, aspect); }
+      lift += (liftGoal - lift) * (1 - Math.pow(0.04, step / 60));   // eases most of the way in about a second
       // This frame's push, capped so a flick doesn't tear the water.
       let on = 0, vx = 0, vy = 0, clr = 1;
       if (cx !== null && px !== null) {
@@ -399,6 +459,7 @@
         tex(1, vel[0], u.uV);
         gl.uniform1f(u.uAspect, aspect);
         gl.uniform1f(u.uTime, (now - start) / 1000);
+        gl.uniform1f(u.uLift, lift);
         gl.uniform1f(u.uK, fresh ? 1 : 1 - Math.pow(1 - 0.012, step));       // dissolves back over a few seconds
         gl.uniform1f(u.uOn, on);
         gl.uniform1f(u.uR, fingerR); gl.uniform1f(u.uDisc, disc); gl.uniform1f(u.uClr, clr);
@@ -1157,6 +1218,7 @@
     let strain = 0, turns = 0, pull = 0;    // wear on this cord
     let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
     let fly = null, len = L1, lenV = 0;     // the loose shade; the bare cord's length
+    let rope = null;                        // the bare cord's links once it's cut
 
     const solve = (d, q1, q2) => {          // accelerations from generalised forces
       const b = B * Math.cos(d), det = A * C - b * b;
@@ -1215,12 +1277,63 @@
       const s = scale(), half = (room.clientWidth / 2) / s - 62;
       fly.lo = 100 - half; fly.hi = 100 + half;
       mode = "gone"; len = L1; lenV = 0; wait = 0;
+      cutRope(t1, w1);
       room.classList.add("is-cut");
       spit(34, 900);
       if (navigator.vibrate) { try { navigator.vibrate(25); } catch {} }
     };
-    // After the snap: the loose shade falls freely; the bare cord is a light
-    // pendulum being reeled in (it speeds up as it shortens, like a skater).
+    // After the snap: the loose shade falls freely; the bare cord is a rope
+    // being reeled in (26 Nov 2026, Jay: it swung as one straight line). It's
+    // ROPE_N links stepped by Verlet integration: gravity, air drag, links
+    // that keep their length and a little bending stiffness, like a cable.
+    // Each point starts with the speed it had on the swinging cord, plus a
+    // recoil towards the ceiling: the cord was stretched by the pull that
+    // broke it, and letting go throws it back, so it buckles and whips; a
+    // sideways ripple along it (a real cable is never perfectly even) sets
+    // the buckle into S-curves that travel down it. As it's wound in the
+    // links shorten together.
+    const ROPE_N = 18, RECOIL = 900, WAVE = 620, ROPE_DRAG = 1.6, BEND = 0.05;
+    const cutRope = (t1, w1) => {
+      const s1 = Math.sin(t1), c1 = Math.cos(t1), h = 1 / 240;
+      const ph = Math.random() * 2 * Math.PI, side = Math.random() < 0.5 ? -1 : 1;
+      rope = [];
+      for (let i = 0; i <= ROPE_N; i++) {
+        const f = i / ROPE_N, r = L1 * f;
+        const x = 100 + r * s1, y = rodY + r * c1;
+        // swing speed, the recoil (strongest at the free end, with a little
+        // scatter so it doesn't fold up neatly), and the rod's own motion
+        const k = RECOIL * f * (0.8 + 0.4 * Math.random());
+        const q = side * WAVE * f * Math.sin(3 * Math.PI * f + ph);
+        const vx = r * w1 * c1 - k * s1 + q * c1, vy = rodV - r * w1 * s1 - k * c1 - q * s1;
+        rope.push({ x, y, ox: x - vx * h, oy: y - vy * h });
+      }
+    };
+    const stepRope = (h) => {
+      const keep = Math.exp(-ROPE_DRAG * h), g = G * h * h;
+      for (let i = 1; i <= ROPE_N; i++) {
+        const p = rope[i], vx = (p.x - p.ox) * keep, vy = (p.y - p.oy) * keep;
+        p.ox = p.x; p.oy = p.y;
+        p.x += vx; p.y += vy + g;
+      }
+      const seg = len / ROPE_N;
+      for (let it = 0; it < 8; it++) {
+        rope[0].x = 100; rope[0].y = rodY;
+        for (let i = 0; i < ROPE_N; i++) {            // links keep their length
+          const a = rope[i], b = rope[i + 1];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+          const e = (d - seg) / d, wa = i ? 0.5 : 0, wb = 1 - wa;
+          a.x += dx * e * wa; a.y += dy * e * wa; b.x -= dx * e * wb; b.y -= dy * e * wb;
+        }
+        for (let i = 1; i < ROPE_N; i++) {            // and resist bending a little
+          const a = rope[i - 1], b = rope[i + 1];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+          if (d >= 2 * seg) continue;
+          const e = BEND * (d - 2 * seg) / d / 2, wa = i > 1 ? 1 : 0;
+          a.x += dx * e * wa; a.y += dy * e * wa; b.x -= dx * e; b.y -= dy * e;
+        }
+      }
+      rope[0].x = 100; rope[0].y = rodY;
+    };
     // Sparks from the live end (24 Nov 2026, Jay): a burst at the break, then
     // the cable shorts again at random, less and less often, for LIVE seconds.
     // Each is a hot speck thrown off in any direction on top of the cable
@@ -1228,13 +1341,14 @@
     // yellow and orange to red; drawn as a streak the length of its motion.
     const LIVE = 1;
     let sparks = [], flash = 0;
-    const tip = () => [100 + len * Math.sin(st[0]), rodY + len * Math.cos(st[0])];
+    const tip = () => (rope ? [rope[ROPE_N].x, rope[ROPE_N].y] : [100 + len * Math.sin(st[0]), rodY + len * Math.cos(st[0])]);
     const spit = (n, power) => {
-      const [x, y] = tip(), tv = len * st[1];
+      const [x, y] = tip(), e = rope && rope[ROPE_N];
+      const tx = e ? (e.x - e.ox) * 240 : 0, ty = e ? (e.y - e.oy) * 240 : 0;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * 2 * Math.PI, v = power * (0.25 + 0.75 * Math.random());
         sparks.push({ x, y, age: 0, life: 0.2 + 0.55 * Math.random(),
-          vx: 0.35 * tv * Math.cos(st[0]) + v * Math.cos(a), vy: -0.35 * tv * Math.sin(st[0]) + v * Math.sin(a) - 120 });
+          vx: 0.35 * tx + v * Math.cos(a), vy: 0.35 * ty + v * Math.sin(a) - 120 });
       }
       flash = Math.max(flash, Math.min(1, n / 22));
     };
@@ -1279,10 +1393,7 @@
       const ra = -ROD_W * ROD_W * rodY - 2 * ROD_W * rodV;
       if (wait > 0.25) { rodV += ra * h; rodY = Math.max(0, rodY + rodV * h); }
       if (wait > 0.45 && len > 0) { lenV -= 420 * h; len = Math.max(0, len + lenV * h); }
-      if (len > 1) {
-        const a = -(G / Math.max(len, 25)) * Math.sin(st[0]) - 2 * (lenV / Math.max(len, 25)) * st[1] - 2.2 * st[1];
-        st[1] = Math.max(-24, Math.min(24, st[1] + a * h)); st[0] += st[1] * h;
-      }
+      if (rope && len > 0.5) stepRope(h);
     };
     const stepAny = (h) => (mode === "gone" ? stepGone(h) : step(h));
 
@@ -1295,8 +1406,19 @@
       const [x, y] = !loose ? hinge() : fly ? [fly.x - L2 * sx, fly.y - L2 * cx] : [100, -600];
       const pv = rodY + drop;
       if (loose) {
-        cord.setAttribute("d", `M100 ${rodY.toFixed(2)} L${(100 + len * Math.sin(st[0])).toFixed(2)} ${(rodY + len * Math.cos(st[0])).toFixed(2)}`);
-        cord.setAttribute("visibility", len > 0.5 ? "visible" : "hidden");
+        // a smooth curve through the rope's links (midpoint quadratics)
+        let d = "";
+        if (rope) {
+          const f = (v) => v.toFixed(2);
+          d = `M${f(rope[0].x)} ${f(rope[0].y)}`;
+          for (let i = 1; i < ROPE_N; i++) {
+            const a = rope[i], b = rope[i + 1];
+            d += `Q${f(a.x)} ${f(a.y)} ${f((a.x + b.x) / 2)} ${f((a.y + b.y) / 2)}`;
+          }
+          d += `L${f(rope[ROPE_N].x)} ${f(rope[ROPE_N].y)}`;
+        }
+        cord.setAttribute("d", d);
+        cord.setAttribute("visibility", len > 0.5 && rope ? "visible" : "hidden");
       } else {
         cord.setAttribute("visibility", "visible");
         cord.setAttribute("d", `M100 ${Math.min(0, pv).toFixed(2)} L100 ${pv.toFixed(2)} Q${(x - sx * 40).toFixed(2)} ${(y - cx * 40).toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)}`);
@@ -1322,7 +1444,7 @@
         }
         if (!fly && len <= 0 && rodY < 0.5 && wait > 2.1) {
           // A new lamp, dark, up in the ceiling; a nudge so it sways on arrival.
-          mode = "lower"; drop = UP; dropV = 0; wait = 0; rodY = rodV = 0;
+          mode = "lower"; drop = UP; dropV = 0; wait = 0; rodY = rodV = 0; rope = null;
           st = [0, 0.5 * (Math.random() < 0.5 ? -1 : 1), 0, 0];
           strain = turns = pull = 0;
           room.classList.remove("is-on", "is-cut");
@@ -2691,7 +2813,7 @@
   }
 })();
 
-/* ---------- Case-study diagrams and showcase grids: play when fully in view ----------
+/* ---------- Case-study diagrams and showcase grids: play when (nearly) fully in view ----------
    (18 Nov 2026, Jay: "only start the animation when the whole of the grey
    card is visible on their screen". Earlier the same day they played on
    entry, then scrubbed with the scroll: .verbose-backup/main-before-whole-card.js.)
@@ -2790,14 +2912,16 @@
     dot.setAttribute("cx", x + 15.5); text.setAttribute("x", x + 26);
   });
 
-  // "Whole card on screen": its top and bottom both inside the window (2px
-  // allowance; a card taller than the window plays once it fills it). The
-  // observer can't do this alone: a fully shown card measures 99.9%, not
-  // 100%, so its last threshold never fires. So: check on scroll instead.
+  // "Nearly the whole card on screen" (26 Nov 2026, Jay: "a tad before"):
+  // it plays once all but its last quarter is showing, at most 160px still
+  // hidden (a card taller than the window counts as the window's height).
+  // Before, it waited for the whole card: main-before-earlier-play.js. The
+  // observer can't measure this reliably, so: check on scroll instead.
   const pending = new Set();
   const inView = (el) => {
     const r = el.getBoundingClientRect(), vh = innerHeight;
-    return r.height > vh ? r.top <= 2 && r.bottom >= vh - 2 : r.top >= -2 && r.bottom <= vh + 2;
+    const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    return r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2;
   };
   let queued = false;
   const check = () => {
@@ -2867,7 +2991,8 @@
    distance from the middle, and adds what native sideways scrolling lacks:
    mouse drag that keeps its momentum (a critically damped spring starting at
    the release speed, landing on the card the throw would reach), dots, and
-   arrows. Clicking a neighbour brings it to the middle; the middle one opens.
+   arrows. It loops endlessly (copies of the set either side). Clicking a
+   neighbour brings it to the middle; the middle one opens.
    Touch and trackpad use the browser's own scrolling and snapping. Reduced
    motion jumps instead of gliding. It opens on the first project. Styles: "Side projects as film strips". */
 (() => {
@@ -2878,12 +3003,28 @@
 
   const makeReel = (reel) => {
     const strip = reel.querySelector(".reel__strip");
+    const real = [...strip.children];
+    const n = real.length;
+    // Endless loop (26 Nov 2026, Jay): a full copy of the set on each side,
+    // hidden from screen readers and the tab order. Whenever the view drifts
+    // more than half a set from the real cards it jumps by exactly one set,
+    // which lands on an identical picture, so the jump can't be seen.
+    const copies = () => real.map((li) => {
+      const c = li.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      c.querySelectorAll("a, button").forEach((el) => el.setAttribute("tabindex", "-1"));
+      return c;
+    });
+    strip.prepend(...copies());
+    strip.append(...copies());
     const items = [...strip.children];
     const links = items.map((li) => li.querySelector("a"));
+    // the lamp reveal staggers outward from the first card, copies included
+    items.forEach((li, i) => (li.style.transitionDelay = `${Math.min(3, Math.abs(i - n)) * 0.15}s`));
     const nav = document.createElement("div");
     nav.className = "reel__nav";
-    nav.innerHTML = `<button type="button" class="reel__arrow" aria-label="Previous project">&larr;</button>${links.map((a) =>
-      `<button type="button" class="reel__dot" aria-label="Show ${a.querySelector(".proj__title").textContent}"></button>`).join("")}<button type="button" class="reel__arrow" aria-label="Next project">&rarr;</button>`;
+    nav.innerHTML = `<button type="button" class="reel__arrow" aria-label="Previous project">&larr;</button>${real.map((li) =>
+      `<button type="button" class="reel__dot" aria-label="Show ${li.querySelector(".proj__title").textContent}"></button>`).join("")}<button type="button" class="reel__arrow" aria-label="Next project">&rarr;</button>`;
     reel.appendChild(nav);
     const dots = [...nav.querySelectorAll(".reel__dot")];
     const [prev, next] = nav.querySelectorAll(".reel__arrow");
@@ -2895,26 +3036,38 @@
       const mid = strip.scrollLeft + strip.clientWidth / 2;
       let best = 0, near = Infinity;
       items.forEach((li, i) => {
-        const d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid) / li.offsetWidth, n = Math.min(1, d);
-        links[i].style.setProperty("--s", (1 - 0.18 * n).toFixed(3));
-        links[i].style.setProperty("--o", (1 - 0.6 * n).toFixed(3));
-        links[i].style.setProperty("--c", clamp(1 - 2.4 * n, 0, 1).toFixed(3));
+        const d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid) / li.offsetWidth, f = Math.min(1, d);
+        links[i].style.setProperty("--s", (1 - 0.18 * f).toFixed(3));
+        links[i].style.setProperty("--o", (1 - 0.6 * f).toFixed(3));
+        links[i].style.setProperty("--c", clamp(1 - 2.4 * f, 0, 1).toFixed(3));
         if (d < near) { near = d; best = i; }
       });
       if (best === cur) return;
       cur = best;
-      dots.forEach((b, i) => (i === cur ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-      prev.disabled = cur === 0;
-      next.disabled = cur === items.length - 1;
+      dots.forEach((b, i) => (i === cur % n ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
     };
     const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+
+    // How far to jump to stay within half a set of the real cards (0 if no need).
+    const shiftFor = (x) => {
+      const w = items[n].offsetLeft - items[0].offsetLeft, c = (spot(n) + spot(2 * n - 1)) / 2;
+      return x < c - w / 2 ? w : x > c + w / 2 ? -w : 0;
+    };
+    let down = false, touching = false, idle = 0;
+    const settle = () => {
+      clearTimeout(idle);
+      if (raf || down || touching) return;
+      const s = shiftFor(strip.scrollLeft);
+      if (s) strip.scrollLeft += s;
+    };
+    const later = () => { clearTimeout(idle); idle = setTimeout(settle, 140); };
 
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const rest = () => { stop(); strip.classList.remove("is-moving"); };
     const glide = (i, v = 0) => {
-      const to = spot(clamp(i, 0, items.length - 1));
+      let to = spot(clamp(i, 0, items.length - 1));
       stop();
-      if (reduce) { strip.scrollLeft = to; rest(); return; }
+      if (reduce) { strip.scrollLeft = to; rest(); settle(); return; }
       strip.classList.add("is-moving");
       strip.style.scrollSnapType = "none";
       let x = strip.scrollLeft, last = 0;
@@ -2922,6 +3075,8 @@
         const dt = Math.min(0.032, last ? (now - last) / 1000 : 1 / 60);
         last = now;
         for (let k = 0; k < 4; k++) { const h = dt / 4; v += (-110 * (x - to) - 21 * v) * h; x += v * h; }
+        const s = shiftFor(x);
+        if (s) { x += s; to += s; }
         strip.scrollLeft = x;
         if (Math.abs(x - to) < 0.5 && Math.abs(v) < 8) { strip.scrollLeft = to; strip.style.scrollSnapType = ""; rest(); return; }
         raf = requestAnimationFrame(step);
@@ -2930,16 +3085,25 @@
     };
     const halt = () => { if (raf) { strip.style.scrollSnapType = ""; rest(); } };
 
-    strip.addEventListener("scroll", ask, { passive: true });
+    strip.addEventListener("scroll", () => { ask(); later(); }, { passive: true });
+    strip.addEventListener("scrollend", settle);
     strip.addEventListener("wheel", halt, { passive: true });
-    strip.addEventListener("touchstart", halt, { passive: true });
-    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? 0 : cur; strip.scrollLeft = spot(c); ask(); } }).observe(strip);
+    strip.addEventListener("touchstart", () => { touching = true; halt(); }, { passive: true });
+    const lift = () => { touching = false; later(); };
+    strip.addEventListener("touchend", lift, { passive: true });
+    strip.addEventListener("touchcancel", lift, { passive: true });
+    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? n : cur; strip.scrollLeft = spot(c); settle(); ask(); } }).observe(strip);
 
-    dots.forEach((b, i) => b.addEventListener("click", () => glide(i)));
+    // dots take the shorter way round to their project
+    dots.forEach((b, i) => b.addEventListener("click", () => {
+      let d = (((i - cur) % n) + n) % n;
+      if (d > n / 2) d -= n;
+      glide(cur + d);
+    }));
     prev.addEventListener("click", () => glide(cur - 1));
     next.addEventListener("click", () => glide(cur + 1));
 
-    let down = false, moved = false, x0 = 0, left0 = 0, lx = 0, lt = 0, v = 0;
+    let moved = false, x0 = 0, left0 = 0, lx = 0, lt = 0, v = 0;
     strip.addEventListener("pointerdown", (e) => {
       moved = false;
       if (e.pointerType !== "mouse" || e.button) return;
@@ -2950,6 +3114,8 @@
       if (!down) return;
       if (!moved && Math.abs(e.clientX - x0) > 5) { moved = true; strip.classList.add("is-moving"); strip.style.scrollSnapType = "none"; }
       if (!moved) return;
+      const s = shiftFor(left0 - (e.clientX - x0));
+      left0 += s;
       strip.scrollLeft = left0 - (e.clientX - x0);
       const dt = Math.max(1, e.timeStamp - lt) / 1000;
       v = 0.7 * v + 0.3 * ((lx - e.clientX) / dt);
@@ -2977,7 +3143,7 @@
     });
 
     reel.classList.add("is-ready");
-    strip.scrollLeft = spot(0);   // opens on the first project
+    strip.scrollLeft = spot(n);   // opens on the first project (the real one, after the copies)
     paint();
   };
   reels.forEach(makeReel);
