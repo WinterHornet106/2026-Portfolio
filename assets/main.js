@@ -341,13 +341,23 @@
     };
     // At most about 60 frames a second: on a 120Hz screen every other
     // frame is skipped, halving the graphics work for no visible change.
-    let drawn = 0;
+    // At rest (25 Nov 2026, Jay: smoother, less heavy): once the water has
+    // calmed (5s after the cursor last pushed it) the velocity is all but
+    // zero, so its pass is skipped and the slow drift is drawn about 30
+    // times a second instead of 60. It looks the same; the first push of
+    // the cursor wakes it fully. The dissolve rate follows real time, so it
+    // doesn't change with the frame rate.
+    let drawn = 0, calmed = false;
     const frame = (now) => {
       raf = 0;
       if (!visible || document.hidden) { lastT = 0; return; }
-      if (now - drawn < 14) { raf = requestAnimationFrame(frame); return; }
+      const atRest = now - lastPush > 5000 && !held && !(cx !== null && px !== null && Math.hypot(cx - px, cy - py) > 0.0004);
+      if (now - drawn < (atRest ? 30 : 14)) { raf = requestAnimationFrame(frame); return; }
+      const step = drawn ? Math.min(4, (now - drawn) / (1000 / 60)) : 1;
       drawn = now;
-      adapt(now);
+      if (!atRest) adapt(now); else lastT = 0;
+      if (atRest && !calmed) { vel.forEach(clear); calmed = true; }
+      if (!atRest) calmed = false;
       if (!resize()) return fallback();
       const aspect = canvas.width / canvas.height;
       // This frame's push, capped so a flick doesn't tear the water.
@@ -361,7 +371,7 @@
         // (cubed: crawling off the start it barely touches it)
         if (held) { const f = Math.min(1, sp / (0.1 * fingerR)); clr = f * f * f; }
       }
-      pass(velP, vel[1], (u) => {
+      if (!atRest) pass(velP, vel[1], (u) => {
         tex(0, vel[0], u.uV);
         gl.uniform1f(u.uAspect, aspect);
         gl.uniform1f(u.uOn, on);
@@ -370,7 +380,7 @@
         gl.uniform2f(u.uVel, vx, vy);
         gl.uniform2f(u.uPad, 48 / canvas.clientWidth, 48 / canvas.clientHeight);   // the CSS overhang
       });
-      vel.reverse();
+      if (!atRest) vel.reverse();
       // The pressure step, only while the water is still moving from the
       // cursor (it calms to nothing within a few seconds).
       if (on) lastPush = now;
@@ -389,7 +399,7 @@
         tex(1, vel[0], u.uV);
         gl.uniform1f(u.uAspect, aspect);
         gl.uniform1f(u.uTime, (now - start) / 1000);
-        gl.uniform1f(u.uK, fresh ? 1 : 0.012);       // dissolves back over a few seconds
+        gl.uniform1f(u.uK, fresh ? 1 : 1 - Math.pow(1 - 0.012, step));       // dissolves back over a few seconds
         gl.uniform1f(u.uOn, on);
         gl.uniform1f(u.uR, fingerR); gl.uniform1f(u.uDisc, disc); gl.uniform1f(u.uClr, clr);
         gl.uniform4f(u.uSeg, px ?? 0, py ?? 0, cx ?? 0, cy ?? 0);
@@ -2052,10 +2062,28 @@
      Muted autoplay loops stand in for GIFs. With reduced motion they hold
      on their poster (the still of the same screen) instead. */
   if (prefersReduced) {
-    document.querySelectorAll("video[autoplay][loop]").forEach((v) => {
+    document.querySelectorAll("video[autoplay][loop], video[data-loop]").forEach((v) => {
       v.removeAttribute("autoplay");
       v.pause();
+      if (v.dataset.src && !v.getAttribute("src")) { v.preload = "none"; v.src = v.dataset.src; }
     });
+  } else if ("IntersectionObserver" in window) {
+    // Smoother pages (25 Nov 2026): clips further down (video[data-loop],
+    // their file in data-src) load only when about a screen away, and every
+    // looping clip pauses while it's off screen, so nothing decodes unseen.
+    const clips = document.querySelectorAll("video[autoplay][loop], video[data-loop]");
+    const near = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const v = e.target;
+      if (v.dataset.src && !v.getAttribute("src")) { v.src = v.dataset.src; v.autoplay = true; }
+      near.unobserve(v);
+    }), { rootMargin: "100% 0px" });
+    const seen = new IntersectionObserver((es) => es.forEach((e) => {
+      const v = e.target;
+      if (!v.getAttribute("src")) return;
+      if (e.isIntersecting) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause();
+    }));
+    clips.forEach((v) => { near.observe(v); seen.observe(v); });
   }
 
   /* ---------- Magnetic effect on primary CTAs ---------- */
