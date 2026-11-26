@@ -2869,7 +2869,7 @@
    the release speed, landing on the card the throw would reach), dots, and
    arrows. Clicking a neighbour brings it to the middle; the middle one opens.
    Touch and trackpad use the browser's own scrolling and snapping. Reduced
-   motion jumps instead of gliding. Styles: "Side projects as film strips". */
+   motion jumps instead of gliding. It opens on the first project. Styles: "Side projects as film strips". */
 (() => {
   const reels = [...document.querySelectorAll(".reel")];
   if (!reels.length) return;
@@ -2933,7 +2933,7 @@
     strip.addEventListener("scroll", ask, { passive: true });
     strip.addEventListener("wheel", halt, { passive: true });
     strip.addEventListener("touchstart", halt, { passive: true });
-    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? Math.floor((items.length - 1) / 2) : cur; strip.scrollLeft = spot(c); ask(); } }).observe(strip);
+    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? 0 : cur; strip.scrollLeft = spot(c); ask(); } }).observe(strip);
 
     dots.forEach((b, i) => b.addEventListener("click", () => glide(i)));
     prev.addEventListener("click", () => glide(cur - 1));
@@ -2977,7 +2977,7 @@
     });
 
     reel.classList.add("is-ready");
-    strip.scrollLeft = spot(Math.floor((items.length - 1) / 2));   // three: the middle one; two: the first
+    strip.scrollLeft = spot(0);   // opens on the first project
     paint();
   };
   reels.forEach(makeReel);
