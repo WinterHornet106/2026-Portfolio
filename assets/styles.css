@@ -4327,3 +4327,49 @@ body.has-toc .cs-insights--changes .cs-insight > .cs-pair {
 }
 @media (min-width: 481px) and (pointer: coarse) { .foot .foot__links { margin-top: -12px; } .foot .foot__copy { grid-row: 2; align-self: end; margin: 88px 0 0; } }
 @media (min-width: 481px) and (max-width: 1100px) { body.has-toc .foot { grid-template-columns: 3fr 2fr; } }
+
+/* Side projects as film strips, one per category (24 Nov 2026, Jay's pick
+   from side-study.html, option 5 with three sections). Each strip runs the
+   full width of the screen: the project in the middle is full size, its
+   neighbours wait smaller and dimmer at the sides. The strip is ordinary
+   sideways scrolling with snapping, so touch, trackpad and no-JS all work;
+   main.js (makeReel) sets --s (size) and --o (light) from each card's
+   distance to the middle and adds mouse drag, dots and arrows.
+   Before: .verbose-backup/before-reels/ */
+.projects.reel__strip {
+  --card: min(580px, 76vw);
+  position: relative; display: flex; gap: 0; align-items: flex-start;
+  width: 100vw; margin: calc(-1 * var(--s-2)) calc(50% - 50vw) 0 !important;
+  padding: var(--s-2) calc(50vw - var(--card) / 2);   /* room for the focus ring, which the strip would clip */
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.reel__strip::-webkit-scrollbar { display: none; }
+.reel__strip > .proj { flex: none; width: var(--card); scroll-snap-align: center; scroll-snap-stop: always; }
+.reel__strip .proj__link { position: relative; transform: scale(var(--s, 1)); transform-origin: 50% 37%; opacity: var(--o, 1); }
+.reel__strip .proj__link:focus-visible { outline-offset: 6px; }
+.reel__strip img { -webkit-user-drag: none; }
+/* Only the middle project shows its words; the neighbours are pictures. */
+.reel__strip .side-pill, .reel__strip .proj__title, .reel__strip .proj__desc { opacity: var(--c, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .reel.is-ready .reel__strip { cursor: grab; }
+  .reel.is-ready .reel__strip.is-moving { scroll-snap-type: none; }
+}
+.reel__nav { display: flex; align-items: center; justify-content: center; margin-top: var(--s-2); }
+.reel__nav button { display: grid; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; transition: color var(--duration-standard) var(--ease-standard), opacity var(--duration-standard) var(--ease-standard); }
+.reel__arrow { width: 44px; font-size: 18px; }
+.reel__arrow:hover { color: var(--ink); }
+.reel__arrow:active { opacity: 0.6; }
+.reel__arrow:disabled { opacity: 0.25; cursor: default; }
+.reel__dot { width: 28px; }
+.reel__dot::before { content: ""; width: 7px; height: 7px; border-radius: 4px; background: oklch(45% 0.008 250); transition: width var(--duration-medium) var(--ease-out), background-color var(--duration-standard) var(--ease-standard); }
+.reel__dot[aria-current]::before { width: 22px; background: var(--ink); }
+@media (pointer: coarse) { .reel__dot { width: 44px; } .reel__dot + .reel__dot { margin-left: -8px; } }
+@media (prefers-reduced-motion: reduce) { .reel__dot::before { transition: none; } }
+
+/* More room between the home headline and Selected work (25 Nov 2026, Jay):
+   128px on wide screens (was 80), 96 below 1280px (was 48). The section keeps
+   its own padding above, so the Work link still lands in the same place.
+   Before: .verbose-backup/styles-before-home-hero-space.css */
+main > .hero:has(.role-swap) { padding-bottom: calc(96px - var(--section-y)) !important; }
+@media (min-width: 1280px) { main > .hero:has(.role-swap) { padding-bottom: calc(128px - var(--section-y)) !important; } }

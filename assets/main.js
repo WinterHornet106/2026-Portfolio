@@ -2833,3 +2833,124 @@
     });
   });
 })();
+
+/* ---------- Side projects: film strips (24 Nov 2026, Jay) ----------
+   makeReel() runs each category's strip. It sizes and dims every card by its
+   distance from the middle, and adds what native sideways scrolling lacks:
+   mouse drag that keeps its momentum (a critically damped spring starting at
+   the release speed, landing on the card the throw would reach), dots, and
+   arrows. Clicking a neighbour brings it to the middle; the middle one opens.
+   Touch and trackpad use the browser's own scrolling and snapping. Reduced
+   motion jumps instead of gliding. Styles: "Side projects as film strips". */
+(() => {
+  const reels = [...document.querySelectorAll(".reel")];
+  if (!reels.length) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const makeReel = (reel) => {
+    const strip = reel.querySelector(".reel__strip");
+    const items = [...strip.children];
+    const links = items.map((li) => li.querySelector("a"));
+    const nav = document.createElement("div");
+    nav.className = "reel__nav";
+    nav.innerHTML = `<button type="button" class="reel__arrow" aria-label="Previous project">&larr;</button>${links.map((a) =>
+      `<button type="button" class="reel__dot" aria-label="Show ${a.querySelector(".proj__title").textContent}"></button>`).join("")}<button type="button" class="reel__arrow" aria-label="Next project">&rarr;</button>`;
+    reel.appendChild(nav);
+    const dots = [...nav.querySelectorAll(".reel__dot")];
+    const [prev, next] = nav.querySelectorAll(".reel__arrow");
+    let cur = -1, raf = 0, queued = false;
+
+    const spot = (i) => items[i].offsetLeft + items[i].offsetWidth / 2 - strip.clientWidth / 2;
+    const paint = () => {
+      queued = false;
+      const mid = strip.scrollLeft + strip.clientWidth / 2;
+      let best = 0, near = Infinity;
+      items.forEach((li, i) => {
+        const d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid) / li.offsetWidth, n = Math.min(1, d);
+        links[i].style.setProperty("--s", (1 - 0.18 * n).toFixed(3));
+        links[i].style.setProperty("--o", (1 - 0.6 * n).toFixed(3));
+        links[i].style.setProperty("--c", clamp(1 - 2.4 * n, 0, 1).toFixed(3));
+        if (d < near) { near = d; best = i; }
+      });
+      if (best === cur) return;
+      cur = best;
+      dots.forEach((b, i) => (i === cur ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+      prev.disabled = cur === 0;
+      next.disabled = cur === items.length - 1;
+    };
+    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const rest = () => { stop(); strip.classList.remove("is-moving"); };
+    const glide = (i, v = 0) => {
+      const to = spot(clamp(i, 0, items.length - 1));
+      stop();
+      if (reduce) { strip.scrollLeft = to; rest(); return; }
+      strip.classList.add("is-moving");
+      strip.style.scrollSnapType = "none";
+      let x = strip.scrollLeft, last = 0;
+      const step = (now) => {
+        const dt = Math.min(0.032, last ? (now - last) / 1000 : 1 / 60);
+        last = now;
+        for (let k = 0; k < 4; k++) { const h = dt / 4; v += (-110 * (x - to) - 21 * v) * h; x += v * h; }
+        strip.scrollLeft = x;
+        if (Math.abs(x - to) < 0.5 && Math.abs(v) < 8) { strip.scrollLeft = to; strip.style.scrollSnapType = ""; rest(); return; }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const halt = () => { if (raf) { strip.style.scrollSnapType = ""; rest(); } };
+
+    strip.addEventListener("scroll", ask, { passive: true });
+    strip.addEventListener("wheel", halt, { passive: true });
+    strip.addEventListener("touchstart", halt, { passive: true });
+    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? Math.floor((items.length - 1) / 2) : cur; strip.scrollLeft = spot(c); ask(); } }).observe(strip);
+
+    dots.forEach((b, i) => b.addEventListener("click", () => glide(i)));
+    prev.addEventListener("click", () => glide(cur - 1));
+    next.addEventListener("click", () => glide(cur + 1));
+
+    let down = false, moved = false, x0 = 0, left0 = 0, lx = 0, lt = 0, v = 0;
+    strip.addEventListener("pointerdown", (e) => {
+      moved = false;
+      if (e.pointerType !== "mouse" || e.button) return;
+      stop();
+      down = true; x0 = lx = e.clientX; left0 = strip.scrollLeft; lt = e.timeStamp; v = 0;
+    });
+    addEventListener("pointermove", (e) => {
+      if (!down) return;
+      if (!moved && Math.abs(e.clientX - x0) > 5) { moved = true; strip.classList.add("is-moving"); strip.style.scrollSnapType = "none"; }
+      if (!moved) return;
+      strip.scrollLeft = left0 - (e.clientX - x0);
+      const dt = Math.max(1, e.timeStamp - lt) / 1000;
+      v = 0.7 * v + 0.3 * ((lx - e.clientX) / dt);
+      lx = e.clientX; lt = e.timeStamp;
+    });
+    const up = (e) => {
+      if (!down) return;
+      down = false;
+      if (!moved) { if (Math.abs(strip.scrollLeft - spot(cur)) > 1) glide(cur); return; }
+      if (e.timeStamp - lt > 90) v = 0;                       // held still before letting go
+      const land = strip.scrollLeft + v * 0.22;
+      let best = 0;
+      items.forEach((_, i) => { if (Math.abs(spot(i) - land) < Math.abs(spot(best) - land)) best = i; });
+      glide(best, clamp(v, -4000, 4000));
+    };
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+    links.forEach((a, i) => {
+      a.addEventListener("click", (e) => {
+        if (moved && e.detail) { e.preventDefault(); return; }
+        if (i !== cur && e.detail && !e.metaKey && !e.ctrlKey) { e.preventDefault(); glide(i); }
+      });
+      a.addEventListener("focus", () => { if (a.matches(":focus-visible")) glide(i); });
+      a.addEventListener("dragstart", (e) => e.preventDefault());
+    });
+
+    reel.classList.add("is-ready");
+    strip.scrollLeft = spot(Math.floor((items.length - 1) / 2));   // three: the middle one; two: the first
+    paint();
+  };
+  reels.forEach(makeReel);
+})();
