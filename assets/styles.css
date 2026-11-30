@@ -3156,8 +3156,8 @@ body.page-side .zoom-btn {
    body.page-side flips the nav, text, links, cursor and footer at once; the
    tiles put the light tokens back for whatever sits inside them.
    Before: .verbose-backup/before-side-dark/ */
-html:has(body.page-side) { background: #0b0c0f; color-scheme: dark; scrollbar-color: oklch(40% 0.008 250) transparent; }
-body.page-side {
+html:has(body.page-side), html:has(body.page-dark) { background: #0b0c0f; color-scheme: dark; scrollbar-color: oklch(40% 0.008 250) transparent; }
+body.page-side, body.page-dark {
   --bg:          #0b0c0f;
   --bg-elev:     #17191e;
   --ink:         #f5f5f7;
@@ -3168,7 +3168,7 @@ body.page-side {
   --line-strong: oklch(38% 0.010 250);
   --accent-ink:  oklch(80% 0.120 230);
 }
-body.page-side ::selection { background: oklch(50% 0.13 236); color: #fff; }
+body.page-side ::selection, body.page-dark ::selection { background: oklch(50% 0.13 236); color: #fff; }
 
 /* Frosted glass with real light behaviour (16 Nov 2026, Jay: "kind of
    transparent like real frosted glass"). How the real thing works, and how
@@ -3751,7 +3751,7 @@ h2 { line-height: 1.35; }
   --ink-2:   oklch(43% 0.012 250);
   --ink-3:   oklch(54% 0.010 248);
 }
-body.page-side {
+body.page-side, body.page-dark {
   --ink-2: oklch(76% 0.006 250);
   --ink-3: oklch(63% 0.008 250);
 }
@@ -4399,3 +4399,125 @@ body:not(.has-toc) .copy-block .lede { font-size: clamp(15px, 0.9rem + 0.15vw, 1
 body:not(.has-toc) .copy-block p:not(.lede),
 body:not(.has-toc) .principle__body p { font-size: 15px; line-height: 1.65; }
 body:not(.has-toc) .principle__title { font-size: 16px; line-height: 1.35; }
+
+/* ---------- Peel corner: the home page's secret (26 Nov 2026, Jay) ----------
+   Drawn by main.js ("Peel corner"). A fixed layer over the page: the page
+   underneath (an iframe of secret.html, its colour until it loads), clipped
+   to where the paper has come away; an SVG with the curl's shadow on it, the
+   flap's shadow and the flap itself. Only the corner's hit area takes
+   pointers. Above the nav, below the cursor. */
+.peel { position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; z-index: 60; pointer-events: none; }   /* the full screen, scrollbar lane included (29 Nov 2026: inset 0 stopped 11px short of a classic scrollbar, so the curl sat off the corner and the handed-over page left a strip of the page behind showing) */
+.peel__under { position: absolute; inset: 0; background: #0b0c0f; clip-path: polygon(0 0, 0 0, 0 0); }
+.peel__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+.peel__frame.is-ready { opacity: 1; }
+.peel__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Top right (moved from the bottom right, 26 Nov 2026, Jay). The hit area is
+   only the corner's triangle, so the nav's Contact link and the phone menu
+   button right beside it stay clickable. */
+.peel__hit {
+  /* covers the screen but only takes pointers inside the curl's outline,
+     which main.js sets as a clip-path every frame (29 Nov 2026: the whole
+     flap is clickable, not just the corner) */
+  position: absolute; inset: 0; padding: 0; border: 0; background: none;
+  clip-path: polygon(0 0, 0 0, 0 0);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.peel__hit:focus-visible { outline: none; }
+.peel__hit:focus-visible::after { content: ""; position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.peel.is-peeling .peel__hit { clip-path: none !important; }   /* the drag keeps its pointer anywhere */
+@media print { .peel { display: none; } }
+
+
+/* The corner's perforation (26 Nov 2026, Jay: perforated marks instead of a
+   corner already curled): a row of small cut slits across the corner, a hair
+   darker than the page, with a light edge beside each like a real punched
+   line. They fade as the paper comes away. */
+.peel__perf {
+  stroke: rgb(29 29 31 / 0.18); stroke-width: 1.3; stroke-linecap: round;   /* fainter (was 0.32), Jay */
+  stroke-dasharray: 2.2 3.4;
+  filter: drop-shadow(0.6px 0.6px 0 rgb(255 255 255 / 0.9));
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.peel.is-peeling .peel__perf { opacity: 0; }
+
+/* The peel's hand-over (26 Nov 2026): once the page is off, the secret page
+   underneath (already loaded) takes the whole screen instead of reloading;
+   the home page behind is put away. */
+.peel.is-open .peel__under { pointer-events: auto; }   /* main.js clips it: whole, or cut away while peeling back */
+/* the corner stays on top once handed over, to peel back (26 Nov 2026) */
+html.peel-open { overflow: hidden; scrollbar-gutter: auto; }   /* release the reserved scrollbar lane, or the handed-over page stops short of it and a strip of this page shows (29 Nov 2026) */
+html.peel-open .cursor { display: none; }
+/* the sky behind is hidden but keeps its place (display: none stopped its
+   drawing for good, so it came back blank after peeling back) */
+html.peel-open .sky { visibility: hidden; }
+
+/* Hojicha's moves are separate buttons, not one segmented bar (26 Nov 2026,
+   Jay: they're buttons, so they shouldn't look like a nav bar). Each is its
+   own light pill with a gap between: it presses in when clicked, and the one
+   whose move is playing gets a hojicha-brown ring until it ends. The sound
+   picker on Digital Macro Switch is a real one-of-several choice, so it keeps
+   the segmented bar. Before: .verbose-backup/styles-before-hoji-buttons.css */
+.hoji-moves {
+  gap: var(--s-2);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.hoji-moves .fidget__pack {
+  min-height: 40px;
+  padding: 0 18px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ink-2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 0 0 0.5px rgb(0 0 0 / 0.1),
+    0 2px 8px -2px rgb(0 0 0 / 0.35);
+  transition: background-color var(--duration-standard) var(--ease-standard),
+              color var(--duration-standard) var(--ease-standard),
+              box-shadow var(--duration-standard) var(--ease-standard),
+              transform var(--duration-instant) var(--ease-out);
+}
+.hoji-moves .fidget__pack:hover:not(:disabled) { background: #fff; color: var(--ink); }
+.hoji-moves .fidget__pack:active:not(:disabled) { transform: scale(0.95); }
+.hoji-moves .fidget__pack.is-on {
+  background: #fff;
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px #9A6A3C,
+    0 2px 8px -2px rgb(0 0 0 / 0.35);
+}
+@media (pointer: coarse) { .hoji-moves .fidget__pack { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .hoji-moves .fidget__pack:active:not(:disabled) { transform: none; } }
+
+/* A small peel arrow inside the perforated corner, pointing down and left,
+   the way the page comes off (26 Nov 2026, Jay). Same ink as the marks, a
+   touch stronger; fades as the corner lifts (main.js). */
+.peel__arrow {
+  fill: none; stroke: rgb(29 29 31 / 0.24); stroke-width: 1.5;   /* fainter (was 0.42), Jay */
+  stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.peel.is-peeling .peel__arrow { opacity: 0 !important; }
+
+/* ---------- One title size (26 Nov 2026, Jay: "make all first headers of
+   pages same size as" the home headline) ----------
+   Every page's main title (the hero H1, the case studies' titles, Contact's
+   "Write to" email) now takes the home headline's size and line height: 40px
+   on wide screens down to 30 on phones (was 32 to 28). Contact's email still
+   shrinks if it wouldn't fit across the column.
+   Before: .verbose-backup/styles-before-one-title-size.css */
+:root { --fs-title: clamp(1.875rem, 1.35rem + 1.6vw, 2.5rem); }
+.hero__lead, body.has-toc .hero__lead, .cs-hero__title { font-size: var(--fs-title) !important; line-height: 1.18 !important; }
+.contact-big { font-size: min(var(--fs-title), calc((min(100vw, var(--container)) - 2 * var(--gutter)) / 11.7)) !important; }
+
+/* On a dark page the corner's marks are light (26 Nov 2026: the peel back
+   from the dark Playground side). */
+.peel.on-dark .peel__perf { stroke: rgb(255 255 255 / 0.2); filter: drop-shadow(0.6px 0.6px 0 rgb(0 0 0 / 0.6)); }
+.peel.on-dark .peel__arrow { stroke: rgb(255 255 255 / 0.28); }
+
+/* The secret page has no visible scrollbar (29 Nov 2026, Jay: a "gap on the
+   right"): its lane read as a strip beside the peel corner. It still scrolls
+   with the trackpad, wheel and keys. */
+html:has(body[data-secret]) { scrollbar-width: none; }
+html:has(body[data-secret])::-webkit-scrollbar { display: none; }

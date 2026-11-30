@@ -2,145 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- Any page with ?intro: hide the page for the logo intro, which main.js
-       plays. Failsafe: the page shows after 4s. -->
-  <script>try{if(/[?&]intro\b/.test(location.search)){var r=document.documentElement;r.classList.add("has-intro");setTimeout(function(){r.classList.remove("has-intro")},4000)}}catch(e){}</script>
-  <!-- Side pages: cards wait in the dark until the lamp settles (main.js adds lamp-lit); failsafe shows them after 4s. -->
-  <script>try{var h=document.documentElement;h.classList.add("lamp-wait");setTimeout(function(){h.classList.add("lamp-lit")},4000)}catch(e){}</script>
-  <title>Side projects · Jay Ho</title>
-  <meta name="description" content="Side projects by Jay Ho: Digital Macro Switch, a desktop keyboard switch for Mac, and the Hojicha Mascot, the animated character behind this site." />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Jay Ho" />
-  <meta property="og:title" content="Side projects · Jay Ho" />
-  <meta property="og:description" content="Digital Macro Switch, a desktop keyboard switch for Mac, and the Hojicha Mascot, the animated character behind this site." />
-  <meta property="og:url" content="https://jayho.fyi/side-projects.html" />
-  <meta property="og:image" content="https://jayho.fyi/assets/og.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="assets/styles.css?v=20261126i" />
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <!-- Side projects moved to the secret side (26 Nov 2026, Jay): this old
+       address sends you to secret.html. The old page is in
+       .verbose-backup/before-secret-side/side-projects.html. -->
+  <meta name="robots" content="noindex" />
+  <meta http-equiv="refresh" content="0; url=secret.html" />
+  <link rel="canonical" href="secret.html" />
+  <title>Playground · Jay Ho</title>
+  <style>html { background: #0b0c0f; }</style>
+  <script>location.replace("secret.html" + location.hash);</script>
 </head>
-<body class="page-side">
-
-  <nav class="nav" aria-label="Primary">
-    <a href="index.html" class="nav__brand" aria-label="Jay Ho · Home">
-      <img class="nav__logo" src="assets/logo.svg" width="540" height="639" alt="">
-    </a>
-    <div class="nav__links">
-      <a href="index.html#work" class="nav__link">Work</a>
-      <a href="side-projects.html" class="nav__link is-active" aria-current="page">Side projects</a>
-      <a href="about.html" class="nav__link">About</a>
-      <a href="resume.html" class="nav__link">Resume</a>
-      <a href="contact.html" class="nav__link">Contact</a>
-    </div>
-  </nav>
-
-  <main>
-    <header class="hero shell">
-      <div class="hero__rail hero__rail--top reveal">
-        <span>Side projects</span>
-      </div>
-
-      <h1 class="hero__lead reveal" data-delay="1">
-        Things I make for fun.
-      </h1>
-
-      <div class="hero__sub reveal" data-delay="2">
-        <p class="hero__tag">
-          Small tools and characters I build outside class and work, then keep polishing.
-        </p>
-      </div>
-    </header>
-
-    <section class="shell section--first" aria-label="Side projects">
-      <div class="reel" role="group" aria-label="Side projects">
-      <ol class="projects side-cards reel__strip">
-        <li class="proj">
-          <a href="dominos.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--photo">
-              <img src="assets/side/thumbs/dominos.jpg?v=6" alt="" width="1200" height="900" loading="lazy" decoding="async">
-            </div>
-            <span class="side-pill">App redesign</span>
-            <h2 class="proj__title">Domino&rsquo;s App Redesign</h2>
-            <p class="proj__desc">Ordering, paying and tracking in fewer taps.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="jackalope.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--photo">
-              <img src="assets/side/thumbs/jackalope.jpg?v=6" alt="" width="1200" height="900" loading="lazy" decoding="async">
-            </div>
-            <span class="side-pill">UX research</span>
-            <h2 class="proj__title">Jackalope</h2>
-            <p class="proj__desc">Events and an AI guide for international students.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="daylog.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--photo">
-              <img src="assets/side/thumbs/daylog.jpg?v=10" alt="" width="1200" height="900" loading="lazy" decoding="async">
-            </div>
-            <span class="side-pill">Vibe-coded app</span>
-            <h2 class="proj__title">Journo</h2>
-            <p class="proj__desc">A small shared journal, one entry a day.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="switch-fidget.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img">
-              <img src="assets/side/switch-rest.png?v=3" srcset="assets/side/switch-rest-320.png?v=3 320w, assets/side/switch-rest-480.png?v=3 480w, assets/side/switch-rest.png?v=3 860w" sizes="(max-width: 720px) 58vw, (max-width: 1000px) 28vw, 240px" alt="" width="860" height="615" decoding="async">
-            </div>
-            <span class="side-pill">Mac app</span>
-            <h2 class="proj__title">Digital Macro Switch</h2>
-            <p class="proj__desc">A 3D keyboard switch that clicks on my Mac desktop.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="hojicha.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--hoji">
-              <img src="assets/side/hojicha-card.svg" alt="" width="620" height="664" decoding="async">
-            </div>
-            <span class="side-pill">Character &amp; motion</span>
-            <h2 class="proj__title">Hojicha Mascot</h2>
-            <p class="proj__desc">The animated cup behind this site, built as a posable rig.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="pavilion.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--photo">
-              <img src="assets/side/thumbs/pavilion.jpg?v=4" alt="" width="928" height="696" loading="lazy" decoding="async">
-            </div>
-            <span class="side-pill">Spatial design</span>
-            <h2 class="proj__title">Sculpture Pavilion</h2>
-            <p class="proj__desc">A two-level oak panel pavilion for sculpture.</p>
-          </a>
-        </li>
-        <li class="proj">
-          <a href="posters.html" class="proj__link" draggable="false">
-            <div class="proj__img side-card__img side-card__img--photo">
-              <img src="assets/side/thumbs/posters.jpg?v=5" alt="" width="1200" height="900" loading="lazy" decoding="async">
-            </div>
-            <span class="side-pill">Graphic design</span>
-            <h2 class="proj__title">Posters</h2>
-            <p class="proj__desc">Type, grid and image for exhibitions.</p>
-          </a>
-        </li>
-      </ol>
-      </div>
-    </section>
-  </main>
-
-  <footer class="foot">
-    <div>
-      <div class="brand-line">Jay Ho</div>
-      <p class="blurb">Product &amp; interaction designer, SFU Interactive Arts &amp; Technology. Vancouver &amp; HK.</p>
-    </div>
-    <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div><p class="foot__copy">&copy; Jay Ho</p></div>
-  </footer>
-
-  <script src="assets/main.js?v=20261126i"></script>
-</body>
+<body></body>
 </html>

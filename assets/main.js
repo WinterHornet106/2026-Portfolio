@@ -27,7 +27,11 @@
      even under reduced motion, at Jay's request. If WebGL or half-float
      textures are missing, the layer falls back to a still CSS wash. */
   let skyFinger = () => {};                           // set by sky(): push the liquid from code
-  const sky = () => {
+  // sky(true): build everything and draw one frame, unseen, then wait for
+  // the function it returns to be called. Used under the peel, so the hand-
+  // over doesn't stall while the graphics programs are built.
+  const sky = (wait = false) => {
+    let waiting = wait, warmed = false;
     const layer = document.createElement("div");
     layer.className = "sky";
     layer.setAttribute("aria-hidden", "true");
@@ -53,7 +57,8 @@
     const head = `precision ${hiF && hiF.precision > 0 ? "highp" : "mediump"} float; varying vec2 uv;\n`;
     // The ambient flow, as premultiplied colour over the page.
     const flow = `
-      uniform float uTime, uAspect, uLift;
+      uniform float uTime, uAspect;
+      uniform sampler2D uLiftT;   // each region's cut-off shift, 3 x 3, blended smoothly
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){
         vec2 i = floor(p), f = fract(p);
@@ -75,11 +80,12 @@
         float f = fbm(p + 2.5 * r);
         return vec3(f, r.x, min(1.0, f * r.y * 1.6));
       }
-      // uLift lowers every layer's cut-off (or raises it, below 0), so the
-      // sky keeps the same amount of colour however the noise drifts.
+      // L lowers every layer's cut-off (or raises it, below 0), region by
+      // region, so every part of the sky keeps the same amount of colour
+      // however the noise drifts.
       vec4 flowColour(vec2 st){
         vec3 fl = flowField(st);
-        float L = uLift;
+        float L = texture2D(uLiftT, st).r * 0.55 - 0.15;
         // Ramune blue, the soda bottle's glass (8 Nov 2026, Jay; navy before:
         // #97A8C8, #465F90, #132652; the hojicha browns #EBD6B4, #D6AE83, #9A6A3C)
         // lighter (Jay, 8 Nov 2026; was #CDEFFA, #7FD3EE, #2FA8D8)
@@ -329,11 +335,12 @@
     // noise has only a few big shapes on screen, so the share of the sky
     // that's coloured swung from almost nothing to about 40% as they drifted
     // (mean opacity 3 to 108 of 255 over 20 minutes, sometimes 78 to 11 in
-    // five seconds). Four times a second the flow is drawn at 64 x 36 and
+    // five seconds). Four times a second the flow is drawn at 63 x 36 and
     // read back; the cut-off shift that gives exactly COVER (average
-    // opacity) is found by halving the search, and uLift eases towards it.
+    // opacity) is found by halving the search, and the shift eases towards
+    // it (now region by region, below).
     // Before: .verbose-backup/main-before-steady-cover.js
-    const COVER = 0.26, PW = 64, PH = 36;
+    const COVER = 0.26, PW = 63, PH = 36;   // 63 x 36 splits evenly into 3 x 3 regions
     const probeTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, probeTex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -343,19 +350,37 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, probeTex, 0);
     const probePx = new Uint8Array(PW * PH * 4);
+    // Per region (26 Nov 2026, Jay: "still fading"): holding the whole sky's
+    // total steady wasn't enough, since the few big shapes could drift out
+    // of the part you see (the top still swung 21 to 90 of 255). So the sky
+    // is split into GX x GY regions and each gets its own cut-off shift,
+    // solved the same way; they're stored in a tiny texture whose smooth
+    // (linear) filtering blends them, so there are no seams. Every region
+    // keeps COVER, and the shapes still flow through.
+    const GX = 3, GY = 3, CW = PW / GX, CH = PH / GY;
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const cover = (L) => {
+    const cover = (L, gx, gy) => {
       let sum = 0;
-      for (let i = 0; i < probePx.length; i += 4) {
+      for (let y = gy * CH; y < (gy + 1) * CH; y++) for (let x = gx * CW; x < (gx + 1) * CW; x++) {
+        const i = (y * PW + x) * 4;
         const f = probePx[i] / 255, rx = probePx[i + 1] / 255, z = probePx[i + 2] / 255;
         let o = ss(0.45 - L, 0.85 - L, f) * 0.85;
         let a = ss(0.42 - L, 0.78 - L, rx) * 0.4; o = a + o * (1 - a);
         a = ss(0.45 - L, 0.85 - L, z) * 0.22; o = a + o * (1 - a);
         sum += o;
       }
-      return sum / (PW * PH);
+      return sum / (CW * CH);
     };
-    let lift = null, liftGoal = 0, probed = -1e9;
+    const lifts = new Float32Array(GX * GY), liftGoals = new Float32Array(GX * GY), liftBytes = new Uint8Array(GX * GY * 4);
+    let lifted = false, probed = -1e9;
+    const liftTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, liftTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GX, GY, 0, gl.RGBA, gl.UNSIGNED_BYTE, liftBytes);
     const probe = (time, aspect) => {
       gl.useProgram(probeP.pr);
       gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
@@ -363,10 +388,20 @@
       gl.uniform1f(probeP.u.uTime, time); gl.uniform1f(probeP.u.uAspect, aspect);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, probePx);
-      let lo = -0.15, hi = 0.4;
-      for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (cover(m) < COVER) lo = m; else hi = m; }
-      liftGoal = (lo + hi) / 2;
-      if (lift === null) lift = liftGoal;
+      for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) {
+        let lo = -0.15, hi = 0.4;
+        for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (cover(m, gx, gy) < COVER) lo = m; else hi = m; }
+        liftGoals[gy * GX + gx] = (lo + hi) / 2;
+      }
+      if (!lifted) { lifts.set(liftGoals); lifted = true; }
+    };
+    const easeLifts = (k) => {
+      for (let i = 0; i < lifts.length; i++) {
+        lifts[i] += (liftGoals[i] - lifts[i]) * k;
+        liftBytes[i * 4] = Math.round(Math.min(1, Math.max(0, (lifts[i] + 0.15) / 0.55)) * 255);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, liftTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GX, GY, gl.RGBA, gl.UNSIGNED_BYTE, liftBytes);
     };
 
     const pass = (p, out, bind) => {
@@ -380,7 +415,8 @@
 
     const clear = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
     let visible = true, raf = 0, lastPush = -1e9, shown = false;
-    const start = performance.now();
+    const born = performance.now();
+    const start = born;
     let prevNow = null;
     // Adaptive quality: average the time between frames over about a second;
     // if it stays above 22ms (under ~45fps) the graphics chip is struggling,
@@ -390,7 +426,7 @@
     const adapt = (now) => {
       const gap = lastT ? now - lastT : 0;
       lastT = now;
-      if (!gap || gap > 250 || now - start < 2500 || level >= LEVELS.length - 1) return;
+      if (!gap || gap > 250 || now - born < 2500 || level >= LEVELS.length - 1) return;
       slowSum += gap; slowN++;
       if (slowN < 60) return;
       const avg = slowSum / slowN;
@@ -419,7 +455,7 @@
       if (!resize()) return fallback();
       const aspect = canvas.width / canvas.height;
       if (now - probed > 250) { probed = now; probe((now - start) / 1000, aspect); }
-      lift += (liftGoal - lift) * (1 - Math.pow(0.04, step / 60));   // eases most of the way in about a second
+      easeLifts(1 - Math.pow(0.04, step / 60));   // eases most of the way in about a second
       // This frame's push, capped so a flick doesn't tear the water.
       let on = 0, vx = 0, vy = 0, clr = 1;
       if (cx !== null && px !== null) {
@@ -459,7 +495,7 @@
         tex(1, vel[0], u.uV);
         gl.uniform1f(u.uAspect, aspect);
         gl.uniform1f(u.uTime, (now - start) / 1000);
-        gl.uniform1f(u.uLift, lift);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, liftTex); gl.uniform1i(u.uLiftT, 2);
         gl.uniform1f(u.uK, fresh ? 1 : 1 - Math.pow(1 - 0.012, step));       // dissolves back over a few seconds
         gl.uniform1f(u.uOn, on);
         gl.uniform1f(u.uR, fingerR); gl.uniform1f(u.uDisc, disc); gl.uniform1f(u.uClr, clr);
@@ -480,15 +516,17 @@
       col.reverse();
       fresh = false;
       pass(showP, null, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / canvas.clientWidth, 4 / canvas.clientHeight); });
+      if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
       if (!shown) { shown = true; requestAnimationFrame(() => layer.classList.add("is-on")); }   // fade in once there's a picture
       raf = requestAnimationFrame(frame);
     };
-    const kick = () => { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); };
+    const kick = () => { if (!raf && visible && !document.hidden && !(waiting && warmed)) raf = requestAnimationFrame(frame); };
     if ("IntersectionObserver" in window) {
       new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }).observe(layer);
     }
     document.addEventListener("visibilitychange", kick);
     kick();
+    return () => { waiting = false; kick(); };
   };
   // Started straight away, even under the logo intro: its shader is set up
   // before the intro starts moving, and it's already flowing behind the
@@ -496,7 +534,24 @@
   // Not on the case studies (Jay, 8 Nov 2026): they open straight onto the
   // work, on plain white.
   // No sky on the case studies or the dark side project pages.
-  if (!/\b(cs--|page-side)/.test(document.body.className)) sky();
+  // The secret page ([data-secret], the Side projects page since 26 Nov 2026)
+  // shown under the home page's peel, in an iframe. When the peel finishes,
+  // the home page hands the screen to this already loaded copy instead of
+  // reloading (see "Peel corner"); its links open in the whole window. If a
+  // page with a sky is ever used there, its sky is built and warmed while
+  // hidden and fades in on the hand-over (sky(true)).
+  const skyHere = !/\b(cs--|page-side|page-dark)/.test(document.body.className);   // page-dark: About, dark with no sky (26 Nov 2026)
+  const underPeel = (() => { try { return !!(window.frameElement && window.frameElement.classList.contains("peel__frame")); } catch { return false; } })();
+  if (skyHere && !underPeel) sky();
+  if (underPeel) {
+    const base = document.createElement("base");
+    base.target = "_top";
+    document.head.prepend(base);
+    const release = skyHere ? sky(true) : null;
+    addEventListener("message", (e) => {
+      if (e.origin === location.origin && e.data === "peel:open" && release) release();
+    });
+  }
 
   /* Draft mode shows .todo-shot placeholders: local previews (and file://),
      or any URL with ?draft. On jayho.fyi they stay hidden. */
@@ -1169,9 +1224,23 @@
     html.classList.add("lamp-wait");
     const on = () => room.classList.add("is-on");
     const lit = () => html.classList.add("lamp-lit");
-    if (prefersReduced) { on(); lit(); }
-    else { setTimeout(on, 900); setTimeout(lit, 900 + 500); }
-    if (!prefersReduced) swingLamp(room);
+    // Under the home page's peel (the secret side, in an iframe) the room
+    // stays dark, lamp off and cards hidden, until the peel hands over; then
+    // a short beat, the flicker, and the cards (26 Nov 2026, Jay: "the lamp
+    // should only turn on after the peel").
+    const peelHidden = (() => { try { return !!(window.frameElement && window.frameElement.classList.contains("peel__frame")); } catch { return false; } })();
+    const start = (delay) => {
+      if (prefersReduced) { on(); lit(); }
+      else { setTimeout(on, delay); setTimeout(lit, delay + 500); }
+    };
+    if (peelHidden) {
+      addEventListener("message", function once(e) {
+        if (e.origin !== location.origin || e.data !== "peel:open") return;
+        removeEventListener("message", once);
+        start(400);
+      });
+    } else start(900);
+    if (!prefersReduced) swingLamp(room, peelHidden);
   }
 
   // ---------- The lamp swings when tapped (24 Nov 2026, Jay) ----------
@@ -1196,7 +1265,7 @@
   // out of view, and its light cuts out. The bare cord whips and
   // is wound in as the rod springs back up, then a new lamp is lowered on a
   // spring, sways from its own drop and switches on.
-  function swingLamp(room) {
+  function swingLamp(room, waitForPeel = false) {
     const svg = room.querySelector(".lamp");
     const cord = room.querySelector(".lamp-cord");
     const rod = room.querySelector(".lamp-rod");
@@ -1534,7 +1603,14 @@
       beam.style.willChange = "transform";
       raf = requestAnimationFrame(tick);
     };
-    breeze();
+    // under the peel, the air stirs when the page is handed over, not before
+    if (waitForPeel) {
+      addEventListener("message", function once(e) {
+        if (e.origin !== location.origin || e.data !== "peel:open") return;
+        removeEventListener("message", once);
+        breeze();
+      });
+    } else breeze();
     window.addEventListener("pageshow", (e) => { if (e.persisted) breeze(); });
 
     // Keyboard: a see-through button over the lamp, last in the tab order.
@@ -1559,20 +1635,15 @@
     // move is eased back to rest first so no half-done pose carries over.
     const perform = async (name) => {
       const me = ++token;
-      buttons.forEach((b) => {
-        const on = b.dataset.move === name;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      buttons.forEach((b) => b.classList.toggle("is-on", b.dataset.move === name));
       if (busy) { fig.stop(); await fig.go(REST, 160, E.out); }
       if (me !== token) return;
       busy = true;
       await fig.run(name);
       if (me !== token) return;
       busy = false;
-      buttons.forEach((b) => { b.classList.remove("is-on"); b.setAttribute("aria-pressed", "false"); });
+      buttons.forEach((b) => b.classList.remove("is-on"));
     };
-    buttons.forEach((b) => b.setAttribute("aria-pressed", "false"));
     buttons.forEach((b) => b.addEventListener("click", () => perform(b.dataset.move)));
     hojiStage.addEventListener("click", () => {
       let n;
@@ -3147,4 +3218,730 @@
     paint();
   };
   reels.forEach(makeReel);
+})();
+
+/* ---------- Peel corner: the home page's secret (26 Nov 2026, Jay) ----------
+   The top-right corner of the screen is curled back a little (moved there
+   from the bottom right the same day, Jay), like a sheet
+   of paper; pull it (click, or drag it yourself) and the whole page peels off
+   to show another page underneath, then that page loads for real.
+   Geometry: the corner C has been pulled to P. Paper folds along the line
+   halfway between them, at right angles to C to P. Everything past that line
+   (the "cut", on C's side) is lifted and mirrored across it: that's the flap,
+   showing the paper's back. Where the cut was, the page underneath (the real
+   secret page in an iframe) shows through. Rest, hover, press and the whole
+   peel are the same geometry with P in different places.
+   Motion: P rides on a spring towards where the hand is (paper lags the hand
+   a touch, and a curled corner springs back with a small bounce). A click
+   grabs (the corner lifts), then the hand pulls along an arc, left along the
+   top first, then sweeping down and away, slow to start against the paper's
+   stiffness and quickening as it comes free. Dragging puts the hand under
+   the pointer; let go far enough (or flick) and it finishes, otherwise the
+   corner springs back.
+   Light: from the top left, as everywhere on the site. The flap's shadow on
+   the page falls down and right, further from parts lifted higher (its
+   distance from the fold); the crease is darker, the roll catches a
+   highlight, and the curl darkens the page underneath along the fold.
+   Reduced motion: the corner stays still and a click just goes there. */
+(() => {
+  const url = document.body.dataset.peel;
+  if (!url) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Peeling back (26 Nov 2026, Jay: "add peel back in secret page as
+  // well"): the page inside a peel's frame never builds a corner of its own
+  // (it would nest a page in a page in a page); the page around it keeps the
+  // corner on top and peels the frame away instead. The framed page just
+  // passes its pointer up, so the corner still lifts as the mouse nears and
+  // knows when nobody's touching anything.
+  const inFrame = (() => { try { return !!(window.frameElement && window.frameElement.classList.contains("peel__frame")); } catch { return false; } })();
+  if (inFrame) {
+    const say = (m) => { try { parent.postMessage(m, location.origin); } catch {} };
+    addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") say({ peel: "pointer", x: e.clientX, y: e.clientY }); }, { passive: true });
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach((t) => addEventListener(t, () => say({ peel: "touch" }), { passive: true }));
+    addEventListener("scroll", () => say({ peel: "scroll", y: scrollY }), { passive: true });
+    addEventListener("message", (e) => { if (e.origin === location.origin && e.data === "peel:top") scrollTo(0, 0); });
+    return;
+  }
+  const selfUrl = location.href;
+  const darkPage = (doc) => !!(doc && doc.body && /\bpage-(side|dark)\b/.test(doc.body.className));
+  const root = document.createElement("div");
+  root.className = "peel";
+  root.innerHTML = `
+    <div class="peel__under" inert><iframe class="peel__frame" tabindex="-1" aria-hidden="true" title="The other side"></iframe></div>
+    <svg class="peel__svg" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="peel-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="peel-blur-tight" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
+        <clipPath id="peel-gapclip"><polygon class="peel__gapclip"/></clipPath>
+        <linearGradient id="peel-flap" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#9f9a91"/>
+          <stop offset="0.1" stop-color="#dcd8d0"/>
+          <stop offset="0.2" stop-color="#ffffff"/>
+          <stop offset="0.4" stop-color="#f1efea"/>
+          <stop offset="1" stop-color="#dedad2"/>
+        </linearGradient>
+        <linearGradient id="peel-roll" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="0.6" stop-color="#eeebe5"/>
+          <stop offset="0.9" stop-color="#cfcac1"/>
+          <stop offset="1" stop-color="#aaa59c"/>
+        </linearGradient>
+        <linearGradient id="peel-fold" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#000" stop-opacity="0.35"/>
+          <stop offset="0.35" stop-color="#000" stop-opacity="0.12"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="peel__arrow" d="M-12 12L-21 21M-21 21V15M-21 21H-15"/>
+      <polygon class="peel__fold" fill="url(#peel-fold)"/>
+      <g class="peel__gapshadow" fill="#0b1320" filter="url(#peel-blur)" clip-path="url(#peel-gapclip)"><polygon/></g>
+      <g class="peel__shadow" fill="#0b1320" filter="url(#peel-blur)"><polygon/><polygon/></g>
+      <g class="peel__contact" fill="#0b1320" filter="url(#peel-blur-tight)"><polygon/><polygon/></g>
+      <polygon class="peel__roll" fill="url(#peel-roll)"/>
+      <polygon class="peel__flap" fill="url(#peel-flap)"/>
+    </svg>
+    <button type="button" class="peel__hit" aria-label="Peel back the corner of the page"></button>`;
+  document.body.appendChild(root);
+  const under = root.querySelector(".peel__under");
+  under.style.background = document.body.dataset.peelBg || "#0b0c0f";   // the other page's colour, until it loads
+  const frame = root.querySelector(".peel__frame");
+  const foldEl = root.querySelector(".peel__fold");
+  // The curl's shadow on the page, in two layers (26 Nov 2026, Jay: the
+  // paper's back is the same colour as the page, so the overlap needs the
+  // shadow to read): a soft cast shadow that falls further where the paper
+  // is higher, and a tight contact shadow hugging the curl's edge. Each layer
+  // is a group (roll + flap, filled solid, then blurred and faded together),
+  // so where the two overlap they don't double up.
+  const shadowEl = root.querySelector(".peel__shadow");
+  const contactEl = root.querySelector(".peel__contact");
+  const softBlur = root.querySelector("#peel-blur feGaussianBlur");
+  // the roll's own shadow only ever falls in the gap under it (trimmed to the
+  // gap after blurring), so nothing spills over the fold onto the page
+  const gapShadowEl = root.querySelector(".peel__gapshadow"), gapShadowPoly = gapShadowEl.querySelector("polygon"), gapClip = root.querySelector(".peel__gapclip");
+  const shadowPolys = [...shadowEl.querySelectorAll("polygon")], contactPolys = [...contactEl.querySelectorAll("polygon")];
+  const flapEl = root.querySelector(".peel__flap");
+  const rollEl = root.querySelector(".peel__roll");
+  const arrowEl = root.querySelector(".peel__arrow");
+  const rollGrad = root.querySelector("#peel-roll");
+  const flapGrad = root.querySelector("#peel-flap");
+  // the shading is computed (see "Lighting" below), so each gradient gets a
+  // fixed run of stops whose offsets and colours are set every frame
+  const SH = 9;
+  const mkStops = (g) => { g.replaceChildren(); for (let i = 0; i < SH; i++) { const st = document.createElementNS("http://www.w3.org/2000/svg", "stop"); g.appendChild(st); } return [...g.children]; };
+  const rollStops = mkStops(rollGrad), flapStops = mkStops(flapGrad);
+  const foldGrad = root.querySelector("#peel-fold");
+  const hit = root.querySelector(".peel__hit");
+  const cursor = document.querySelector(".cursor");
+
+  // Where the corner sits (offsets from the screen's top-right corner). At
+  // rest it lies flat, with a line of perforation marks cut across it (26 Nov
+  // 2026, Jay: instead of a corner already curled); hovering lifts it inside
+  // the perforation, as if it's starting to come away along the marks, and
+  // pressing lifts it past them. PERF is how far the marks are from the
+  // corner along each edge.
+  // Since 26 Nov 2026 (Jay: "make it flapped and occasionally flat") it
+  // rests lifted, curled along the perforation (REST, 60% of the hover lift),
+  // and now and then lies flat for a moment (see "draft" below).
+  const small = () => innerWidth <= 640;
+  const PERF = () => (small() ? 28 : 56);
+  // (Jay, same day: "when it's idle it should still be pulled back more":
+  // the rest is now what the hover used to be, and hover and grab moved up
+  // with it.)
+  // (and again, "make the corner look more peeled": rest 1.4x, hover and
+  // grab with it)
+  // (and again, "more curled out, I can see more of the back": rest 1.35x
+  // more on wide screens, 1.1x on phones so it stays clear of the menu
+  // button; hover 1.33x the rest, grab 1.67x)
+  const RK = () => (small() ? 1.15 : 1.42);
+  const REST = () => ({ x: -RK() * PERF(), y: 0.8 * RK() * PERF() });
+  const HOVER = () => ({ x: -1.33 * RK() * PERF(), y: 1.064 * RK() * PERF() });
+  const FLAT = () => ({ x: 0, y: 0 });
+  const GRAB = () => ({ x: -1.67 * RK() * PERF(), y: 1.336 * RK() * PERF() });
+
+  let D = reduce ? REST() : FLAT(), V = { x: 0, y: 0 }, T = { ...D };   // starts flat, pops up on arrival
+  let omega = 24, zeta = 0.62;          // paper's spring: quick, a small bounce
+  let raf = 0, last = 0, path = null, mode = "rest";   // rest, drag, peel, done
+  // side: "front" while this page is on top (peeling shows the frame), "back"
+  // once the frame has been handed the screen (peeling shows this page again)
+  let side = "front";
+  // The paper is printed on one side only: the roll's inside is the page's
+  // printed front, so on a dark page (the Playground side) it's black, while
+  // the part folding back over is the sheet's white back (26 Nov 2026, Jay).
+  let frontDark = false;
+  const marks = () => {
+    frontDark = side === "front" ? darkPage(document) : (() => { try { return darkPage(frame.contentDocument); } catch { return false; } })();
+    root.classList.toggle("on-dark", frontDark);
+  };
+
+  // Lighting (29 Nov 2026, Jay: "the flap ... lighting looks off, apply
+  // realistic lighting"). Instead of hand-drawn gradients, each point round
+  // the roll is lit from the way its surface faces. The page is z = 0, z up,
+  // the fold along t, n towards the corner. A point a = angle round the roll
+  // has its back facing (sin a n, -cos a), its front (-sin a n, cos a). The
+  // light is the site's: from the top left and above (L), plus soft light
+  // from all round (AMB), plus a small gloss where the surface mirrors the
+  // light towards you. Brightness is relative to the flat page, which faces
+  // straight up, so paper lying flat (the back once it's folded over) is
+  // exactly as bright as the page: the same white paper in the same light.
+  // The back is plain white paper (it was a warm beige); the front is the
+  // page's own colour, white or the Playground's black.
+  const LV = (() => { const v = [-0.42, -0.58, 0.7], l = Math.hypot(...v); return v.map((c) => c / l); })();
+  const AMB = 0.58, KD = 0.42, KS = 0.16, SHINE = 22;
+  const PAGE = AMB + KD * LV[2];
+  const PAPER = [252, 252, 252], INK = [12, 13, 16];
+  const lit = (base, N, gloss) => {
+    const d = N[0] * LV[0] + N[1] * LV[1] + N[2] * LV[2];
+    const b = (AMB + KD * Math.max(0, d)) / PAGE;
+    const rz = 2 * d * N[2] - LV[2];                      // the light mirrored, seen from straight above
+    const sp = d > 0 ? gloss * Math.pow(Math.max(0, rz), SHINE) * 255 : 0;
+    return `rgb(${base.map((c) => Math.round(Math.min(255, c * b + sp))).join(",")})`;
+  };
+  const shade = (nx, ny, r, G) => {
+    for (let i = 0; i < SH; i++) {
+      // the roll's inside (front), from the fold (a = 0) out to its rim (a = 90 degrees)
+      const a = (i / (SH - 1)) * Math.PI / 2, sa = Math.sin(a), ca = Math.cos(a);
+      rollStops[i].setAttribute("offset", sa.toFixed(4));
+      rollStops[i].setAttribute("stop-color", lit(frontDark ? INK : PAPER, [-sa * nx, -sa * ny, ca], frontDark ? 0.5 : KS));
+      // the back, from the rim (a = 90) over the top of the roll (a = 180), then flat
+      if (i < SH - 1) {
+        const b = Math.PI / 2 + (i / (SH - 2)) * Math.PI / 2, sb = Math.sin(b), cb = Math.cos(b);
+        flapStops[i].setAttribute("offset", Math.min(1, (r * (1 - sb)) / G).toFixed(4));
+        flapStops[i].setAttribute("stop-color", lit(PAPER, [sb * nx, sb * ny, -cb], KS));
+      } else {
+        flapStops[i].setAttribute("offset", "1");
+        flapStops[i].setAttribute("stop-color", lit(PAPER, [0, 0, 1], KS));
+      }
+    }
+  };
+
+  const loadFrame = () => {
+    if (frame.getAttribute("src")) return;
+    frame.addEventListener("load", () => frame.classList.add("is-ready"), { once: true });
+    frame.src = url;
+  };
+
+  // Keep the part of a polygon on the corner's side of the fold.
+  const clip = (poly, mx, my, nx, ny) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const da = (a[0] - mx) * nx + (a[1] - my) * ny, db = (b[0] - mx) * nx + (b[1] - my) * ny;
+      if (da >= 0) out.push(a);
+      if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return out;
+  };
+  const pts = (p) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const LX = 0.53, LY = 0.85;           // shadows fall down and right
+
+  // The curl. Paper leaves the page at the fold line and wraps round a
+  // cylinder of radius r lying along it, then (if there's more) lies flat
+  // over the page, back side up. A point d along the paper past the fold, at
+  // angle a = d / r round the cylinder, sits r sin(a) forward of the fold and
+  // r (1 - cos(a)) above the page; past half a turn it's flat, d - pi r back.
+  // Seen from above, the first quarter turn shows the paper's front (the
+  // roll's inside, bright where it faces up, darkening as it turns away);
+  // after that the back comes over the top: dark at the rim, where it's edge
+  // on, catching the light on top, then flat. So the cut is drawn in two
+  // parts: the roll (front) and over it the flap (back). r grows as the
+  // sheet comes up: a tight curl at rest, a wide roll mid-peel.
+  let whole = false;                    // has the fold passed the far corner?
+  const split = (poly, mx, my, nx, ny, r) => {
+    const q = Math.PI * r / 2;
+    const ax = mx + nx * q, ay = my + ny * q;
+    return [clip(poly, mx, my, nx, ny).length ? clip(clip(poly, mx, my, nx, ny), ax, ay, -nx, -ny) : [],
+      clip(poly, ax, ay, nx, ny)];
+  };
+  const dense = (poly) => {               // more points along the edges, so curves stay round
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.min(40, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)));
+      for (let k = 0; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    }
+    return out;
+  };
+  // The corner belongs to the top of the page, not the screen (29 Nov 2026,
+  // Jay: "only in the top of the screen, no need to stick to the nav"): at
+  // rest it's drawn as far up as the page on top has scrolled (this page, or
+  // the framed one once handed over, which reports its scroll), so it
+  // scrolls away and comes back at the top. Peeling starts from the top.
+  let frameY = 0;
+  const scrolled = () => (mode === "rest" ? (side === "front" ? scrollY : frameY) : 0);
+  // Everything you can see of the curl is clickable, not just the corner:
+  // the click area is the outline (convex hull) of the gap, roll and flap.
+  const hull = (ps) => {
+    const p = ps.map((q) => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (p.length < 3) return p;
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  };
+  // On phones the (round) menu button sits right under the curl: trim the
+  // click area along the line that just touches the button on the side
+  // facing the screen's corner, so all of the button stays the menu's and
+  // all of the curl beyond it stays the peel's (the curl is still drawn
+  // over it).
+  const spare = (ps, W, O) => {
+    if (side !== "front") return ps;
+    const b = document.querySelector(".nav__toggle");
+    const r = b && b.offsetParent ? b.getBoundingClientRect() : null;
+    if (!r || !r.width) return ps;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, rad = Math.min(r.width, r.height) / 2 + 2;
+    let nx = W - cx, ny = -O - cy;
+    const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    return clip(ps, cx + nx * rad, cy + ny * rad, nx, ny);
+  };
+  const toPoly = (ps) => (ps.length > 2 ? `polygon(${ps.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})` : "polygon(0 0, 0 0, 0 0)");
+  const draw = () => {
+    const W = root.clientWidth, H = root.clientHeight;
+    const pf = PERF(), O = scrolled();
+    // the arrow inside the perforation, pointing the way it peels (drawn for
+    // the 56px corner, scaled with it); it's printed on the paper that lifts,
+    // so it fades as soon as the corner does
+    arrowEl.setAttribute("transform", `translate(${W} ${-O}) scale(${pf / 56})`);
+    arrowEl.style.opacity = Math.max(0, 1 - Math.hypot(D.x, D.y) / 10).toFixed(3);
+    const px = W + D.x, py = D.y - O;           // the corner, C = (W, -scroll), pulled to P
+    const ux = W - px, uy = -O - py, len = Math.hypot(ux, uy);
+    // Only a corner pulled into the page peels anything: past flat (P off
+    // the screen) the fold would flip and "peel" nearly the whole screen,
+    // which showed it black after a hover (26 Nov 2026).
+    // And while it's only resting or hovered, only a corner-shaped lift: a
+    // nearly flat edge (one side back down before the other) would draw a
+    // hairline strip down the whole screen.
+    const slant = ux > 0 ? -uy / ux : 0;
+    const flat = side === "front" ? "polygon(0 0, 0 0, 0 0)" : "none";   // front: frame hidden; back: frame whole
+    if (len < 0.5 || ux <= 0 || uy >= 0 || (mode === "rest" && (slant < 0.3 || slant > 3))) {
+      [foldEl, flapEl, rollEl, ...shadowPolys, ...contactPolys, gapShadowPoly, gapClip].forEach((e) => e.setAttribute("points", ""));
+      under.style.clipPath = flat;
+      const k = pf * 1.2;                                 // lying flat: the corner itself stays clickable
+      hit.style.clipPath = toPoly([[W - k, -O], [W, -O], [W, k - O]]);
+      return;
+    }
+    const nx = ux / len, ny = uy / len, tx = -ny, ty = nx, mx = (W + px) / 2, my = (-O + py) / 2;
+    // the roll's radius grows with the lift, about a fifth of it, so the
+    // paper rolls up in a round arc whose tip leans back over the fold (about
+    // 135 degrees round) instead of folding over flat (Jay: "more
+    // overhanging arc"; was 4 + 7% of the lift, a tight 8px curl at rest)
+    // (then 0.16 of the lift: the paper rolls a full half-turn and a little
+    // more, so its back faces up on top of the roll; Jay wanted to see more
+    // of the back)
+    // (then 0.11, Jay: "looks odd, study realistic lighting": at 0.16 the
+    // paper only turned about 180 degrees, so the whole roll sat over the gap
+    // and nothing hung over the page; now it rolls past half a turn and its
+    // tip lies back over the page, hovering, which is what really casts a
+    // visible shadow on the page)
+    const r = Math.min(64, Math.max(4, len * 0.11));
+    const rect = [[0, 0], [W, 0], [W, H], [0, H]];
+    const cut = clip(rect, mx, my, nx, ny);
+    whole = (0 - mx) * nx + (0 - my) * ny >= 0 && (W - mx) * nx + (H - my) * ny >= 0 && (0 - mx) * nx + (H - my) * ny >= 0;
+    // front: the frame shows where the paper has come away; back: the frame
+    // is the paper, so it shows everywhere except there
+    // (the edge sits 1.5px inside the roll, so the roll always covers it: on
+    // the fold itself the two smoothed edges left a hairline of the page
+    // underneath showing, which read as a crease; Jay didn't want it)
+    const ex = mx + nx * 1.5, ey = my + ny * 1.5;
+    const shown = side === "front" ? clip(rect, ex, ey, nx, ny) : clip(rect, ex, ey, -nx, -ny);
+    under.style.clipPath = shown.length > 2 ? `polygon(${shown.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})` : "polygon(0 0, 0 0, 0 0)";
+    // where a point of the page ends up, and how high
+    const place = ([x, y]) => {
+      const d = (x - mx) * nx + (y - my) * ny, sv = (x - mx) * tx + (y - my) * ty, a = d / r;
+      const f = a <= Math.PI ? r * Math.sin(a) : -(d - Math.PI * r);
+      const h = a <= Math.PI ? r * (1 - Math.cos(a)) : 2 * r;
+      return [mx + sv * tx + f * nx, my + sv * ty + f * ny, h, d];
+    };
+    const [front, back] = split(cut, mx, my, nx, ny, r);
+    const rollPts = front.length > 2 ? dense(front).map(place) : [];
+    const flapPts = back.length > 2 ? dense(back).map(place) : [];
+    hit.style.clipPath = toPoly(spare(hull([...cut, ...rollPts, ...flapPts]), W, O));
+    rollEl.setAttribute("points", pts(rollPts));
+    flapEl.setAttribute("points", pts(flapPts));
+    // the flap's shadow: dropped further where it's higher (and, flat, the
+    // further it reaches from the fold, as a lifted sheet rises off the page)
+    // Real light: a high light from the top left, as across the site, so each
+    // point of paper throws its shadow down and right by about half its
+    // height (a lifted sheet also rises a little further from the fold), and
+    // the higher the paper, the softer and fainter its shadow (the penumbra
+    // widens with height). Two layers: a tight contact shadow where the paper
+    // is near the page, and a soft one whose blur grows with the roll.
+    // (offset 0.3 of the height, not the full key-light 0.45: a room's light
+    // from all around also gives a lifted sheet a faint soft halo on every
+    // side, so its shadow shows around its edges, not only under it)
+    const cast = (h, d) => Math.min(60, 0.3 * h + 0.04 * Math.max(0, d - Math.PI * r));
+    const touch = (h) => Math.min(3, 0.12 * h);
+    const drop = (p, f) => pts(p.map(([x, y, h, d]) => { const o = f(h, d); return [x + LX * o, y + LY * o]; }));
+    softBlur.setAttribute("stdDeviation", (2 + 0.22 * r).toFixed(2));
+    // the overhanging back of the sheet shadows the page; the roll shadows only the gap
+    shadowPolys[0].setAttribute("points", ""); contactPolys[0].setAttribute("points", "");
+    shadowPolys[1].setAttribute("points", flapPts.length ? drop(flapPts, cast) : "");
+    contactPolys[1].setAttribute("points", flapPts.length ? drop(flapPts, touch) : "");
+    gapShadowPoly.setAttribute("points", rollPts.length ? drop(rollPts, cast) : "");
+    gapClip.setAttribute("points", pts(cut));
+    shadowEl.setAttribute("opacity", Math.max(0.2, 0.34 - r / 300).toFixed(3));   // fainter as it rises
+    gapShadowEl.setAttribute("opacity", Math.max(0.2, 0.34 - r / 300).toFixed(3));
+    contactEl.setAttribute("opacity", "0.3");
+    // shading: the roll's inside from the fold out to its rim...
+    rollGrad.setAttribute("x1", mx); rollGrad.setAttribute("y1", my);
+    rollGrad.setAttribute("x2", mx + nx * r); rollGrad.setAttribute("y2", my + ny * r);
+    // ...and the back, from the rim (edge on, dark) over the top (bright) to the flat
+    const G = r + Math.max(1, len / 2 - Math.PI * r) + 1;
+    flapGrad.setAttribute("x1", mx + nx * r); flapGrad.setAttribute("y1", my + ny * r);
+    flapGrad.setAttribute("x2", mx + nx * (r - G)); flapGrad.setAttribute("y2", my + ny * (r - G));
+    shade(nx, ny, r, G);
+    // the curl's shadow on the page underneath, just past the roll
+    const reach = r + 10 + Math.min(60, len * 0.1);
+    foldGrad.setAttribute("x1", mx); foldGrad.setAttribute("y1", my);
+    foldGrad.setAttribute("x2", mx + nx * reach); foldGrad.setAttribute("y2", my + ny * reach);
+    foldEl.setAttribute("points", "");   // no shading painted along the fold (Jay: no crease under the roll); the roll's own shadow covers it
+  };
+
+  // The hand's path for a pull: an arc from where the corner is now, left
+  // along the top first, then down and off past the bottom-left corner.
+  const pull = (ms) => {
+    const W = root.clientWidth, H = root.clientHeight;
+    const a = { ...D }, e = { x: -2.5 * W, y: 2.3 * H }, c = { x: -1.25 * W, y: a.y + 0.08 * H };
+    const t0 = performance.now();
+    // slow to start (the paper's stiffness), quickening as it comes free
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    return (now) => {
+      const s = ease(Math.min(1, (now - t0) / ms)), k = 1 - s;
+      return { x: k * k * a.x + 2 * k * s * c.x + s * s * e.x, y: k * k * a.y + 2 * k * s * c.y + s * s * e.y };
+    };
+  };
+
+  // Done: hand over instead of reloading (26 Nov 2026, Jay: the reload made
+  // the site glitch for a moment, a quarter-second freeze and the headline
+  // jumping back). The page underneath is already loaded, so it simply takes
+  // the whole screen: the address bar changes to it (no reload), the home
+  // page behind is put away (no scrolling, its cursor and sky stop), and the
+  // page's own sky starts and fades in. Back returns to the home page with
+  // the corner flat again; Forward hands over again. If the page underneath
+  // hasn't finished loading (a very quick click), it loads normally instead.
+  // Peeling back from there clips the frame away to show this page again and
+  // hands back the same way (the address returns to this page's own).
+  const homeTitle = document.title;
+  const open = (push) => {
+    side = "back"; frameY = 0;
+    root.classList.add("is-open");
+    under.inert = false;
+    frame.removeAttribute("tabindex"); frame.removeAttribute("aria-hidden");
+    document.documentElement.classList.add("peel-open");
+    try { document.title = frame.contentDocument.title; } catch {}
+    if (push) history.pushState({ peel: true }, "", url);
+    frame.contentWindow.postMessage("peel:open", location.origin);
+    reset();
+    lastDraft = performance.now();
+    frame.focus();
+  };
+  const close = (push) => {
+    side = "front";
+    root.classList.remove("is-open");
+    under.inert = true;
+    frame.setAttribute("tabindex", "-1"); frame.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("peel-open");
+    document.title = homeTitle;
+    if (push) history.pushState({ peel: false }, "", selfUrl);
+    reset();
+    lastDraft = performance.now();
+  };
+  const finish = () => {
+    if (mode === "done") return;
+    mode = "done";
+    if (side === "back") { close(true); return; }
+    if (!frame.classList.contains("is-ready") || !frame.contentWindow) { location.href = url; return; }
+    open(true);
+  };
+  addEventListener("popstate", (e) => {
+    if (e.state && e.state.peel) { cancelAnimationFrame(raf); raf = 0; mode = "done"; loadFrame(); if (frame.classList.contains("is-ready")) open(false); else location.reload(); }
+    else if (root.classList.contains("is-open")) close(false);
+  });
+
+  const tick = (now) => {
+    const dt = Math.min(0.034, last ? (now - last) / 1000 : 1 / 60);
+    last = now;
+    if (path) T = path(now);
+    for (let i = 0; i < 4; i++) {
+      const h = dt / 4;
+      const ax = -omega * omega * (D.x - T.x) - 2 * zeta * omega * V.x;
+      const ay = -omega * omega * (D.y - T.y) - 2 * zeta * omega * V.y;
+      V.x += ax * h; V.y += ay * h; D.x += V.x * h; D.y += V.y * h;
+      // the paper lies on the page: it can come back flat but not through it
+      if (D.x > 0) { D.x = 0; if (V.x > 0) V.x = 0; }
+      if (D.y < 0) { D.y = 0; if (V.y < 0) V.y = 0; }
+    }
+    draw();
+    if (mode === "peel" && whole) return finish();
+    const still = !path && Math.hypot(D.x - T.x, D.y - T.y) < 0.2 && Math.hypot(V.x, V.y) < 2;
+    if (still && mode !== "drag") { D = { ...T }; V = { x: 0, y: 0 }; draw(); raf = 0; last = 0; return; }
+    raf = requestAnimationFrame(tick);
+  };
+  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const aim = (to, w = 24, z = 0.62) => {
+    T = to; omega = w; zeta = z;
+    if (reduce) { D = { ...to }; draw(); return; }
+    go();
+  };
+
+  // No scrolling the page while it's coming off.
+  const hold = (e) => { if (mode === "peel" || mode === "drag") e.preventDefault(); };
+  addEventListener("wheel", hold, { passive: false });
+  addEventListener("touchmove", hold, { passive: false });
+  addEventListener("keydown", (e) => { if ((mode === "peel" || mode === "drag") && [" ", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) e.preventDefault(); });
+
+  // while the frame comes off (peeling back), this page is showing again
+  const showSelf = (on) => { if (side === "back") document.documentElement.classList.toggle("peel-open", !on); };
+  // grabbed while its page is scrolled a little: go to the top first, so the
+  // peel starts from the real corner of the screen
+  const toTop = () => {
+    if (side === "front" && scrollY > 0) scrollTo(0, 0);
+    if (side === "back" && frameY > 0) { frame.contentWindow && frame.contentWindow.postMessage("peel:top", location.origin); frameY = 0; }
+  };
+  const peel = () => {
+    if (mode === "peel" || mode === "done") return;
+    loadFrame();
+    if (reduce) { finish(); return; }
+    toTop();
+    mode = "peel";
+    showSelf(true);
+    root.classList.add("is-peeling");
+    // the grab: the corner lifts into the fingers, then the pull begins
+    aim(GRAB(), 30, 0.7);
+    setTimeout(() => {
+      if (mode !== "peel") return;
+      path = pull(1250);
+      omega = 17; zeta = 0.85;          // the sheet trails the hand a little
+      go();
+    }, 140);
+  };
+
+  let hovering = false, near = 0;
+  const hover = (on) => {
+    if (mode !== "rest") return;
+    hovering = on;
+    if (on) loadFrame();
+    aim(on ? HOVER() : REST(), 24, on ? 0.62 : 1);   // lifts with a small bounce, lies back down without one
+    if (cursor) cursor.classList.toggle("is-link", on);
+  };
+  hit.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { near = 0; hover(true); } });
+  hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && mode === "rest") hover(false); });
+
+  // Making it findable (26 Nov 2026, Jay: "make people peel it"):
+  // 1. A draft: about 2s after the page settles (after the intro, if it
+  //    plays) the corner lifts by itself along the perforation, sinks, gives
+  //    a smaller second flutter and lies flat, on slow loose springs like
+  //    light paper in moving air. On arrival, then again every 7 to 11s
+  //    while nothing is touched, each one different (Jay: shorter wait, some
+  //    lifts bigger, some smaller): a lift from 0.3 to 0.9 of the hover pose,
+  //    sometimes a second smaller flutter, slightly different springs, never
+  //    the same size twice in a row. Works on phones too, where there's no
+  //    hover. (Before: once, then once more after 20s idle.)
+  // 2. A mouse coming near (within NEAR px of the corner) starts lifting it,
+  //    more the closer it gets, up to about 70% of the hover lift, so people
+  //    find it before they're on it; hovering the corner itself takes over.
+  // Neither runs under reduced motion, while hovered, or once it's peeling.
+  const NEAR = 220;
+  let lastTouch = performance.now(), lastDraft = performance.now(), gap = 9000, lastSize = -1;
+  const calm = () => mode === "rest" && !hovering && !down && near === 0;
+  // Now and then (the "draft", inverted since it rests lifted): it sinks and
+  // lies flat, or nearly, for a moment, then springs back up, sometimes with
+  // a little extra flick. How far it sinks (DEPTHS, as a share of its resting
+  // lift left showing: 0 is flat), how long it stays down and the springs
+  // vary every time; never the same depth twice in a row.
+  const DEPTHS = [0, 0, 0.12, 0.25, 0.4];
+  const draft = () => {
+    lastDraft = performance.now();
+    gap = 7000 + Math.random() * 4000;
+    if (reduce || !calm()) return;
+    const rest = REST(), at = (k) => ({ x: rest.x * k, y: rest.y * k }), r = (a, b) => a + Math.random() * (b - a);
+    let n; do n = Math.floor(Math.random() * DEPTHS.length); while (DEPTHS[n] === DEPTHS[lastSize] && lastSize >= 0);
+    lastSize = n;
+    // coming back up it lifts well past its rest (1.6 to 2x, about the hover
+    // height), then settles into its curl (Jay: "make the curl back lift up more")
+    const seq = [[at(DEPTHS[n]), r(7, 10), 1, r(700, 1600)], [at(r(1.35, 1.6)), r(12, 15), r(0.45, 0.6), r(360, 440)], [REST(), r(9, 12), 0.7, 0]];
+    seq[seq.length - 1][3] = 0;
+    let i = 0;
+    const next = () => {
+      if (!calm() && i > 0) return;                       // someone's here: let hover or proximity lead
+      const [to, w, z, ms] = seq[i++];
+      aim(to, w, z);
+      if (i < seq.length) setTimeout(next, ms);
+    };
+    next();
+  };
+  if (!reduce) {
+    // arrival: it starts flat and pops up into its curl about 2s in
+    const firstDraft = () => setTimeout(() => {
+      lastDraft = performance.now();
+      if (mode !== "rest" || hovering) return;
+      const rs = REST(), k = 1.45;
+      aim({ x: rs.x * k, y: rs.y * k }, 12, 0.55);
+      setTimeout(() => { if (mode === "rest" && !hovering && near === 0) aim(REST(), 10, 0.7); }, 420);
+    }, 2000);
+    const html = document.documentElement;
+    if (html.classList.contains("has-intro") || html.classList.contains("intro-wait")) addEventListener("intro:done", firstDraft, { once: true });
+    else firstDraft();
+    ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"].forEach((t) => addEventListener(t, () => { lastTouch = performance.now(); }, { passive: true }));
+    setInterval(() => {
+      const now = performance.now();
+      if (!document.hidden && now - lastTouch > gap && now - lastDraft > gap) draft();
+    }, 500);
+    const nearAt = (x, y) => {
+      if (mode !== "rest" || hovering || down) return;
+      const d = Math.hypot(root.clientWidth - x, y);
+      const k = d < NEAR ? (1 - d / NEAR) * 0.9 : 0;
+      if (Math.abs(k - near) < 0.01 && !(k === 0 && near !== 0)) return;
+      near = k;
+      const h = HOVER(), rs = REST();
+      aim(k ? { x: rs.x + (h.x - rs.x) * k, y: rs.y + (h.y - rs.y) * k } : REST(), 18, 1);
+    };
+    addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") nearAt(e.clientX, e.clientY); }, { passive: true });
+    // the page in the frame passes its pointer and activity up (it covers this one once handed over)
+    addEventListener("message", (e) => {
+      if (e.origin !== location.origin || !e.data || !e.data.peel || side !== "back") return;
+      lastTouch = performance.now();
+      if (e.data.peel === "pointer") nearAt(e.data.x, e.data.y);
+    });
+  }
+  hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) hover(true); });
+  hit.addEventListener("blur", () => hover(false));
+
+  // Drag: the hand is under the pointer.
+  let down = null;
+  hit.addEventListener("pointerdown", (e) => {
+    if (mode !== "rest" || e.button) return;
+    loadFrame();
+    toTop();
+    hit.setPointerCapture(e.pointerId);
+    down = { x: e.clientX, y: e.clientY, t: e.timeStamp, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, vx: 0, vy: 0, moved: false };
+    aim(GRAB(), 30, 0.7);
+  });
+  hit.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+      down.moved = true; mode = "drag"; root.classList.add("is-peeling"); showSelf(true);
+    }
+    const dt = Math.max(1, e.timeStamp - down.lt) / 1000;
+    down.vx = 0.7 * down.vx + 0.3 * (e.clientX - down.lx) / dt; down.vy = 0.7 * down.vy + 0.3 * (e.clientY - down.ly) / dt;
+    down.lx = e.clientX; down.ly = e.clientY; down.lt = e.timeStamp;
+    if (!down.moved) return;
+    const W = root.clientWidth, H = root.clientHeight;
+    aim({ x: Math.min(-8, e.clientX - W), y: Math.max(8, e.clientY) }, 28, 0.8);
+  });
+  const release = (e) => {
+    if (!down) return;
+    const d = down; down = null;
+    if (!d.moved) { peel(); return; }
+    const W = root.clientWidth, H = root.clientHeight;
+    const far = Math.hypot(D.x, D.y) > 0.28 * Math.hypot(W, H);
+    const fling = e.timeStamp - d.lt < 90 && (-d.vx * W + d.vy * H) / Math.hypot(W, H) > 700;
+    if (far || fling) {
+      mode = "peel";
+      path = pull(Math.max(500, 1100 * (1 - Math.hypot(D.x, D.y) / Math.hypot(W, H))));
+      omega = 17; zeta = 0.85; go();
+    } else {
+      mode = "rest"; root.classList.remove("is-peeling"); showSelf(false);
+      aim(REST(), 22, 1);               // lies back down flat (no bounce: it can't go through the page)
+    }
+  };
+  hit.addEventListener("pointerup", release);
+  hit.addEventListener("pointercancel", release);
+  hit.addEventListener("click", (e) => { if (e.detail === 0) peel(); });   // keyboard
+
+  // Back from the secret page: the corner's curled again.
+  const reset = () => {
+    cancelAnimationFrame(raf); raf = 0; last = 0; path = null; down = null;
+    mode = "rest"; root.classList.remove("is-peeling");
+    D = REST(); T = REST(); V = { x: 0, y: 0 }; near = 0; hovering = false;
+    marks(); draw();
+  };
+  addEventListener("pageshow", (e) => { if (e.persisted) reset(); });
+  addEventListener("resize", () => { if (mode === "rest") { D = REST(); T = REST(); } draw(); });
+  addEventListener("scroll", () => { if (side === "front" && mode === "rest") draw(); }, { passive: true });
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.peel !== "scroll" || side !== "back") return;
+    frameY = e.data.y;
+    if (mode === "rest") draw();
+  });
+  marks();
+  draw();
+})();
+
+/* ---------- Magnetic sections (26 Nov 2026, Jay) ----------
+   When you stop scrolling near a marked block, the page glides it to the
+   middle of the screen (the part under the nav). Home: the lead project,
+   then the row of the other two ([data-snap-rows]: its children, grouped by
+   row, so on phones, where they stack, each is its own stop); Side
+   projects: the film strip ([data-snap]). Done here rather than with CSS
+   scroll snapping, which can hold you short of the footer and fights the
+   Work link's own glide: this only pulls when you've stopped within reach
+   (a quarter of the screen) after scrolling yourself, never at the very
+   top or bottom, and lets go the moment you scroll again. Reduced motion:
+   off. */
+(() => {
+  const rowsHosts = [...document.querySelectorAll("[data-snap-rows]")];
+  const singles = [...document.querySelectorAll("[data-snap]")];
+  if ((!rowsHosts.length && !singles.length) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const nav = document.querySelector(".nav");
+  const root = document.documentElement;
+
+  // Each stop: a top and bottom on the page.
+  const stops = () => {
+    const y = scrollY, out = [];
+    rowsHosts.forEach((host) => {
+      const rows = new Map();
+      [...host.children].forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.height) return;
+        const key = Math.round(r.top);
+        const row = rows.get(key) || { top: Infinity, bottom: -Infinity };
+        row.top = Math.min(row.top, r.top + y); row.bottom = Math.max(row.bottom, r.bottom + y);
+        rows.set(key, row);
+      });
+      out.push(...rows.values());
+    });
+    singles.forEach((el) => { const r = el.getBoundingClientRect(); if (r.height) out.push({ top: r.top + y, bottom: r.bottom + y }); });
+    return out;
+  };
+
+  let user = false, touching = false, gliding = 0, idle = 0;
+  const stop = () => { cancelAnimationFrame(gliding); gliding = 0; };
+  const input = () => { user = true; stop(); };
+  addEventListener("wheel", input, { passive: true });
+  addEventListener("touchstart", () => { touching = true; input(); }, { passive: true });
+  addEventListener("touchend", () => { touching = false; later(); }, { passive: true });
+  addEventListener("touchcancel", () => { touching = false; later(); }, { passive: true });
+  addEventListener("keydown", (e) => { if ([" ", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) input(); });
+  addEventListener("pointerdown", (e) => { if (e.target === root || e.clientX >= root.clientWidth) input(); });   // the scrollbar
+
+  const settle = () => {
+    clearTimeout(idle);
+    if (!user || touching || gliding || root.classList.contains("has-modal") || document.querySelector(".peel.is-peeling")) return;
+    user = false;
+    const max = root.scrollHeight - innerHeight;
+    if (scrollY < 8 || scrollY > max - 8) return;                 // the very top or bottom stays put
+    const navH = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+    const area = innerHeight - navH, mid = scrollY + navH + area / 2;
+    let best = null;
+    stops().forEach((s) => {
+      if (s.bottom - s.top > area * 1.02) return;                  // taller than the screen: leave it
+      const d = (s.top + s.bottom) / 2 - mid;
+      if (Math.abs(d) < area * 0.25 && (!best || Math.abs(d) < Math.abs(best))) best = d;
+    });
+    if (best === null || Math.abs(best) < 2) return;
+    const from = scrollY, to = Math.min(max, Math.max(0, from + best)), dist = to - from;
+    if (Math.abs(dist) < 2) return;
+    // apple.com's unhurried ease, 450 to 700ms depending on how far
+    const T = Math.min(700, 450 + Math.abs(dist) * 0.8), t0 = performance.now();
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / T);
+      scrollTo(0, from + dist * ease(k));
+      gliding = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    gliding = requestAnimationFrame(step);
+  };
+  const later = () => { clearTimeout(idle); idle = setTimeout(settle, 160); };
+  addEventListener("scroll", () => { if (!gliding) later(); }, { passive: true });
+  if ("onscrollend" in window) addEventListener("scrollend", () => { if (!gliding) settle(); });
 })();
