@@ -2903,6 +2903,10 @@
     [".cs-posters > .cs-poster", "img"],                      // DDA posters
     [".cs-compare > .cs-figure", "img"],                      // DDA functional vs expressive
     [".cs-interactions > .cs-poster", ".cs-frame"],           // DDA interaction clips
+    // Story units (1 Dec 2026): the text block and the tile rise on their own,
+    // so a heading never waits, hidden, for a picture still below the fold.
+    [".cs-story__text", null],
+    [".cs-tile", null],
   ];
   const items = [];
   SHOWCASE.forEach(([sel, trig]) => document.querySelectorAll(sel).forEach((el) => items.push([el, (trig && el.querySelector(trig)) || el])));
@@ -2992,6 +2996,9 @@
   const inView = (el) => {
     const r = el.getBoundingClientRect(), vh = innerHeight;
     const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    // Story units' text and tiles go sooner, a third in (1 Dec 2026), so a
+    // tall tile never leaves an empty gap while you scroll up to it.
+    if (el._frac) return r.height > 0 && shown >= full * el._frac;
     return r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2;
   };
   let queued = false;
@@ -3033,12 +3040,16 @@
     });
     items.forEach(([el, trigger]) => {
       el.classList.add("mo", "mo-off");
-      el.querySelectorAll(".cs-frame > img").forEach((m) => m.classList.add("mo-zoom"));
+      el.querySelectorAll(".cs-frame > img, :scope.cs-tile > img, :scope.cs-tile > figure > img").forEach((m) => m.classList.add("mo-zoom"));
+      // The second unit of a side-by-side pair trails the first by a beat.
+      const st = el.closest(".cs-story-pair > .cs-story");
+      if (st && st.previousElementSibling) el.style.setProperty("--i", 1);
       const texts = el.matches(".cs-row")
         ? el.querySelectorAll(".cs-row__text > *")
         : el.querySelectorAll(":scope > h3, :scope > p, :scope > figcaption > *, :scope > figcaption:not(:has(*))");
       texts.forEach((t) => t.classList.add("mo-t", ...(t.classList.contains("cs-why") ? ["mo-t2"] : [])));
       trigger._play = () => el.classList.add("is-in");
+      if (el.matches(".cs-story__text, .cs-tile")) trigger._frac = 0.33;
     });
     void document.body.offsetWidth;
     items.forEach(([el, trigger]) => { el.classList.remove("mo-off"); watch(trigger); });
@@ -3944,4 +3955,98 @@
   const later = () => { clearTimeout(idle); idle = setTimeout(settle, 160); };
   addEventListener("scroll", () => { if (!gliding) later(); }, { passive: true });
   if ("onscrollend" in window) addEventListener("scrollend", () => { if (!gliding) settle(); });
+})();
+
+/* ---------- MEC Solution tiles as live app components (1 Dec 2026, Jay) ----------
+   Four .ui stages rebuilt from the Figma components (see the matching block
+   at the end of styles.css). Each is a 400px square scaled to its tile; it is
+   armed (start states) at load and plays once the tile is nearly all on
+   screen, like the diagrams, a beat after the tile itself has risen in, then
+   loops every 6s while on screen. The badge count steps 1, 2, 3 as each
+   badge lands. Reduced motion or no JS:
+   everything shows finished. */
+(() => {
+  const uis = [...document.querySelectorAll(".ui")];
+  if (!uis.length) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fit = (u) => u.style.setProperty("--ui-s", (u.clientWidth / 400).toFixed(4));
+  uis.forEach(fit);
+  const ro = new ResizeObserver((es) => es.forEach((e) => fit(e.target)));
+  uis.forEach((u) => ro.observe(u));
+
+  // Words of the About text read in one after another.
+  document.querySelectorAll(".ui [data-words]").forEach((p) => {
+    const words = p.textContent.trim().split(/\s+/);
+    p.textContent = "";
+    words.forEach((w, i) => {
+      const s = document.createElement("span");
+      s.className = "w"; s.style.setProperty("--w", i); s.textContent = w;
+      p.append(s, i < words.length - 1 ? " " : "");
+    });
+  });
+  if (reduce) return;
+
+  // Continuous (1 Dec 2026, Jay: "make it continuous"): each plays, holds
+  // its finished state, fades out, resets unseen and plays again, every
+  // CYCLE seconds, only while it's on screen. Off screen it stops on the
+  // finished state; back on screen it picks up with a fresh run.
+  const CYCLE = 6000, FADE = 450;
+  const counts = (u) => u.querySelectorAll("[data-count]").forEach((n) => {
+    n.dataset.at.split(",").map(Number).forEach((t, i) => u._t.push(setTimeout(() => {
+      n.textContent = i + 1;
+      const unit = n.parentElement.querySelector(".ui-rw__u");
+      if (unit) unit.textContent = i === 0 ? "Badge" : "Badges";
+      n.classList.remove("tick"); void n.offsetWidth; n.classList.add("tick");
+    }, t * 1000)));
+  });
+  const run = (u) => {
+    u._t.forEach(clearTimeout); u._t = [];
+    u.classList.add("is-on");
+    counts(u);
+    u._t.push(setTimeout(() => {
+      if (!u._seen) { u._idle = true; return; }
+      u.classList.add("is-fading");
+      u._t.push(setTimeout(() => restart(u), FADE));
+    }, CYCLE - FADE));
+  };
+  const restart = (u) => {
+    u.classList.add("no-t");
+    u.classList.remove("is-on");
+    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = "0"; n.classList.remove("tick"); });
+    u.querySelectorAll(".ui-rw__u").forEach((x) => { x.textContent = "Badges"; });
+    void u.offsetWidth;
+    u.classList.remove("no-t", "is-fading");
+    u._t.push(setTimeout(() => run(u), 350));
+  };
+  const seen = new IntersectionObserver((es) => es.forEach((e) => {
+    const u = e.target;
+    u._seen = e.isIntersecting;
+    if (u._seen && u._idle) { u._idle = false; u.classList.add("is-fading"); u._t.push(setTimeout(() => restart(u), FADE)); }
+  }));
+  const play = (u) => { seen.observe(u); run(u); };
+  uis.forEach((u) => {
+    u._t = [];
+    u.classList.add("is-armed");
+    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = "0"; });
+  });
+  const pending = new Set(uis);
+  const check = () => {
+    queued = false;
+    const vh = innerHeight;
+    pending.forEach((u) => {
+      const r = u.getBoundingClientRect();
+      const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      if (r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) {
+        pending.delete(u);
+        u._seen = true;
+        setTimeout(() => play(u), 250);
+      }
+    });
+    if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }
+  };
+  let queued = false;
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  onScroll();
 })();

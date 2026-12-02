@@ -18,7 +18,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="../assets/styles.css?v=20261129f" />
+  <link rel="stylesheet" href="../assets/styles.css?v=20261202y" />
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
   <noscript><style>.dg *, .dg *::before, .dg *::after { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }</style></noscript>
 </head>
@@ -52,77 +52,49 @@
       </a>
     </section>
 
-    <header class="hero shell">
-      <div class="hero__rail hero__rail--top reveal">
-        <span>Costco CarePath &middot; Healthcare app</span>
+    <header class="hero shell cs-intro">
+      <div class="cs-intro__main">
+        <div class="hero__rail hero__rail--top reveal">
+          <span>Costco CarePath &middot; Healthcare app</span>
+        </div>
+
+        <h1 class="hero__lead reveal" data-delay="1">
+          Care that doesn&rsquo;t stop
+          at the counter.
+        </h1>
+
+        <div class="hero__sub reveal" data-delay="2">
+          <p class="hero__tag">
+            A <strong>medication companion</strong> for Costco Pharmacy members on long-term prescriptions, linking what happens at home <strong>back to their pharmacist</strong>.
+          </p>
+        </div>
       </div>
 
-      <h1 class="hero__lead reveal" data-delay="1">
-        Care that doesn&rsquo;t stop
-        at the counter.
-      </h1>
-
-      <div class="hero__sub reveal" data-delay="2">
-        <p class="hero__tag">
-          A <strong>medication companion</strong> for Costco Pharmacy members on long-term prescriptions, linking what happens at home <strong>back to their pharmacist</strong>.
-        </p>
-      </div>
+      <dl class="cs-facts reveal" data-delay="2">
+        <div><dt>Role</dt><dd>Product designer</dd></div>
+        <div><dt>Team</dt><dd>6 at SFU</dd></div>
+        <div><dt>My part</dt><dd>Home, symptom logs, design system</dd></div>
+        <div><dt>Year</dt><dd>2026, student concept</dd></div>
+      </dl>
     </header>
 
     <section class="shell section--first" id="overview" data-section>
-      <dl class="cs-meta reveal">
-        <div>
-          <dt>Role</dt>
-          <dd>Product designer</dd>
-        </div>
-        <div>
-          <dt>Year</dt>
-          <dd>2026</dd>
-        </div>
-        <div>
-          <dt>Team</dt>
-          <dd>6 designers at SFU</dd>
-        </div>
-        <div>
-          <dt>Surface</dt>
-          <dd>Student concept, Figma prototype</dd>
-        </div>
-      </dl>
-
-      <figure class="cs-image cs-image--bleed reveal">
-        <img src="../assets/carepath/00-header.webp" data-zoom data-cursor-label="Enlarge"
+      <figure class="cs-image cs-image--bleed cs-swipe reveal">
+        <div class="cs-swipe__track"><img src="../assets/carepath/00-header.webp" data-zoom data-cursor-label="Enlarge"
              alt="CarePath design system: Costco blue, mid blue, red and pale blue swatches, the tab bar, Save button, concern and severity chips, a medication card with Refill soon, and the My Medications screen, set in Vastago Grotesk and Manrope."
-             width="3304" height="1422" decoding="async">
+             width="3304" height="1422" decoding="async"></div>
+        <figcaption class="cs-image__caption cs-swipe__hint">Swipe to see the whole system</figcaption>
       </figure>
     </section>
 
-    <div class="section-divider reveal" aria-hidden="true">
-      <span class="section-divider__line"></span>
-    </div>
-
-    <!-- IMAGE NOTE (problem): text-led is right. If you add one visual, use the current
-         journey diagram from the final deck (slides 4 to 6, "Existing vs Emerging Use
-         Case") as one slim xwide strip showing where the support gap opens. -->
-    <section class="shell section--roomy" id="problem" data-section>
-      <div class="sec-head reveal">
-        <div>
+    <section class="shell section--roomy cs-flow" id="problem" data-section>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <p class="cs-kicker">Problem</p>
           <h2>Motivated at pickup, alone at home.</h2>
+          <p>Costco Pharmacy&rsquo;s reviews, counselling and refills happen at the counter, so at home <strong>support disappears</strong> and nothing links a side effect to the pharmacist.</p>
         </div>
-      </div>
-
-      <div class="cs-prose reveal" data-delay="1">
-        <p>
-          People on long-term medication leave the pharmacy ready to start, then <strong>support disappears</strong>.
-        </p>
-        <p>
-          Costco Pharmacy already offers medication reviews, private counselling and minor-ailment care, but it presents them service by service, so members still treat it as <strong>a pickup point</strong>. Refills, appointments and tracking live apart, and nothing connects a side effect at home to the pharmacist.
-        </p>
-        <p class="cs-hmw">
-          How might we extend Costco Pharmacy&rsquo;s relationship beyond the counter, so
-          members on long-term medication feel supported during treatment?
-        </p>
-      </div>
-      <figure class="cs-diagram" role="img" aria-label="An illustrative curve of support: high at the pharmacy counter, dropping at home, and back up at the next pickup. At its lowest point: nothing links home back to the pharmacist. At the counter: counselling, medication review, minor ailments. At home: a side effect, a missed dose, running low, who do I ask. Next pickup: refill, questions.">
+        <figure class="cs-diagram" role="img" aria-label="An illustrative curve of support: high at the pharmacy counter, dropping at home, and back up at the next pickup. At its lowest point: nothing links home back to the pharmacist. At the counter: counselling, medication review, minor ailments. At home: a side effect, a missed dose, running low, who do I ask. Next pickup: refill, questions.">
         <div class="cs-diagram__vp"><div class="cs-diagram__sizer">
           <div class="dg">
           <p class="dg__kicker">Where care stops</p>
@@ -147,58 +119,30 @@
           </div>
           </div>
         </div></div>
-        <figcaption class="cs-diagram__hint" aria-hidden="true">Swipe to see all of it</figcaption>
       </figure>
+      </div>
+
     </section>
 
-    <div class="section-divider reveal" aria-hidden="true">
-      <span class="section-divider__line"></span>
-    </div>
-
-    <section class="shell section--roomy" id="research" data-section>
-      <div class="sec-head reveal">
-        <div>
+    <section class="shell section--roomy cs-flow" id="research" data-section>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <p class="cs-kicker">Research</p>
           <h2>Five testers, three things to fix.</h2>
-          <p class="aside">Moderated tests with long-term medication users, Gen Z to 55+: log a symptom, prepare for a pharmacist, check what&rsquo;s left to refill.</p>
+          <p>Our first version kept medications under Profile and offered &ldquo;Pal Insights&rdquo;, AI notes on logged symptoms.</p>
         </div>
-      </div>
-
-      <div class="cs-prose reveal" data-delay="1">
-        <p>
-          Our first version kept medications under Profile, booked pharmacist appointments and offered <strong>&ldquo;Pal Insights&rdquo;, AI notes</strong> on logged symptoms.
-        </p>
-      </div>
-
-      <!-- IMAGE NOTE (findings): a before/after strip is the strongest proof here. For
-           each finding, the Week 3 "Pharmacy Pal" screen next to its final version.
-           Figma: "Week 3 - Prototyping" (before) vs "Week 5 - Prototype" (after). -->
-      <div class="cs-insights cs-insights--rows reveal" data-delay="2">
-        <div class="cs-insight">
-          <h3>Information was scattered</h3>
-          <p>Medications hid under Profile, so testers couldn&rsquo;t see what they had left or when to refill.</p>
-        </div>
-        <div class="cs-insight">
-          <h3>No proof anything worked</h3>
-          <p>All five hit doubt over a booking, who to contact or where care info lived. None could tell if an appointment went through.</p>
-        </div>
-        <div class="cs-insight">
-          <h3>The AI felt like a bot</h3>
-          <p>All five questioned the journal or &ldquo;Pal Insights&rdquo;. It read as an AI diagnosis, and testers worried about their data.</p>
-        </div>
-      </div>
-
-      <figure class="cs-diagram" role="img" aria-label="Round one of moderated testing: five long-term medication users, Gen Z to 55+, did three tasks: log a symptom, prepare for a pharmacist, and check what’s left to refill. Five of five doubted a booking or who to contact, five of five questioned the journal or Pal Insights, and five of five valued seeing their medication status.">
+        <figure class="cs-diagram" role="img" aria-label="Round one of moderated testing: five long-term medication users, Gen Z to 55+, did three tasks: log a symptom, prepare for a pharmacist, and check what’s left to refill. Five of five doubted a booking or who to contact, five of five questioned the journal or Pal Insights, and five of five valued seeing their medication status.">
         <div class="cs-diagram__vp"><div class="cs-diagram__sizer">
           <div class="dg">
           <p class="dg__kicker">Moderated testing, round one</p>
-          <p class="dg__title">Five testers, three tasks</p>
+          <p class="dg__title">Who tested, and what they told us</p>
           <div class="test">
           <div class="card who a" style="--d:.15s">
           <p class="h">Who</p>
           <div class="faces" data-stagger=".55,.08" data-kids="p"><i style="background:#c9d8f6"></i><i style="background:#a9c1ef"></i><i style="background:#8eabe6"></i><i style="background:#6f91d9"></i><i style="background:#4d74c7"></i></div>
           <p>Long-term medication users, <span style="white-space:nowrap">Gen Z to 55+</span>.</p>
           <p class="h">Tasks</p>
-          <div class="tasks" data-stagger=".95,.12" data-kids="a"><div>Log a symptom</div><div>Prepare for a pharmacist</div><div>Check what's left to refill</div></div>
+          <div class="tasks" data-stagger=".95,.12" data-kids="a"><div>Log a symptom</div><div>Prepare for a pharmacist</div><div>Check what&rsquo;s left to refill</div></div>
           </div>
           <div class="card res a" style="--d:.3s">
           <p class="h">What they told us</p>
@@ -209,173 +153,102 @@
           </div>
           </div>
         </div></div>
-        <figcaption class="cs-diagram__hint" aria-hidden="true">Swipe to see all of it</figcaption>
       </figure>
+      </div>
     </section>
 
-    <div class="section-divider reveal" aria-hidden="true">
-      <span class="section-divider__line"></span>
-    </div>
-
-    <section class="shell section--roomy" id="highlights" data-section>
-      <div class="sec-head reveal">
-        <div>
+    <section class="shell section--roomy cs-flow" id="highlights" data-section>
+      <div class="cs-story cs-story--intro">
+        <div class="cs-story__text">
+          <p class="cs-kicker">Highlights</p>
           <h2>A pharmacy app, calm, not clinical.</h2>
+          <p>The final app keeps <strong>Costco&rsquo;s red and blue</strong>, softened with rounded shapes.</p>
         </div>
       </div>
 
-      <div class="cs-prose reveal" data-delay="1">
-        <p>
-          The final app keeps <strong>Costco&rsquo;s red and blue</strong>, softened with rounded shapes.
-        </p>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>A home that says what&rsquo;s next.</h3>
+          <p>Today&rsquo;s dose with Taken or Remind me, and refill status before it&rsquo;s urgent.</p>
+          <p class="cs-why"><span>Why</span> Testers couldn&rsquo;t see what they had left or when to refill.</p>
+        </div>
+        <figure class="cs-tile cs-tile--phones">
+          <div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/01-home.jpg?v=3" alt="Home dashboard greeting Marian, with a pattern note about dizziness, Log Your Symptoms and Ask Your Pharmacist shortcuts, and today's dose with Taken and Remind Me buttons." width="536" height="1165" loading="lazy" decoding="async"></div></div>
+        </figure>
       </div>
 
-      <div class="cs-rows reveal" data-delay="2">
-        <article class="cs-row">
-          <figure class="cs-figure cs-row__media">
-            <div class="cs-frame cs-frame--phone">
-              <img src="../assets/carepath/01-home.jpg?v=3" alt="Home dashboard greeting Marian, with a pattern note about dizziness, Log Your Symptoms and Ask Your Pharmacist shortcuts, and today's dose with Taken and Remind Me buttons." width="536" height="1165" loading="lazy" decoding="async">
-            </div>
-          </figure>
-          <div class="cs-row__text">
-            <h3>A home that says what&rsquo;s next</h3>
-            <p>Today&rsquo;s dose with Taken or Remind me, and refill status before it&rsquo;s urgent.</p>
-            <p class="cs-why"><span>Why</span> Testers couldn&rsquo;t see what they had left or when to refill.</p>
-          </div>
-        </article>
-        <article class="cs-row">
-          <figure class="cs-figure cs-row__media">
-            <div class="cs-frame cs-frame--phone">
-              <img src="../assets/carepath/03-care-passport.jpg?v=2" alt="Care Passport screen with Log Your Symptoms and Contact a Pharmacist buttons and a message log entry marked Replied." width="722" height="1568" loading="lazy" decoding="async">
-            </div>
-          </figure>
-          <div class="cs-row__text">
-            <h3>Logs that reach a person</h3>
-            <p>Every symptom ties to a medication. Members choose which logs their pharmacist sees, then see when they reply.</p>
-            <p class="cs-why"><span>Why</span> Nothing linked a side effect at home to the pharmacist, and testers didn&rsquo;t know who to contact.</p>
-          </div>
-        </article>
-        <article class="cs-row">
-          <figure class="cs-figure cs-row__media">
-            <div class="cs-frame cs-frame--phone">
-              <img src="../assets/carepath/05-refill.jpg?v=2" alt="Request a refill screen with the medication, a pickup location and a note to the pharmacy." width="722" height="1568" loading="lazy" decoding="async">
-            </div>
-          </figure>
-          <div class="cs-row__text">
-            <h3>Refill in one flow</h3>
-            <p>Straight from the reminder: no Rx number, pick a pickup location, add a note for the pharmacist.</p>
-            <p class="cs-why"><span>Why</span> A tester asked to see refills left, with a reminder to order more.</p>
-          </div>
-        </article>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>Logs that reach a person.</h3>
+          <p>Each symptom ties to a medication, and members choose which logs their pharmacist sees.</p>
+          <p class="cs-why"><span>Why</span> Nothing linked a side effect at home to the pharmacist.</p>
+        </div>
+        <figure class="cs-tile cs-tile--phones">
+          <div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/03-care-passport.jpg?v=2" alt="Care Passport screen with Log Your Symptoms and Contact a Pharmacist buttons and a message log entry marked Replied." width="722" height="1568" loading="lazy" decoding="async"></div></div>
+        </figure>
+      </div>
+
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>Refill in one flow.</h3>
+          <p>Straight from the reminder, with no Rx number: pick a location, add a note for the pharmacist.</p>
+          <p class="cs-why"><span>Why</span> A tester asked to see refills left, with a reminder to order more.</p>
+        </div>
+        <figure class="cs-tile cs-tile--phones">
+          <div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/05-refill.jpg?v=2" alt="Request a refill screen with the medication, a pickup location and a note to the pharmacy." width="722" height="1568" loading="lazy" decoding="async"></div></div>
+        </figure>
       </div>
     </section>
 
-    <div class="section-divider reveal" aria-hidden="true">
-      <span class="section-divider__line"></span>
-    </div>
-
-    <section class="shell section--roomy" id="outcomes" data-section>
-      <div class="sec-head reveal">
-        <div>
+    <section class="shell section--roomy cs-flow" id="outcomes" data-section>
+      <div class="cs-story cs-story--intro">
+        <div class="cs-story__text">
+          <p class="cs-kicker">Outcomes</p>
           <h2>What testing changed.</h2>
+          <p>A second session caught small touch targets, an X that read as delete and too much blue, so we toned it down but <strong>kept our rounded shapes</strong>.</p>
         </div>
       </div>
 
-      <div class="cs-prose reveal" data-delay="1">
-        <p>
-          <strong>Each finding became a design change.</strong> A second session with two of the testers caught small touch targets, an X that read as delete and too much blue. One suggested plain rectangles instead of our rounded shapes; the other liked them but flagged accessibility. <strong>We kept the shapes</strong>, toned the interface down and made it consistent.
-        </p>
+      <!-- Before = the Week 3 prototype testers used; After = the redesign.
+           Source: IAT 438 Figma (Week 3 Prototyping, Week 4 redesign, Week 5 Prototype). -->
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>Medications got their own tab.</h3>
+          <p>Out of Profile, with tablets left in large type.</p>
+        </div>
+        <figure class="cs-tile cs-tile--phones">
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/12-before-profile.jpg" alt="Before: medications lived inside the Profile tab, as cards with Not ready for refill and Ready for refill and quantities in small type." width="722" height="1568" loading="lazy" decoding="async"></div></div><figcaption>Before</figcaption></figure>
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/08-after-medications.jpg?v=3" alt="After: a My Medications tab listing each medication with a Ready for pickup or Refill soon label and tablets left." width="535" height="1163" loading="lazy" decoding="async"></div></div><figcaption>After</figcaption></figure>
+          </figure>
       </div>
 
-      <div class="cs-insights cs-insights--changes reveal" data-delay="2">
-        <!-- Before = the Week 3 prototype testers used; After = the redesign.
-             Source: IAT 438 Figma (Week 3 Prototyping, Week 4 redesign, Week 5 Prototype). -->
-        <div class="cs-insight">
-          <h3>Medications got their own tab</h3>
-          <p>Out of Profile and into a tab of its own, with tablets left in large type.</p>
-          <div class="cs-pair">
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/12-before-profile.jpg" data-zoom data-cursor-label="Enlarge" alt="Before: medications lived inside the Profile tab, as cards with Not ready for refill and Ready for refill and quantities in small type." width="722" height="1568" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">Before</figcaption>
-            </figure>
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/08-after-medications.jpg?v=3" data-zoom data-cursor-label="Enlarge" alt="After: a My Medications tab listing each medication with a Ready for pickup or Refill soon label and tablets left." width="535" height="1163" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">After</figcaption>
-            </figure>
-          </div>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>Every action confirms itself.</h3>
+          <p>Logging a symptom or booking an appointment ends with a clear next step.</p>
         </div>
-        <div class="cs-insight">
-          <h3>Every action confirms itself</h3>
-          <p>Logging a symptom or booking an appointment ends on a clear confirmation and a next step.</p>
-          <div class="cs-pair">
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/09-before-booking.jpg?v=3" data-zoom data-cursor-label="Enlarge" alt="Before: a pharmacist booking screen that ended on Confirm booking, with nothing to show it went through." width="722" height="1568" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">Before</figcaption>
-            </figure>
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/13-after-booked.jpg" data-zoom data-cursor-label="Enlarge" alt="After: the same booking now ends on Booked appointment, with the date, time and pharmacist, and a Back to Home button." width="718" height="1568" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">After</figcaption>
-            </figure>
-          </div>
-        </div>
-        <div class="cs-insight">
-          <h3>Insights point to a pharmacist</h3>
-          <p>Pal Insights became a plain pattern note that suggests a word with your pharmacist, never a diagnosis.</p>
-          <div class="cs-pair">
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/10-before-pal.jpg?v=4" data-zoom data-cursor-label="Enlarge" alt="Before: a Pal noticed card reading missed doses plus repeated headaches, which testers took as an AI diagnosis." width="697" height="1515" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">Before</figcaption>
-            </figure>
-            <figure class="cs-figure">
-              <div class="cs-frame cs-frame--phone"><img src="../assets/carepath/01-home.jpg?v=3" data-zoom data-cursor-label="Enlarge" alt="After: the home screen's plain note that dizziness was logged twice, suggesting a quick word with the pharmacist." width="536" height="1165" loading="lazy" decoding="async"></div>
-              <figcaption class="cs-image__caption">After</figcaption>
-            </figure>
-          </div>
-        </div>
+        <figure class="cs-tile cs-tile--phones">
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/09-before-booking.jpg?v=3" alt="Before: a pharmacist booking screen that ended on Confirm booking, with nothing to show it went through." width="722" height="1568" loading="lazy" decoding="async"></div></div><figcaption>Before</figcaption></figure>
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/13-after-booked.jpg" alt="After: the same booking now ends on Booked appointment, with the date, time and pharmacist, and a Back to Home button." width="718" height="1568" loading="lazy" decoding="async"></div></div><figcaption>After</figcaption></figure>
+          </figure>
       </div>
 
-      <p class="eyebrow cs-sublabel reveal" data-delay="3">What I owned</p>
-
-      <div class="contributions reveal" data-delay="1">
-        <div class="contributions__cluster">
-          <h3 class="contributions__lbl">Interaction design</h3>
-          <ul>
-            <li>Home dashboard: dose check-in, pattern nudge, key actions</li>
-            <li>Symptom logging flow, from severity to confirmation</li>
-          </ul>
+      <div class="cs-story">
+        <div class="cs-story__text">
+          <h3>Insights point to a pharmacist.</h3>
+          <p>Pal Insights became a plain pattern note, never a diagnosis.</p>
         </div>
-        <div class="contributions__cluster">
-          <h3 class="contributions__lbl">Visual system</h3>
-          <ul>
-            <li>Design system built on Costco&rsquo;s red and blue</li>
-            <li>Type scale and spacing pass across final screens</li>
-          </ul>
-        </div>
-        <div class="contributions__cluster">
-          <h3 class="contributions__lbl">Research</h3>
-          <ul>
-            <li>Early journey map</li>
-            <li>Synthesis of the &ldquo;felt like an AI bot&rdquo; finding</li>
-          </ul>
-        </div>
-        <div class="contributions__cluster">
-          <h3 class="contributions__lbl">Presentation</h3>
-          <ul>
-            <li>Presented the design system and core flows in the final pitch</li>
-          </ul>
-        </div>
+        <figure class="cs-tile cs-tile--phones">
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/10-before-pal.jpg?v=4" alt="Before: a Pal noticed card reading missed doses plus repeated headaches, which testers took as an AI diagnosis." width="697" height="1515" loading="lazy" decoding="async"></div></div><figcaption>Before</figcaption></figure>
+            <figure class="cs-tile__shot"><div class="cs-phone"><div class="cs-frame cs-frame--phone"><img src="../assets/carepath/01-home.jpg?v=3" alt="After: the home screen's plain note that dizziness was logged twice, suggesting a quick word with the pharmacist." width="536" height="1165" loading="lazy" decoding="async"></div></div><figcaption>After</figcaption></figure>
+          </figure>
       </div>
 
-      <p class="eyebrow cs-sublabel reveal">Looking back</p>
-
-      <div class="cs-insights cs-insights--two reveal" data-delay="1">
-        <div class="cs-insight">
-          <h3>A decision I pushed for</h3>
-          <p>I proposed a dedicated medications area with refill status, modelled on Apple Health&rsquo;s medication list. Testing backed it: all five testers valued seeing their medication status, and Max didn&rsquo;t expect to find it under Profile. It became the Medications tab and the one-flow refill.</p>
-        </div>
-        <div class="cs-insight">
-          <h3>What I&rsquo;d do next</h3>
-          <p>Test with pharmacists, since the app assumes they&rsquo;ll read and reply to symptom logs, and check with Costco whether the QR pickup pass fits real pharmacy procedure. We flagged both to validate later.</p>
+      <div class="cs-story cs-story--close">
+        <div class="cs-story__text">
+          <h3>Looking back</h3>
+          <p><b>A decision I pushed for.</b> I proposed a medications area with refill status, modelled on Apple Health; all five testers valued it, and it became the Medications tab.</p>
+          <p><b>What I&rsquo;d do next.</b> Test with pharmacists, since the app counts on their replies, and check the QR pickup pass against real pharmacy procedure.</p>
         </div>
       </div>
     </section>
@@ -395,6 +268,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div><p class="foot__copy">&copy; Jay Ho</p></div>
   </footer>
 
-  <script src="../assets/main.js?v=20261129f"></script>
+  <script src="../assets/main.js?v=20261202y"></script>
 </body>
 </html>
