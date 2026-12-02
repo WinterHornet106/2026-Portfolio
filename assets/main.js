@@ -1049,17 +1049,8 @@
     return { svg, ...base, key, go, halt, kick, run, stop, ground };
   };
 
-  // His name: hovering or focusing the nav logo shows a little handwritten
-  // "Hojicha" beside him, in the same pen as the intro's "click to enter".
-  // Decorative only (the link keeps its own label for screen readers).
-  const brandLink = document.querySelector(".nav__brand");
-  if (brandLink) {
-    const tag = document.createElement("span");
-    tag.className = "nav__name";
-    tag.setAttribute("aria-hidden", "true");
-    tag.textContent = "Hojicha";
-    brandLink.append(tag);
-  }
+  // His handwritten name on hover was removed (3 Dec 2026, Jay); the code
+  // is in .verbose-backup/main-before-no-hover-name.js.
 
   // Hover: the nav logo is the live figure, at rest until it's hovered.
   if (!prefersReduced) {
@@ -1796,7 +1787,7 @@
         .filter((el) => inView(el) && !el.parentElement.closest(".reveal"));
       const rest = [...document.body.children].filter((el) =>
         !el.matches(".intro, .cursor, .sky, script, .nav") && inView(el) && !items.some((it) => el.contains(it)));
-      const navBits = nav ? [...nav.children].filter((el) => !(home && el.contains(home))) : [];
+      const navBits = nav ? [...(nav.querySelector(".nav__island") || nav).children].filter((el) => !(home && el.contains(home))) : [];
       const QUAD = "cubic-bezier(.455, .03, .515, .955)";   // easeInOutQuad
       const STEP = 150, FADE = 900, RISE = 700, Y = 30;
       root.classList.remove("has-intro", "intro-wait");   // same frame as the animations below, so nothing flashes
@@ -2141,14 +2132,19 @@
   const links = nav && nav.querySelector(".nav__links");
   if (links) {
     links.id = "nav-menu";
-    const btn = document.createElement("button");
-    btn.className = "nav__toggle";
-    btn.type = "button";
-    btn.setAttribute("aria-controls", "nav-menu");
-    btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("aria-label", "Menu");
-    btn.innerHTML = "<span></span><span></span><span></span>";
-    nav.insertBefore(btn, links);
+    // The button is in each page's HTML since 3 Dec 2026 (so phones don't
+    // flash the links before the script runs); older markup gets one here.
+    let btn = nav.querySelector(".nav__toggle");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.className = "nav__toggle";
+      btn.type = "button";
+      btn.setAttribute("aria-controls", "nav-menu");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "Menu");
+      btn.innerHTML = "<span></span><span></span><span></span>";
+      links.parentNode.insertBefore(btn, links);
+    }
     const setOpen = (open) => {
       nav.classList.toggle("is-open", open);
       btn.setAttribute("aria-expanded", String(open));
@@ -2163,6 +2159,237 @@
       if (nav.classList.contains("is-open") && !nav.contains(e.target)) setOpen(false);
     });
     window.matchMedia("(min-width: 721px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+  }
+
+  /* ---------- The nav as a frosted glass Dynamic Island (2 Dec 2026, Jay) ----------
+     The logo, menu button and links move into one floating glass pill,
+     centred at the top. It changes shape like the iPhone's Dynamic Island:
+     - wide screens: scrolling down past 240px compacts it to the logo and
+       where you are (the case study's current section, or the page's name);
+       scrolling up, hovering or tabbing into it opens it again;
+     - phones: a small pill of logo and menu button that grows into a card
+       holding the links when the menu opens.
+     Every change of shape is measured and animated (morph): its size goes
+     from the old to the new on a soft spring, while the content fades in.
+     Without JS the nav keeps its old full-width bar. */
+  if (nav && links) {
+    // Since 3 Dec 2026 every page's HTML already holds the island (so the
+    // first frame is the final look when you switch pages); older markup
+    // without it still gets wrapped here.
+    const brand = nav.querySelector(".nav__brand");
+    let island = nav.querySelector(".nav__island");
+    if (!island) {
+      island = document.createElement("div");
+      island.className = "nav__island";
+      [...nav.children].forEach((el) => island.appendChild(el));
+      nav.appendChild(island);
+      nav.classList.add("has-island");
+    }
+    const now = document.createElement("span");
+    now.className = "nav__now";
+    now.setAttribute("aria-hidden", "true");
+    if (brand) brand.after(now);
+    // transitions only once the page has settled, so loading never animates the island
+    const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add("is-ready")));
+    if (document.readyState === "complete") ready(); else addEventListener("load", ready, { once: true });
+    const name = island.querySelector(".nav__name");     // the handwritten "Hojicha" hangs under the island
+    if (name) nav.appendChild(name);
+    if (brand && name) {
+      const show = (on) => nav.classList.toggle("is-naming", on);
+      brand.addEventListener("mouseenter", () => show(true));
+      brand.addEventListener("mouseleave", () => show(false));
+      brand.addEventListener("focus", () => show(true));
+      brand.addEventListener("blur", () => show(false));
+    }
+
+    // Content leaving the island is lifted out at the spot right after the
+    // logo, so it fades in place while the glass reshapes.
+    const setX0 = () => { if (brand) island.style.setProperty("--x0", `${brand.offsetLeft + brand.offsetWidth}px`); };
+    setX0();
+    addEventListener("resize", setX0);
+
+    // One thumb glides between the links under the pointer and rests on the
+    // current page (none on Home). .is-here marks the link it sits on.
+    const thumb = document.createElement("span");
+    thumb.className = "nav__thumb no-t";
+    thumb.setAttribute("aria-hidden", "true");
+    links.prepend(thumb);
+    const linkEls = [...links.querySelectorAll(".nav__link")];
+    const current = linkEls.find((l) => l.classList.contains("is-active") || l.hasAttribute("aria-current")) || null;
+    const place = (l) => {
+      linkEls.forEach((x) => x.classList.toggle("is-here", x === l));
+      thumb.classList.toggle("is-on", !!l);
+      if (!l) return;
+      thumb.style.setProperty("--tw", `${l.offsetWidth}px`);
+      thumb.style.setProperty("--tx", `${l.offsetLeft}px`);
+    };
+    place(current);
+    requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove("no-t")));
+    // Only a real mouse moves the thumb: a tap fires a phantom hover that
+    // stuck the thumb on whatever link the finger was over (3 Dec 2026).
+    const mouse = (e) => e.pointerType === "mouse";
+    linkEls.forEach((l) => {
+      l.addEventListener("pointerenter", (e) => { if (mouse(e)) place(l); });
+      l.addEventListener("focus", () => { if (l.matches(":focus-visible")) place(l); });
+    });
+    links.addEventListener("pointerleave", (e) => { if (mouse(e)) place(current); });
+    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement)) place(current); }, 0));
+    addEventListener("resize", () => { thumb.classList.add("no-t"); place(current); requestAnimationFrame(() => thumb.classList.remove("no-t")); });
+
+    // Adapts to what's behind it, as iOS glass does (3 Dec 2026, Jay: the
+    // clear glass lost its links over the dark MEC video). On scroll it
+    // looks at a few points across the island: a picture's or a video
+    // poster's brightness there (from a 24 x 24 sample, cached per image),
+    // or the first solid background colour, else the page's own. Dark
+    // underneath sets data-tone="dark" (white links), light sets "light".
+    const pageTone = document.body.matches(".page-side, .page-dark") ? "dark" : "light";
+    if (!nav.dataset.tone) nav.dataset.tone = pageTone;
+    const lumOf = (r, g, b) => {
+      const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const N = 24, grids = new Map();          // image url -> {lum, alpha} grid, or "wait"
+    const gridFor = (url) => {
+      if (grids.has(url)) return grids.get(url);
+      grids.set(url, "wait");
+      const im = new Image();
+      im.decoding = "async";
+      im.onload = () => {
+        try {
+          const c = document.createElement("canvas"); c.width = c.height = N;
+          const x = c.getContext("2d", { willReadFrequently: true });
+          x.drawImage(im, 0, 0, N, N);
+          const d = x.getImageData(0, 0, N, N).data, lum = new Float32Array(N * N), al = new Float32Array(N * N);
+          for (let k = 0; k < N * N; k++) { lum[k] = lumOf(d[4 * k], d[4 * k + 1], d[4 * k + 2]); al[k] = d[4 * k + 3] / 255; }
+          grids.set(url, { lum, al });
+        } catch (e) { grids.set(url, null); }
+        queueTone();
+      };
+      im.onerror = () => grids.set(url, null);
+      im.src = url;
+      return "wait";
+    };
+    const sampleAt = (x, y) => {
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (nav.contains(el) || el.closest(".cursor, .peel, .intro, .sky, .lamp-room")) continue;
+        const tag = el.tagName;
+        if (tag === "IMG" || tag === "VIDEO") {
+          const url = tag === "IMG" ? (el.currentSrc || el.src) : el.getAttribute("poster");
+          if (!url) continue;
+          const g = gridFor(new URL(url, location.href).href);
+          if (!g || g === "wait") continue;
+          const r = el.getBoundingClientRect();
+          const u = Math.min(N - 1, Math.max(0, Math.floor(((x - r.left) / r.width) * N)));
+          const v = Math.min(N - 1, Math.max(0, Math.floor(((y - r.top) / r.height) * N)));
+          const k = v * N + u;
+          if (g.al[k] < 0.5) continue;
+          return g.lum[k];
+        }
+        if (tag === "CANVAS" || el instanceof SVGElement) continue;
+        const bg = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+        if (bg && (bg.length < 4 || +bg[3] >= 0.6)) return lumOf(+bg[0], +bg[1], +bg[2]);
+      }
+      return pageTone === "dark" ? 0.01 : 1;
+    };
+    const setTone = () => {
+      toneQ = false;
+      const r = island.getBoundingClientRect();
+      if (!r.width) return;
+      const y = r.top + r.height / 2;
+      let sum = 0, n = 0;
+      for (let k = 0; k < 5; k++) { sum += sampleAt(r.left + r.width * (0.12 + 0.19 * k), y); n++; }
+      const L = sum / n, cur = nav.dataset.tone;
+      const next = L < 0.3 ? "dark" : L > 0.42 ? "light" : cur;   // a little hysteresis, so it doesn't flicker at the edge
+      if (next !== cur) nav.dataset.tone = next;
+    };
+    let toneQ = false;
+    const queueTone = () => { if (!toneQ) { toneQ = true; requestAnimationFrame(setTone); } };
+    // Always smoked now (3 Dec 2026, Jay: "why don't we just make it the
+    // smoked tint period"): the sampling above stays for later but is off.
+    const ADAPT = false;
+    if (ADAPT) {
+      addEventListener("scroll", queueTone, { passive: true });
+      addEventListener("resize", queueTone);
+      addEventListener("load", queueTone);
+      queueTone();
+    } else {
+      nav.dataset.tone = "dark";
+    }
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const DUR = 520;
+    let clearT = 0;
+    const morph = (change) => {
+      if (reduce) { change(); return; }
+      const a = island.getBoundingClientRect();
+      island.style.width = island.style.height = "";
+      change();
+      const b = island.getBoundingClientRect();
+      if (Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5) return;
+      island.classList.add("is-morphing");
+      island.style.transition = "none";
+      island.style.width = `${a.width}px`; island.style.height = `${a.height}px`;
+      void island.offsetWidth;
+      island.style.transition = "";
+      island.style.width = `${b.width}px`; island.style.height = `${b.height}px`;
+      clearTimeout(clearT);
+      clearT = setTimeout(() => {
+        island.style.width = island.style.height = "";
+        island.classList.remove("is-morphing");
+      }, DUR + 40);
+    };
+
+    // Phones: the menu opens by growing the island (the menu code above
+    // toggles .is-open on the nav; watch for it and morph around it).
+    let wasOpen = nav.classList.contains("is-open");
+    new MutationObserver(() => {
+      const open = nav.classList.contains("is-open");
+      if (open === wasOpen) return;
+      wasOpen = open;
+      nav.classList.toggle("is-open", !open);             // measure from the old shape
+      morph(() => nav.classList.toggle("is-open", open));
+    }).observe(nav, { attributes: true, attributeFilter: ["class"] });
+
+    // Where you are, for the compact island.
+    const toc = document.querySelector(".cs-toc");
+    const pageName = (() => {
+      const cur = links.querySelector('[aria-current="page"]');
+      return cur ? cur.textContent.trim() : "";
+    })();
+    const label = () => {
+      const a = toc && toc.querySelector(".cs-toc__link.is-active");
+      return (a ? a.textContent : pageName).trim();
+    };
+    const setNow = () => {
+      const t = label();
+      if (now.textContent === t) return;
+      if (nav.classList.contains("is-compact")) morph(() => { now.textContent = t; });
+      else now.textContent = t;
+    };
+    setNow();
+    if (toc) new MutationObserver(setNow).observe(toc, { subtree: true, attributes: true, attributeFilter: ["class"] });
+
+    // Smaller on the way down, full size on the way up, on hover and on focus.
+    const wide = matchMedia("(min-width: 721px)");
+    let lastY = scrollY, down = false, hover = false;
+    const update = () => {
+      const want = wide.matches && down && scrollY > 240 && !hover && !island.contains(document.activeElement);
+      // Not minimised any more (3 Dec 2026, Jay): reading down the page the
+      // island just eases a little smaller, links and all; it comes back to
+      // full size on the way up, on hover and on focus.
+      nav.classList.toggle("is-small", want);
+    };
+    addEventListener("scroll", () => {
+      const y = scrollY, dy = y - lastY;
+      if (Math.abs(dy) < 6) return;
+      lastY = y; down = dy > 0;
+      update();
+    }, { passive: true });
+    island.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; update(); } });
+    island.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hover = false; update(); } });
+    island.addEventListener("focusin", update);
+    island.addEventListener("focusout", () => setTimeout(update, 0));
+    wide.addEventListener("change", update);
   }
 
   /* ---------- Cursor indicator (fine pointer only) ---------- */
@@ -4049,4 +4276,48 @@
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", onScroll);
   onScroll();
+})();
+
+
+/* ---------- Section rail: decode entrance (3 Dec 2026, Jay picked "Decode", option 5 of 20 in rail-study.html) ----------
+   Each time the rail appears (its .is-hidden comes off) on wide screens,
+   each name starts as scrambled letters and resolves left to right into
+   the word, 90ms apart, about 0.65s each. Each link carries its real name
+   as aria-label, so screen readers never hear the scramble. Replaced the
+   bead entrance (main-before-rail-decode.js). Reduced motion: the rail
+   just appears. */
+(() => {
+  const toc = document.querySelector(".cs-toc");
+  const list = toc && toc.querySelector(".cs-toc__list");
+  if (!list) return;
+  const labels = [...list.querySelectorAll(".cs-toc__label")];
+  const words = labels.map((l) => l.textContent);
+  labels.forEach((l, i) => l.closest("a")?.setAttribute("aria-label", words[i]));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const wide = matchMedia("(min-width: 768px)");
+  const POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const FRAMES = 16, FRAME = 38, STAGGER = 90;
+  let timers = [];
+  const stop = () => { timers.forEach(clearTimeout); timers = []; labels.forEach((l, i) => { l.textContent = words[i]; l.style.opacity = ""; }); };
+  const play = () => {
+    stop();
+    labels.forEach((l, i) => {
+      const word = words[i], start = 60 + i * STAGGER;
+      l.style.opacity = "0";
+      timers.push(setTimeout(() => { l.style.opacity = ""; }, start));
+      for (let f = 0; f <= FRAMES; f++) timers.push(setTimeout(() => {
+        const done = Math.floor((f / FRAMES) * word.length);
+        l.textContent = [...word].map((c, k) => (k < done || c === " " ? c : POOL[(Math.random() * POOL.length) | 0])).join("");
+      }, start + f * FRAME));
+      timers.push(setTimeout(() => { l.textContent = word; }, start + (FRAMES + 1) * FRAME));
+    });
+  };
+  let hidden = toc.classList.contains("is-hidden");
+  new MutationObserver(() => {
+    const now = toc.classList.contains("is-hidden");
+    if (now === hidden) return;
+    hidden = now;
+    if (!now && wide.matches) play(); else stop();
+  }).observe(toc, { attributes: true, attributeFilter: ["class"] });
+  if (!hidden && wide.matches) play();
 })();

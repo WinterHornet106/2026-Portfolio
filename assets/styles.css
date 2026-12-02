@@ -5310,3 +5310,238 @@ body.has-toc .hero__tag { color: var(--body-soft); }
    unaffected. The footer keeps its own greys. */
 body:not(.has-toc):not(.page-side):not(.page-dark) main { --ink-2: oklch(53% 0.010 250); }
 body.page-side main, body.page-dark main { --ink-2: oklch(68% 0.006 250); }
+
+/* ---------- The nav as a liquid glass Dynamic Island (2 Dec 2026, Jay; reworked the same day: "kind of basic and sloppy") ----------
+   main.js moves the logo, menu button and links into .nav__island and adds
+   .has-island; without JS the old full-width bar stays. The nav itself is a
+   clear, click-through strip; only the island takes the pointer.
+   Material: liquid glass, so it reads as glass even over plain white: a
+   faint cool fill under a strong blur, a rim that catches light (bright top
+   left, cooler underside, a gradient border), inner light along the edges,
+   and a layered lift. One white thumb glides between the links under the
+   pointer and rests on the current page. Changes of shape (compact on
+   scroll, the phone menu) are animated by morph() in main.js; the content
+   that leaves is taken out of the flow and fades and blurs away while the
+   glass reshapes, so nothing snaps. */
+.nav.has-island {
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: 14px var(--gutter) 0;
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  pointer-events: none;
+}
+.nav__island {
+  --fill: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08));
+  --rim: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.25));
+  --lift: 0 0 0 .5px rgba(15,23,42,.08), 0 8px 24px -12px rgba(15,23,42,.14);
+  --inner: inset 0 .5px 0 rgba(255,255,255,.8);
+  --thumb: linear-gradient(180deg, #fff, #f7f9fb);
+  --thumb-shadow: 0 0 0 .5px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.08), 0 3px 8px -4px rgba(15,23,42,.14), inset 0 1px 0 #fff;
+  --rule: rgba(15,23,42,.09);
+  pointer-events: auto;
+  position: relative;
+  display: flex; align-items: center; flex-wrap: wrap;
+  box-sizing: border-box;
+  height: 48px; padding: 5px;
+  border: .5px solid transparent; border-radius: 24px;
+  background: var(--fill) padding-box, var(--rim) border-box;
+  -webkit-backdrop-filter: blur(3px) saturate(150%);
+  backdrop-filter: blur(3px) saturate(150%);
+  box-shadow: var(--inner), var(--lift);
+  white-space: nowrap;
+  transform-origin: 50% 0;
+  transition: width .52s cubic-bezier(.32,1.22,.5,1), height .52s cubic-bezier(.32,1.22,.5,1), border-radius .52s cubic-bezier(.32,1.22,.5,1), transform .55s cubic-bezier(.32,1.18,.5,1);
+}
+/* reading down the page it eases a little smaller, links and all */
+.nav.is-small .nav__island { transform: scale(.86); }
+.nav__island.is-morphing { overflow: clip; }
+.has-island .nav__brand { flex: none; display: flex; align-items: center; height: 36px; padding: 0 9px 0 8px; }
+.has-island .nav__logo { height: 32px; }
+/* links and the gliding thumb */
+.has-island .nav__links { position: relative; display: flex; align-items: center; gap: 0; height: 36px; padding-left: 9px; margin: 0; }
+.has-island .nav__links::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: var(--rule); }
+.has-island .nav__link {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; height: 36px; padding: 0 15px;
+  font-size: 13.5px !important; font-weight: 500; letter-spacing: -0.005em; line-height: 1;
+  color: var(--ink-2);
+  transition: color .3s var(--ease);
+}
+.has-island .nav__link::after { display: none; }
+.has-island .nav__link:hover, .has-island .nav__link.is-here { color: var(--ink); }
+.nav__thumb {
+  position: absolute; left: 0; top: 0; height: 36px; width: var(--tw, 0px);
+  transform: translateX(var(--tx, 0px)); border-radius: 18px;
+  background: var(--thumb); box-shadow: var(--thumb-shadow);
+  opacity: 0; pointer-events: none;
+  transition: transform .5s cubic-bezier(.3,1.25,.5,1), width .5s cubic-bezier(.3,1.25,.5,1), opacity .25s var(--ease);
+}
+.nav__thumb.is-on { opacity: 1; }
+.nav__thumb.no-t { transition: none; }
+/* where you are, for the compact island */
+.nav__now { display: block; height: 36px; line-height: 36px; padding: 0 13px 0 4px; font-size: 13.5px; font-weight: 500; letter-spacing: -0.005em; color: var(--ink); }
+.nav__now:empty { padding: 0; }
+/* leaving content is taken out of the flow and fades away while the glass reshapes */
+.has-island .nav__links, .has-island .nav__now {
+  transition: opacity .34s cubic-bezier(0,0,.5,1) .1s, filter .34s cubic-bezier(0,0,.5,1) .1s, transform .4s cubic-bezier(.3,1.2,.5,1) .06s, visibility 0s linear 0s;
+}
+.nav.has-island:not(.is-compact) .nav__now,
+.nav.has-island.is-compact .nav__links {
+  position: absolute; left: var(--x0, 52px); top: 5px;
+  opacity: 0; filter: blur(6px); transform: scale(.94); transform-origin: left center;
+  visibility: hidden; pointer-events: none;
+  transition: opacity .18s var(--ease), filter .18s var(--ease), transform .25s var(--ease), visibility 0s linear .25s;
+}
+/* his name hangs under the island instead of beside the logo */
+.nav.has-island > .nav__name { left: 50%; top: calc(100% + 10px); margin: 0; transform: translate(-50%, -6px) rotate(-6deg); }
+.nav.has-island.is-naming > .nav__name { opacity: 1; transform: translate(-50%, 0) rotate(-6deg); }
+/* modals and the case-study tuck move the whole strip, island included */
+.has-modal .nav.has-island, .nav-tucked .has-toc .nav.has-island { transform: translateY(-110%); }
+
+/* phones: a small pill of logo and menu button that grows into a card of links */
+@media (max-width: 720px) {
+  .nav.has-island { padding-top: 10px; }
+  .nav__island { height: 46px; padding: 4px; border-radius: 23px; align-content: flex-start; }
+  .has-island .nav__brand { height: 36px; padding: 0 6px 0 8px; }
+  .has-island .nav__logo { height: 30px; }
+  .has-island .nav__toggle { margin: 0 0 0 auto; width: 36px; height: 36px; gap: 0; border-radius: 50%; position: relative; }
+  .has-island .nav__toggle span { position: absolute; left: 10px; width: 16px; height: 1.5px; }
+  .has-island .nav__toggle span:nth-child(1) { top: 14.5px; }
+  .has-island .nav__toggle span:nth-child(2) { display: none; }
+  .has-island .nav__toggle span:nth-child(3) { top: 20px; }
+  .nav.has-island.is-open .nav__toggle span:nth-child(1) { transform: translateY(2.75px) rotate(45deg); }
+  .nav.has-island.is-open .nav__toggle span:nth-child(3) { transform: translateY(-2.75px) rotate(-45deg); }
+  .nav.has-island.is-open .nav__island { width: min(100vw - 24px, 380px); height: auto; border-radius: 22px; }
+  .has-island .nav__links {
+    flex: 0 0 100%; flex-direction: column; align-items: stretch; height: auto; gap: 2px;
+    padding: 6px 0 4px; background: none; border: 0; box-shadow: none;
+  }
+  .has-island .nav__links::before { left: 8px; right: 8px; top: 2px; bottom: auto; width: auto; height: 1px; }
+  .nav.has-island:not(.is-open) .nav__links {
+    position: absolute; left: 4px; right: 4px; top: 44px;
+    opacity: 0; filter: blur(6px); transform: translateY(-6px); visibility: hidden; pointer-events: none;
+    transition: opacity .15s var(--ease), filter .15s var(--ease), transform .2s var(--ease), visibility 0s linear .2s;
+  }
+  .nav.has-island.is-open .nav__links { transition-delay: .12s, .12s, .08s, 0s; }
+  .has-island .nav__link { height: 46px; padding: 0 14px; border-radius: 14px; font-size: 17px !important; font-weight: 500; color: var(--ink); }
+  .has-island .nav__link.is-here { background: var(--thumb); box-shadow: var(--thumb-shadow); }
+  .nav__thumb, .nav__now { display: none !important; }
+  .nav.has-island > .nav__name { display: none; }
+  .nav.is-open { background: none !important; }
+}
+
+/* dark pages: the same glass, smoked */
+body.page-side .nav__island, body.page-dark .nav__island {
+  --fill: linear-gradient(180deg, rgba(30,32,38,.3), rgba(20,22,27,.24));
+  --rim: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
+  --lift: 0 0 0 .5px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.5);
+  --inner: inset 0 .5px 0 rgba(255,255,255,.14);
+  --thumb: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.12));
+  --thumb-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 3px rgba(0,0,0,.3);
+  --rule: rgba(255,255,255,.12);
+}
+
+/* No fade behind the island (Jay: not needed now it's an island). Only
+   case studies on phones keep a solid band, so the section tabs under the
+   nav don't have page text showing above them. */
+@media (max-width: 767px) {
+  body.has-toc .nav.has-island::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__island, .nav__thumb, .has-island .nav__links, .has-island .nav__now { transition: none !important; }
+}
+
+/* legibility on see-through glass: a soft halo of the page colour behind
+   the words, so they hold over busy pictures (Apple's vibrancy does this) */
+.has-island .nav__link, .nav__now { text-shadow: 0 0 3px rgba(255,255,255,.75); }
+body.page-side .has-island .nav__link, body.page-side .nav__now,
+body.page-dark .has-island .nav__link, body.page-dark .nav__now { text-shadow: 0 0 3px rgba(0,0,0,.55); }
+.has-island .nav__link.is-here { text-shadow: none; }
+body.page-side .has-island .nav__link, body.page-dark .has-island .nav__link { color: rgba(255,255,255,.86); }
+body.page-side .has-island .nav__link.is-here, body.page-dark .has-island .nav__link.is-here { color: #fff; }
+
+/* ---------- The island adapts to what's behind it (3 Dec 2026, Jay: links lost over the dark MEC video) ----------
+   main.js sets data-tone on the nav from the brightness under the island
+   (pictures, video posters, solid backgrounds), whatever the page. Light:
+   dark text on clear glass. Dark: a smoked tint fades in (::after, so it
+   crossfades) and the text turns white. These win over the page-based
+   rules above. */
+.nav__island::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(28,30,36,.34), rgba(18,20,24,.28));
+  opacity: 0; transition: opacity .35s var(--ease);
+}
+.nav[data-tone="dark"] .nav__island::after { opacity: 1; }
+.nav[data-tone="light"] .nav__island {
+  --fill: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08));
+  --rim: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.25));
+  --lift: 0 0 0 .5px rgba(15,23,42,.08), 0 8px 24px -12px rgba(15,23,42,.14);
+  --inner: inset 0 .5px 0 rgba(255,255,255,.8);
+  --thumb: linear-gradient(180deg, #fff, #f7f9fb);
+  --thumb-shadow: 0 0 0 .5px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.08), 0 3px 8px -4px rgba(15,23,42,.14), inset 0 1px 0 #fff;
+  --rule: rgba(15,23,42,.12);
+  --i-1: #1d1d1f; --i-2: rgba(29,29,31,.68); --i-halo: rgba(255,255,255,.75);
+}
+.nav[data-tone="dark"] .nav__island {
+  --fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+  --rim: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.08));
+  --lift: 0 0 0 .5px rgba(0,0,0,.35), 0 8px 24px -12px rgba(0,0,0,.5);
+  --inner: inset 0 .5px 0 rgba(255,255,255,.16);
+  --thumb: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.14));
+  --thumb-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 3px rgba(0,0,0,.3);
+  --rule: rgba(255,255,255,.18);
+  --i-1: #fff; --i-2: rgba(255,255,255,.86); --i-halo: rgba(0,0,0,.55);
+}
+.nav[data-tone] .has-island .nav__link, .nav[data-tone].has-island .nav__link { color: var(--i-2); text-shadow: 0 0 3px var(--i-halo); }
+.nav[data-tone].has-island .nav__link:hover, .nav[data-tone].has-island .nav__link.is-here { color: var(--i-1); text-shadow: none; }
+.nav[data-tone].has-island .nav__now { color: var(--i-1); text-shadow: 0 0 3px var(--i-halo); }
+.nav[data-tone].has-island .nav__toggle { color: var(--i-1); transition: color .3s var(--ease); }
+@media (max-width: 720px) {
+  .nav[data-tone].has-island .nav__link { color: var(--i-1); }
+}
+
+/* Always smoked (3 Dec 2026, Jay): one look on every page, so the tint is
+   deep enough for white links over plain white (about 4.8:1 there) while
+   the page still shows through. */
+.nav[data-tone="dark"] .nav__island::after { background: linear-gradient(180deg, rgba(24,26,31,.64), rgba(18,20,24,.58)); }
+
+/* ---------- Section rail: no dashes, a trail-marker entrance (3 Dec 2026, Jay: "remove the line, and add an animation for when it shows up, make it creative") ----------
+   The dash before each name is gone; the current section is simply ink, the
+   rest grey. When the rail appears, main.js drops a bead in the project
+   colour down the list; each name wipes in from the left, sharpening, as the
+   bead passes, and the bead lands beside the current section and dissolves
+   into it (that name flashes the project colour, then settles to ink).
+   Hiding is a quick fade. Phones keep their tab bar. */
+.cs-toc__dash { display: none !important; }
+.cs-toc__bead { display: none; }
+@media (min-width: 768px) {
+  .cs-toc__list { position: relative; }
+  .cs-toc__link { transition: color .35s var(--ease); }
+  .cs-toc__bead {
+    display: block; position: absolute; left: -14px; top: 0; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--hl, var(--accent)); opacity: 0; pointer-events: none;
+  }
+  .cs-toc { transition: opacity .22s var(--ease), visibility 0s linear .22s; }
+  .cs-toc:not(.is-hidden) { transition: none; }
+}
+
+/* Tap fixes (3 Dec 2026, Jay: "the nav bar is buggy on tap"). The nav strip
+   keeps a fixed height, so the island growing into the phone menu overlays
+   the page instead of pushing it down; the smoke is there from the first
+   frame (no fade-in flash of clear glass). */
+.nav.has-island { height: 62px; box-sizing: border-box; }
+@media (max-width: 720px) { .nav.has-island { height: 56px; } }
+.nav__island::after { transition: none; }
+
+/* The island is in each page's HTML (3 Dec 2026, Jay: "the nav bar glitches
+   when I switch to different tabs"): no transitions until main.js marks the
+   nav ready after load, so a new page never animates its island in; the
+   current page carries the thumb's look before the script adds the thumb;
+   and phone links only fold away once the menu button exists. */
+.nav:not(.is-ready) .nav__island, .nav:not(.is-ready) .nav__island *, .nav:not(.is-ready) .nav__island::after { transition: none !important; }
+.nav__links:not(:has(.nav__thumb)) .nav__link:is(.is-active, [aria-current]) { background: var(--thumb); box-shadow: var(--thumb-shadow); border-radius: 18px; color: var(--i-1, var(--ink)); }
+@media (max-width: 720px) {
+  .nav.has-island:not(.is-open) .nav__island:not(:has(.nav__toggle)) .nav__links { position: static; opacity: 1; filter: none; transform: none; visibility: visible; pointer-events: auto; flex-direction: row; flex: 0 1 auto; padding: 0; }
+  .nav.has-island:not(.is-open) .nav__island:not(:has(.nav__toggle)) .nav__links::before { display: none; }
+  .nav__island:not(:has(.nav__toggle)) .nav__link { height: 36px; font-size: 14px !important; padding: 0 10px; }
+}
