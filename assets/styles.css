@@ -5932,3 +5932,25 @@ body.page-side .fidget__packs,
    centred"): the line's centre is 8px into the list; each dot is a 14px
    border-box circle centred there and on its card */
 .dg-narrow .dg .stop::before { box-sizing: border-box; width: 14px; height: 14px; left: -25px; margin-top: -7px; }
+
+/* No section tabs on phones (3 Dec 2026, Jay: "remove side nav bar when
+   viewing projects on phone"). Below 768px the case studies drop the sticky
+   tab bar; the island no longer tucks away on scroll (that made room for the
+   tabs; main.js), and the solid band behind the nav that met the tabs goes
+   too. Wide screens keep the side rail.
+   Before: .verbose-backup/styles-before-no-phone-tabs.css, main-before-no-phone-tabs.js */
+@media (max-width: 767px) {
+  body.has-toc .cs-toc { display: none !important; }
+  body.has-toc .nav.has-island::before { content: none; }
+}
+
+/* Headings run the full column (3 Dec 2026, Jay: "increase line length on
+   all headers, no more stacking"). Every heading lost its character cap
+   (18 to 34ch) and wraps only when the column runs out, with
+   text-wrap: pretty so a last line never holds one word, instead of balance,
+   which split short headings into two even lines. The home headline keeps
+   its normal wrapping (it types). Diagrams and app components keep theirs.
+   Before: .verbose-backup/styles-before-wide-headings.css */
+/* then capped at 40 characters a line (Jay, same day) */
+main :is(h1, h2, h3, h4):not(.dg *):not(.cs-ui *) { max-width: 40ch !important; text-wrap: pretty; }
+main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }

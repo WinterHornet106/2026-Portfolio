@@ -589,7 +589,9 @@
     /* Case studies below 1200px stack the nav and the section tabs (113px on
        a phone). Scrolling down tucks the nav away and the tabs slide up to
        the top; any scroll up brings it back (polish, 10 Nov 2026). */
-    if (document.body.classList.contains("has-toc")) {
+    // Off since 3 Dec 2026: phones no longer show the section tabs, so the
+    // island stays put like on every other page.
+    if (false && document.body.classList.contains("has-toc")) {
       const narrow = window.matchMedia("(max-width: 767px)");
       const root = document.documentElement;
       let lastY = window.scrollY;
