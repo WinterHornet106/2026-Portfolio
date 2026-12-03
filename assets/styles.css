@@ -5662,3 +5662,79 @@ body.page-side .pill-row span, body.page-dark .pill-row span,
 .cs-toc__link { transition: color var(--t-base) var(--ease); }
 .copy-email { transition: color var(--t-base) var(--ease); }
 .kv-table .v a.ulink { transition: color var(--t-base) var(--ease); }
+/* a fourth link (Playground, 3 Dec 2026) follows the other three in the intro's unfurl */
+.nav__island.is-unfurl .nav__link:nth-of-type(4) { animation-delay: .75s; }
+.nav__island.is-unfurl .nav__link:nth-of-type(5) { animation-delay: .9s; }
+
+/* ---------- Playground as a toy in the nav (3 Dec 2026, Jay: "make like a toy/shapes toy icon as the button to the playground") ----------
+   A shape-sorter toy: triangle, circle and square, drawn as outlines in
+   the link colour. Hover (or the Playground pages, where it's the current
+   page) colours them in (sunny yellow, coral, sky blue) and the hover
+   gives them a little jiggle on a spring. The word stays for screen
+   readers (aria-label) and shows beside the icon in the phone menu. */
+.has-island .nav__link--toy { padding: 0 11px; gap: 10px; }
+.nav__toy { width: 20px; height: 20px; overflow: visible; flex: none; display: block; }
+.nav__toy path, .nav__toy circle, .nav__toy rect {
+  fill: transparent; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round;
+  transform-box: fill-box; transform-origin: 50% 50%;
+  transition: fill var(--t-base) var(--ease), stroke var(--t-base) var(--ease), transform .5s cubic-bezier(.34,1.56,.64,1);
+}
+.nav__link--toy:hover .toy-tri, .nav__link--toy.is-here .toy-tri, .nav__link--toy[aria-current] .toy-tri { fill: #ffc83d; stroke: #ffc83d; }
+.nav__link--toy:hover .toy-dot, .nav__link--toy.is-here .toy-dot, .nav__link--toy[aria-current] .toy-dot { fill: #ff6b5b; stroke: #ff6b5b; }
+.nav__link--toy:hover .toy-sq, .nav__link--toy.is-here .toy-sq, .nav__link--toy[aria-current] .toy-sq { fill: #5aa9ff; stroke: #5aa9ff; }
+@media (hover: hover) {
+  .nav__link--toy:hover .toy-tri { transform: translateY(-1.5px) rotate(-12deg); }
+  .nav__link--toy:hover .toy-dot { transform: translateY(-1px) scale(1.08); }
+  .nav__link--toy:hover .toy-sq { transform: rotate(10deg); }
+}
+.nav__toy-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 720px) {
+  .has-island .nav__link--toy { padding: 0 14px; }
+  .nav__toy-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nav__toy path, .nav__toy circle, .nav__toy rect { transition: fill var(--t-base) var(--ease), stroke var(--t-base) var(--ease); transform: none !important; } }
+/* the toy sits at the end (3 Dec 2026, Jay), after a hairline like the one
+   after the logo, so the island reads: Hojicha | pages | toy */
+@media (min-width: 721px) {
+  .has-island .nav__link--toy { margin-left: 9px; }
+  .has-island .nav__link--toy::before { content: ""; position: absolute; left: -5px; top: 10px; bottom: 10px; width: 1px; background: var(--rule); }
+}
+
+/* The Playground stays dark until the lamp lights (3 Dec 2026, Jay: "Things
+   I make for fun was already there"): its heading waits like the cards,
+   then rises in as the bulb settles, label, title and line 80ms apart,
+   and the cards follow a beat later. */
+.lamp-wait body[data-secret] main .hero > * {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease-out);
+}
+.lamp-wait.lamp-lit body[data-secret] main .hero > * { opacity: 1; transform: none; }
+.lamp-wait body[data-secret] main .hero > :nth-child(2) { transition-delay: .08s; }
+.lamp-wait body[data-secret] main .hero > :nth-child(3) { transition-delay: .16s; }
+.lamp-wait body[data-secret] .side-cards .proj { transition-delay: .3s; }
+.lamp-wait body[data-secret] .side-cards .proj:nth-child(2) { transition-delay: .45s; }
+.lamp-wait body[data-secret] .side-cards .proj:nth-child(3) { transition-delay: .6s; }
+.lamp-wait body[data-secret] .side-cards .proj:nth-child(n+4) { transition-delay: .75s; }
+@media (prefers-reduced-motion: reduce) { .lamp-wait body[data-secret] main .hero > * { transition: none; transform: none; } }
+.lamp-wait body[data-secret] .reel__nav { opacity: 0; transition: opacity .9s var(--ease) .9s; }
+.lamp-wait.lamp-lit body[data-secret] .reel__nav { opacity: 1; }
+
+/* More room round Hojicha in the island (3 Dec 2026, Jay: "does it need
+   more padding?"): the pill's rounded end and his straw made the slot feel
+   tight. Logo 30px (28 on phones) so the straw clears the top, and 17px
+   (15 on phones) from the left edge; the intro's seed keeps him centred. */
+.has-island .nav__logo { height: 30px; }
+.has-island .nav__brand { padding-left: 12px; }
+.nav.has-island.is-seed .nav__brand { padding-right: 12px; }
+@media (max-width: 720px) {
+  .has-island .nav__logo { height: 28px; }
+  .has-island .nav__brand { padding-left: 11px; }
+  .nav.has-island.is-seed .nav__brand { padding-right: 11px; }
+}
+
+/* No glow behind the nav words (3 Dec 2026, Jay: "why is there a drop
+   shadow behind the words"): the thin halo was there for the clear glass,
+   so links stayed readable over busy pictures; the island has been smoked
+   ever since, which gives white text enough contrast on its own. */
+.has-island .nav__link, .nav__now,
+.nav[data-tone] .has-island .nav__link, .nav[data-tone].has-island .nav__link, .nav[data-tone].has-island .nav__now { text-shadow: none; }

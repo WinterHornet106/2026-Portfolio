@@ -2114,7 +2114,30 @@
       el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: i * 150, easing: QUAD, fill: "backwards" });
       if (y) el.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 700, delay: i * 150, easing: QUAD, fill: "backwards" });
     };
-    blocks.forEach((el, i) => fadeUp(el, i, 30));
+    // The Playground's room stays dark until its lamp lights (3 Dec 2026,
+    // Jay: the heading was already there): its heading and strip wait for
+    // .lamp-lit instead of the arrival fade.
+    const dark = document.body.hasAttribute("data-secret") ? blocks.filter((el) => el.closest(".hero, section") || el.querySelector(".hero, .reel")) : [];
+    // The side project pages too (3 Dec 2026, Jay: "match them"): the room
+    // stays dark, and once the lamp has lit, the back link, title and what's
+    // on screen rise in one after another (demo panels keep their own wait).
+    const html = document.documentElement;
+    const lampPage = document.body.matches(".page-side") && !document.body.hasAttribute("data-secret") && html.classList.contains("lamp-wait") && !html.classList.contains("lamp-lit");
+    const held = lampPage ? blocks.filter((el) => !el.matches(".side__demo") && !el.querySelector(".side__demo")) : [];
+    blocks.filter((el) => !dark.includes(el) && !held.includes(el)).forEach((el, i) => fadeUp(el, i, 30));
+    if (held.length) {
+      held.forEach((el) => { el.style.opacity = "0"; });
+      const go = () => held.forEach((el, i) => {
+        el.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+          { duration: 900, delay: i * 120, easing: "cubic-bezier(0, 0, .5, 1)", fill: "backwards" });
+        el.style.opacity = "";
+      });
+      if (html.classList.contains("lamp-lit")) go();
+      else {
+        const mo = new MutationObserver(() => { if (html.classList.contains("lamp-lit")) { mo.disconnect(); go(); } });
+        mo.observe(html, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
     rest.forEach((el) => fadeUp(el, 0, 0));
   }
   if (workLink && workSec) {
