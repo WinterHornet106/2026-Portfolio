@@ -2275,9 +2275,9 @@ section:has(> .cs-next) { padding-top: var(--s-5); }
    then navigating from inside it) could leave a half-finished transition on
    the page the back/forward cache restores, and its overlay showed the system
    pointer over the custom dot. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
+/* Off (3 Dec 2026): every page skipped it on arrival for its own fade-in,
+   and skipping it could log an uncaught "Transition was aborted" error.
+   Before: .verbose-backup/styles-before-no-view-transition.css */
 @supports (view-transition-name: main) {
   main { view-transition-name: main; }
   ::view-transition-old(main),
@@ -5738,3 +5738,197 @@ body.page-side .pill-row span, body.page-dark .pill-row span,
    ever since, which gives white text enough contrast on its own. */
 .has-island .nav__link, .nav__now,
 .nav[data-tone] .has-island .nav__link, .nav[data-tone].has-island .nav__link, .nav[data-tone].has-island .nav__now { text-shadow: none; }
+
+/* ---------- Glass after Jay's references (3 Dec 2026, Jay: "apply these to the glass components") ----------
+   Two reference renders: a dark segmented pill (Inbox / Draft) and a round
+   upload button. The look: smoked glass that is darker at the top and
+   lighter at the bottom, as if lit from below; a crisp bright rim, brightest
+   along the bottom lip, with a fine dark line just outside it; a soft drop
+   shadow; and the selected segment pressed in, darker than the glass, with
+   a soft inner shadow instead of a raised white thumb. Applied to the nav
+   island (its thumb and the phone menu's current link), the sound picker on
+   Digital Macro Switch and Hojicha's move buttons.
+   Before: .verbose-backup/styles-before-glass-ref.css */
+.nav.has-island .nav__island,
+.nav[data-tone] .nav__island {
+  --fill: linear-gradient(180deg, rgba(14,19,25,.78) 0%, rgba(30,38,46,.7) 55%, rgba(58,70,80,.6) 100%);
+  --rim: linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.14) 45%, rgba(255,255,255,.9) 100%);
+  --lift: 0 0 0 1px rgba(6,10,14,.32), 0 10px 26px -12px rgba(6,10,14,.45), 0 2px 5px -2px rgba(6,10,14,.25);
+  --inner: inset 0 -1px 0 rgba(255,255,255,.4), inset 0 -10px 16px -10px rgba(220,235,245,.28), inset 0 1px 0 rgba(255,255,255,.1);
+  --thumb: linear-gradient(180deg, rgba(4,8,12,.5), rgba(14,20,26,.34));
+  --thumb-shadow: inset 0 1.5px 3px rgba(0,0,0,.42), inset 0 0 0 .5px rgba(0,0,0,.22), inset 0 -.5px 0 rgba(255,255,255,.12);
+  --rule: rgba(255,255,255,.14);
+  --i-1: #fff; --i-2: rgba(255,255,255,.8); --i-halo: transparent;
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+}
+/* the smoke now lives in the fill, so the inner light can sit over it */
+.nav[data-tone] .nav__island::after, .nav__island::after { background: none; }
+
+/* Sound picker: the Inbox / Draft pill */
+.fidget__packs,
+body.page-side .fidget__packs {
+  padding: 4px;
+  gap: 0;
+  border: .5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(14,19,25,.82) 0%, rgba(30,38,46,.74) 55%, rgba(58,70,80,.66) 100%) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.14) 45%, rgba(255,255,255,.9) 100%) border-box;
+  box-shadow:
+    inset 0 -1px 0 rgba(255,255,255,.4),
+    inset 0 -10px 16px -10px rgba(220,235,245,.28),
+    inset 0 1px 0 rgba(255,255,255,.1),
+    0 0 0 1px rgba(6,10,14,.32),
+    0 12px 28px -12px rgba(0,0,0,.6);
+}
+.fidget__packs .fidget__pack { color: rgba(255,255,255,.62); }
+.fidget__packs .fidget__pack:hover:not(:disabled) { color: rgba(255,255,255,.9); }
+.fidget__packs .fidget__pack[aria-checked="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(4,8,12,.5), rgba(14,20,26,.34));
+  box-shadow: inset 0 1.5px 3px rgba(0,0,0,.42), inset 0 0 0 .5px rgba(0,0,0,.22), inset 0 -.5px 0 rgba(255,255,255,.12);
+}
+
+/* Hojicha's moves: each its own glass button, like the upload pill */
+.hoji-moves .fidget__pack {
+  color: rgba(255,255,255,.82);
+  border: .5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(14,19,25,.82) 0%, rgba(30,38,46,.74) 55%, rgba(58,70,80,.66) 100%) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.14) 45%, rgba(255,255,255,.9) 100%) border-box;
+  box-shadow:
+    inset 0 -1px 0 rgba(255,255,255,.36),
+    inset 0 -8px 14px -8px rgba(220,235,245,.26),
+    inset 0 1px 0 rgba(255,255,255,.1),
+    0 0 0 1px rgba(6,10,14,.32),
+    0 8px 18px -8px rgba(0,0,0,.6);
+}
+.hoji-moves .fidget__pack:hover:not(:disabled) {
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(20,26,33,.8) 0%, rgba(38,48,57,.72) 55%, rgba(70,84,95,.64) 100%) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,.18) 45%, #fff 100%) border-box;
+}
+/* playing: pressed into the glass, with a hojicha-brown edge */
+.hoji-moves .fidget__pack.is-on {
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(4,8,12,.86), rgba(14,20,26,.76)) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.5)) border-box;
+  box-shadow:
+    inset 0 1.5px 4px rgba(0,0,0,.5),
+    inset 0 0 0 1.5px #9A6A3C,
+    0 0 0 1px rgba(6,10,14,.32),
+    0 4px 10px -6px rgba(0,0,0,.6);
+}
+/* the open phone menu is tall: keep it smoked down to its last 48px, so the
+   lower links hold their contrast, and light only the bottom lip */
+.nav.has-island.is-open .nav__island {
+  --fill: linear-gradient(180deg, rgba(14,19,25,.82) 0%, rgba(30,38,46,.78) calc(100% - 48px), rgba(58,70,80,.7) 100%);
+}
+/* hovering a link that isn't the current page: the thumb is the same dark
+   segment without the pressed-in shadow (Jay: no inner shadow on hover) */
+.nav__thumb { transition: transform .5s cubic-bezier(.3,1.25,.5,1), width .5s cubic-bezier(.3,1.25,.5,1), opacity .25s var(--ease), box-shadow .3s var(--ease); }
+.nav__thumb.is-hover { box-shadow: none; }
+
+/* Glass, round two (3 Dec 2026, Jay: "too much white gradient, it's too high
+   up, make it the lower part more, and make the glass a bit more
+   transparent"). The smoke is thinner (70% to 56%, was 78% to 60%) and stays
+   even down to about two thirds, so the light only gathers in the bottom
+   third; the rim's bright part and the inner glow sit lower and tighter.
+   Inactive links go to 86% white so they keep about 4.5:1 over white.
+   Before: .verbose-backup/styles-before-glass-lower-light.css */
+:root {
+  --glass-fill: linear-gradient(180deg, rgba(14,19,25,.7) 0%, rgba(24,31,39,.66) 66%, rgba(50,61,71,.56) 100%);
+  --glass-rim: linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.16) 78%, rgba(255,255,255,.88) 100%);
+  --glass-inner: inset 0 -1px 0 rgba(255,255,255,.36), inset 0 -6px 9px -6px rgba(220,235,245,.24), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.nav.has-island .nav__island,
+.nav[data-tone] .nav__island {
+  --fill: var(--glass-fill);
+  --rim: var(--glass-rim);
+  --inner: var(--glass-inner);
+  --i-2: rgba(255,255,255,.86);
+}
+.nav.has-island.is-open .nav__island {
+  --fill: linear-gradient(180deg, rgba(14,19,25,.76) 0%, rgba(24,31,39,.72) calc(100% - 28px), rgba(50,61,71,.62) 100%);
+}
+.fidget__packs,
+body.page-side .fidget__packs,
+.hoji-moves .fidget__pack {
+  background: var(--glass-fill) padding-box, var(--glass-rim) border-box;
+}
+.fidget__packs, body.page-side .fidget__packs {
+  box-shadow: var(--glass-inner), 0 0 0 1px rgba(6,10,14,.32), 0 12px 28px -12px rgba(0,0,0,.6);
+}
+.hoji-moves .fidget__pack {
+  box-shadow: var(--glass-inner), 0 0 0 1px rgba(6,10,14,.32), 0 8px 18px -8px rgba(0,0,0,.6);
+}
+.hoji-moves .fidget__pack:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(20,26,33,.68) 0%, rgba(32,40,49,.64) 66%, rgba(62,75,86,.56) 100%) padding-box,
+    linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.2) 78%, #fff 100%) border-box;
+}
+
+/* Glass rim, redone (3 Dec 2026, Jay: "the stroke of the glass doesn't look
+   natural"). It was a flat outline all the way round: a 1px grey ring
+   outside a white gradient border, and that border sat behind the
+   see-through fill, so it also washed the inside. Now the fill reaches the
+   edge, and the rim is its own 1px ring on top (::after, masked to the edge)
+   lit like a real curved edge: a specular highlight along the bottom lip
+   that fades up round the ends, a faint catch along the top, almost nothing
+   on the sides. The grey ring outside is gone; only a soft contact shadow
+   and the drop shadow separate it from the page.
+   Before: .verbose-backup/styles-before-glass-rim.css */
+:root {
+  --glass-edge:
+    radial-gradient(ellipse 62% 120% at 50% 100%, rgba(255,255,255,.95), rgba(255,255,255,.5) 55%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 42%),
+    linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07));
+  --glass-drop: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.14), 0 10px 26px -12px rgba(0,0,0,.42);
+}
+.nav.has-island .nav__island,
+.nav[data-tone] .nav__island {
+  --lift: var(--glass-drop);
+  background: var(--fill) border-box;
+}
+.fidget__packs, body.page-side .fidget__packs,
+.hoji-moves .fidget__pack,
+.hoji-moves .fidget__pack:hover:not(:disabled) {
+  position: relative;
+  background: var(--glass-fill) border-box;
+}
+.hoji-moves .fidget__pack:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(20,26,33,.68) 0%, rgba(32,40,49,.64) 66%, rgba(62,75,86,.56) 100%) border-box;
+}
+.fidget__packs, body.page-side .fidget__packs { box-shadow: var(--glass-inner), var(--glass-drop); }
+.hoji-moves .fidget__pack { box-shadow: var(--glass-inner), 0 0 0 .5px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.14), 0 8px 18px -8px rgba(0,0,0,.55); }
+.nav.has-island .nav__island::after,
+.nav[data-tone] .nav__island::after,
+.fidget__packs::after,
+.hoji-moves .fidget__pack::after {
+  content: ""; position: absolute; inset: -.5px; z-index: 2;
+  border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--glass-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 1;
+}
+/* a pressed or playing button keeps a dimmer edge */
+.hoji-moves .fidget__pack.is-on::after { opacity: .45; }
+.hoji-moves .fidget__pack:hover:not(:disabled)::after { filter: brightness(1.15); }
+/* the lip light runs round the ends too, and the hard inner line under the
+   rim is gone (with the ring on top it read as a double stroke) */
+:root {
+  --glass-edge:
+    radial-gradient(ellipse 88% 130% at 50% 100%, rgba(255,255,255,.92), rgba(255,255,255,.45) 58%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 42%),
+    linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07));
+  --glass-inner: inset 0 -7px 10px -7px rgba(220,235,245,.22), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.nav.has-island .nav__island, .nav[data-tone] .nav__island { --inner: var(--glass-inner); }
+/* trail dots sit dead on the dotted line (3 Dec 2026, Jay: "the dots are off
+   centred"): the line's centre is 8px into the list; each dot is a 14px
+   border-box circle centred there and on its card */
+.dg-narrow .dg .stop::before { box-sizing: border-box; width: 14px; height: 14px; left: -25px; margin-top: -7px; }

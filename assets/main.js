@@ -2079,6 +2079,11 @@
     if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
   });
   const html = document.documentElement;
+  // Any incoming transition's promises are caught, whatever happens next.
+  window.addEventListener("pagereveal", (e) => {
+    const vt = e.viewTransition;
+    if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
+  }, { once: true });
   if (!prefersReduced && !html.classList.contains("has-intro") && !html.classList.contains("intro-wait")) {
     window.addEventListener("pagereveal", (e) => {
       const vt = e.viewTransition;
@@ -2257,6 +2262,7 @@
     const place = (l) => {
       linkEls.forEach((x) => x.classList.toggle("is-here", x === l));
       thumb.classList.toggle("is-on", !!l);
+      thumb.classList.toggle("is-hover", !!l && l !== current);
       if (!l) return;
       thumb.style.setProperty("--tw", `${l.offsetWidth}px`);
       thumb.style.setProperty("--tx", `${l.offsetLeft}px`);
