@@ -379,15 +379,15 @@ section { padding: var(--section-y) 0; }
 /* Logo intro: the first page of a visit. The page stays hidden (set in each
    page's <head>) while a big figure blasts off into the nav logo's corner,
    then this white cover fades away to show the site around it. */
-.has-intro body > :not(.intro, .cursor, .sky),
-.intro-wait body > :not(.intro, .cursor, .sky) { visibility: hidden; opacity: 0; }
+.has-intro body > :not(.intro, .cursor, .cursor-trail, .sky),
+.intro-wait body > :not(.intro, .cursor, .cursor-trail, .sky) { visibility: hidden; opacity: 0; }
 /* No scrolling while the loading screen is up: the page underneath can't
    move until you're in (the classes come off as the page fades in). */
 html.has-intro, html.intro-wait { overflow: hidden; overscroll-behavior: none; }
 .intro { touch-action: none; }
 /* The hojicha fluid (.sky) stays on, so the figure waits over the same wash
    as the site; on touchdown the page itself fades up over it. */
-.intro-fade body > :not(.intro, .cursor, .sky) { transition: opacity var(--intro-fade, 1.5s) cubic-bezier(.45, 0, .55, 1); }
+.intro-fade body > :not(.intro, .cursor, .cursor-trail, .sky) { transition: opacity var(--intro-fade, 1.5s) cubic-bezier(.45, 0, .55, 1); }
 .has-intro .cursor, .intro-wait .cursor { z-index: 102; }   /* the pointer stays over the intro */
 .intro {
   position: fixed; inset: 0; z-index: 100;
@@ -5386,7 +5386,8 @@ body.page-side main, body.page-dark main { --ink-2: oklch(68% 0.006 250); }
   transition: opacity .34s cubic-bezier(0,0,.5,1) .1s, filter .34s cubic-bezier(0,0,.5,1) .1s, transform .4s cubic-bezier(.3,1.2,.5,1) .06s, visibility 0s linear 0s;
 }
 .nav.has-island:not(.is-compact) .nav__now,
-.nav.has-island.is-compact .nav__links {
+.nav.has-island.is-seed .nav__now,
+.nav.has-island.is-compact:not(.is-open) .nav__links {
   position: absolute; left: var(--x0, 52px); top: 5px;
   opacity: 0; filter: blur(6px); transform: scale(.94); transform-origin: left center;
   visibility: hidden; pointer-events: none;
@@ -5954,3 +5955,251 @@ body.page-side .fidget__packs,
 /* then capped at 40 characters a line (Jay, same day) */
 main :is(h1, h2, h3, h4):not(.dg *):not(.cs-ui *) { max-width: 40ch !important; text-wrap: pretty; }
 main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
+
+/* Quicker unfurl on phones (3 Dec 2026, Jay: "on mobile, after the loading
+   screen the nav bar expansion was too slow"). The phone island only grows
+   about 34px (logo to logo plus menu button), so the desktop's 1.4s soft-in
+   crawl read as lag: 0.55s ease-out, menu button in from 0.1s over 0.45s. */
+@media (max-width: 720px) {
+  .nav__island.is-unfurl { transition: width .55s cubic-bezier(.22,1,.36,1), height .55s cubic-bezier(.22,1,.36,1) !important; }
+  .nav__island.is-unfurl .nav__toggle { animation-duration: .45s; animation-delay: .1s; }
+}
+
+/* The glass opens from Hojicha's middle once he's in position (3 Dec 2026,
+   Jay: "expand from the middle of the hojicha when it gets into position").
+   main.js now adds .is-formed when the flight lands (it used to come 0.7s
+   in, so the glass was already there before he arrived) and sets
+   --bloom-o to his centre inside the island, so the bloom swells out from
+   behind him; 0.8s, so it has settled as the unfurl in end() takes over. */
+.nav.has-island.is-seed.is-formed .nav__island { transform-origin: var(--bloom-o, 50% 50%); animation-duration: .8s; }
+
+/* Like a water drop (3 Dec 2026, Jay: "expand it like a water drop"). Once
+   he's in position a tiny round bead forms behind his middle, swells into a
+   round drop (the pill squeezed to a circle by --drop-x, its height over its
+   width, from main.js), lands: splats wider and flatter, rebounds a little
+   taller and settles. Then the island spreads out like liquid finding its
+   level: quick at first on a soft spring that runs about 2.5% past its
+   width and draws back, the glass thinning a touch as it spreads and
+   recovering. More fluid (same day, Jay: "more fluid instead of rigid
+   water"): the drop's corners morph unevenly as it grows (border-radius
+   keyframes), so it wobbles like a soft blob instead of a stretched pill,
+   on sine in-out easing, 1.1s; while spreading the ends stretch into
+   longer noses (32px across), go blunt as it draws back, then round off,
+   and the logo's slot counter-scales so Hojicha doesn't squash. */
+
+@keyframes island-drop {
+  0%   { opacity: 0; filter: blur(3px); transform: scale(calc(var(--drop-x, .8) * .1), .1); border-radius: 50%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  16%  { opacity: 1; filter: blur(0); transform: scale(calc(var(--drop-x, .8) * .42), .46); border-radius: 45% 55% 53% 47% / 55% 45% 55% 45%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  32%  { transform: scale(calc(var(--drop-x, .8) * .74), .7); border-radius: 55% 45% 44% 56% / 45% 55% 45% 55%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  48%  { transform: scale(calc(var(--drop-x, .8) * 1.02), 1.03); border-radius: 47% 53% 55% 45% / 53% 45% 55% 47%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  62%  { transform: scale(1.05, .92); border-radius: 54% 46% 48% 52% / 48% 52% 50% 50%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  76%  { transform: scale(.985, 1.03); border-radius: 49% 51% 51% 49% / 51% 49% 50% 50%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  89%  { transform: scale(1.01, .985); border-radius: 50% 50% 49% 51% / 50%; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  100% { opacity: 1; filter: none; transform: none; }
+}
+.nav__island.is-unfurl { transition: width 1.2s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000), height 1.2s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000) !important; animation: island-spread 1.2s cubic-bezier(.4,0,.4,1) both; transform-origin: 50% 50%; }
+@keyframes island-spread {
+  0%   { transform: none; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  18%  { transform: scaleY(.95); border-radius: 32px / 24px; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  40%  { transform: scaleY(1.025); border-radius: 28px / 24px; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  60%  { transform: scaleY(.99); border-radius: 21px / 24px; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  80%  { transform: scaleY(1.004); border-radius: 25px / 24px; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  100% { transform: none; }
+}
+/* Hojicha rides the wobble without squashing: his slot counters it */
+.nav__island.is-unfurl .nav__brand { animation: island-counter 1.2s linear both; }
+@keyframes island-counter {
+  0%   { transform: none; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  18%  { transform: scaleY(1.0526); animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  40%  { transform: scaleY(.9756); animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  60%  { transform: scaleY(1.0101); animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  80%  { transform: scaleY(.996); animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
+  100% { transform: none; }
+}
+@media (max-width: 720px) {
+  .nav__island.is-unfurl { transition: width .65s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000), height .65s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000) !important; animation-duration: .65s; }
+  .nav__island.is-unfurl .nav__brand { animation-duration: .65s; }
+}
+@media (prefers-reduced-motion: reduce) { .nav.has-island.is-seed.is-formed .nav__island, .nav__island.is-unfurl, .nav__island.is-unfurl .nav__brand { animation: none; } }
+
+/* Grows like a bubble (3 Dec 2026, Jay: "expand outwards like someone's
+   blowing a bubble and then the nav bar comes out", then "not an actual
+   bubble, just the behaviour of a bubble ... one smooth expansion"). When
+   he lands (.is-formed) the island's own glass steps aside and its
+   ::before is the same smoked glass, grown round him so he stays his full
+   size: it starts just behind him as a round, swells outward in one
+   smooth, slowing breath a little past its size, stays round as it grows,
+   then eases back into the pill; the rim (::after) follows the same shape.
+   1.1s; main.js waits for it, then end() spreads the bar out as before. */
+.nav.has-island.is-seed.is-formed .nav__island {
+  animation: none; transition: none; background: transparent; box-shadow: none; isolation: isolate;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.nav.has-island.is-seed.is-formed .nav__island::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  transform-origin: var(--bloom-o, 50% 50%);
+  background: var(--glass-fill); box-shadow: var(--glass-inner), var(--glass-drop);
+  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+  animation: bubble-grow 1.1s linear both;
+}
+.nav.has-island.is-seed.is-formed .nav__island::after {
+  transform-origin: var(--bloom-o, 50% 50%);
+  animation: bubble-grow 1.1s linear both;
+}
+@keyframes bubble-grow {
+  0%   { opacity: 0; transform: scale(calc(var(--drop-x, .8) * .3), .3); border-radius: 50%; animation-timing-function: cubic-bezier(.3,.6,.35,1); }
+  12%  { opacity: 1; }
+  64%  { transform: scale(calc(var(--drop-x, .8) * 1.08), 1.08); border-radius: 50%; animation-timing-function: cubic-bezier(.45,0,.4,1); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav.has-island.is-seed.is-formed .nav__island::before, .nav.has-island.is-seed.is-formed .nav__island::after { animation: none; }
+}
+
+/* Comet cursor (3 Dec 2026, Jay picked option 9 of 20 in cursor-study.html,
+   replacing the magnifying sphere, which replaced a glass ring and the 1px
+   ink ring the same day). The dot is an 8px sky-blue head with a trail of
+   eight smaller, fainter dots (.cursor-trail, main.js) that stream behind
+   it and gather back in when it stops. Over links and buttons the head
+   grows to 18px and the whole comet inverts what's under it (white with
+   mix-blend-mode: difference; it was coral #ff6b5b until Jay asked for invert).
+   The labelled pill ("Enlarge") is unchanged and hides the trail.
+   Before: .verbose-backup/styles-before-comet.css, main-before-comet.js. */
+.cursor { width: 8px; height: 8px; background: var(--ink); box-shadow: none; }   /* black (light ink on the dark pages); was sky blue #0aa5e6 */
+.cursor.is-link:not(.has-label) {
+  width: 18px; height: 18px;
+  background: #fff; border: 0; box-shadow: none;
+  mix-blend-mode: difference;   /* over links the comet inverts what's under it (Jay, 3 Dec 2026; was coral) */
+}
+.cursor-trail { position: fixed; inset: 0; pointer-events: none; z-index: 79; opacity: 0; transition: opacity 150ms linear; contain: strict; }
+.cursor-trail.is-shown { opacity: 1; }
+.has-modal .cursor-trail, html.peel-open .cursor-trail { opacity: 0; }
+.cursor-trail i {
+  position: absolute; left: 0; top: 0; border-radius: 50%;
+  background: var(--ink); transition: background 220ms var(--ease-out);
+  will-change: transform;
+}
+.cursor-trail.is-link { mix-blend-mode: difference; }
+.cursor-trail.is-link i { background: #fff; }
+.has-intro .cursor-trail, .intro-wait .cursor-trail { z-index: 101; }
+@media (hover: none), (pointer: coarse) { .cursor-trail { display: none; } }
+
+/* Compact at rest (3 Dec 2026, Jay: "the nav should shrink to only hojicha
+   and the page name and when on hover it expands back out ... on mobile
+   keep the 2 stripe option button along with the current page name and
+   hojicha"). The island rests as Hojicha and the page's name (.nav__now,
+   in the HTML, .is-compact on the nav); hover, keyboard focus or a tap
+   opens it to all the links through the island's morph, and it folds
+   back a moment after you leave. Phones: Hojicha, the name and the menu
+   button. The intro's unfurl now grows it to this compact shape. The
+   scroll-down shrink (.is-small) is gone. JS: "Compact at rest" in the
+   island block of main.js. Before: .verbose-backup/before-compact-nav/ */
+.has-island .nav__now { padding: 0 14px 0 2px; color: var(--i-1, var(--ink)); }
+.nav__island.is-unfurl .nav__now { transition: none !important; animation: island-unfurl .8s cubic-bezier(.25,.8,.25,1) .25s both; }
+@media (max-width: 720px) {
+  .has-island .nav__now { display: block !important; height: 36px; line-height: 36px; padding: 0 8px 0 0; font-size: 15px; }
+  .nav.has-island.is-open .nav__now { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .nav__island.is-unfurl .nav__now { animation: none; } }
+
+/* ===== Liquid glass drop (3 Dec 2026, Jay's Liquid Glass hover brief).
+   One glass bubble, drawn by main.js as an SVG path each frame, travels
+   between the island's links and stretches like a droplet. Clear glass:
+   a faint white body, brighter at the top and lit again along the bottom
+   lip like the island, a fine rim catching light top and bottom, a soft
+   glint, and a restrained shadow. It sits over the pressed-in current-page
+   segment and under the link words. Since the same day it is the current
+   page's segment as well: at rest it wears the old pressed-in dark look
+   (drawn inside the SVG), turns to clear glass as it leaves to follow the
+   pointer, and darkens again as it settles back home. ===== */
+.has-island .nav__drop {
+  position: absolute; left: 0; top: 0; width: 100%; height: 36px;
+  overflow: visible; pointer-events: none; opacity: 0;
+}
+/* the drop is the current-page segment too, so the old thumb steps aside */
+@media (min-width: 721px) { .has-island .nav__links:has(.nav__drop) .nav__thumb { display: none; } }
+.has-island .nav__drop-rim { vector-effect: non-scaling-stroke; }
+@media (max-width: 720px) { .has-island .nav__drop { display: none !important; } }
+
+/* ===== About's table: labels on the values' first baseline (3 Dec 2026).
+   The old 6px nudge on the labels overshot once the sizes shrank, so each
+   grey label sat a few px below its value; baseline alignment lines up
+   the first lines whatever the sizes. ===== */
+.kv-table { align-items: baseline; }
+.kv-table .k { padding-top: var(--s-3); }
+
+/* ===== The nav drop on the dark pages (3 Dec 2026, Jay: "because
+   playground page is black make it so that the bubble indicator on the nav
+   is visible in the black"). Over the near-black island the pressed-in
+   resting segment vanished and the glass bubble was faint, so there the
+   resting segment is lit (a raised white tint with a fine rim, no inner
+   shadow) and the travelling glass is brighter with a stronger rim and
+   glint. Light pages keep the pressed-in look. ===== */
+:is(body.page-side, body.page-dark) .nav__drop-dark { fill: url(#nd-lift); stroke: url(#nd-lift-rim); filter: none; }
+:is(body.page-side, body.page-dark) #nd-fill stop:nth-child(1) { stop-opacity: .32; }
+:is(body.page-side, body.page-dark) #nd-fill stop:nth-child(2) { stop-opacity: .15; }
+:is(body.page-side, body.page-dark) #nd-fill stop:nth-child(3) { stop-opacity: .24; }
+:is(body.page-side, body.page-dark) #nd-rim stop:nth-child(1) { stop-opacity: .85; }
+:is(body.page-side, body.page-dark) #nd-rim stop:nth-child(2) { stop-opacity: .2; }
+:is(body.page-side, body.page-dark) #nd-rim stop:nth-child(3) { stop-opacity: .1; }
+:is(body.page-side, body.page-dark) #nd-rim stop:nth-child(4) { stop-opacity: .5; }
+:is(body.page-side, body.page-dark) #nd-spec stop:nth-child(1) { stop-opacity: .75; }
+:is(body.page-side, body.page-dark) .nav__drop-shadow { fill-opacity: .5; }
+
+/* ---------- CarePath diagrams told in time (3 Dec 2026, Jay: "redo animations for these") ----------
+   Where care stops: a member travels the support curve. The line and its
+   fill are uncovered right behind them (a clip that follows the dot); each
+   zone's card rises as they reach it and is ringed while they're in it;
+   its items pop in on the way. At the lowest point the dot turns red and
+   pauses, the pin drops and "Nothing links home back to the pharmacist"
+   pops up, then the dot climbs to the next pickup and the pin stays.
+   Who tested: the testers join one by one, the three tasks are checked off,
+   then each finding counts up: as each tester's dot fills, their face
+   bobs and the count ticks 1 of 5 ... 5 of 5. Driven by main.js
+   ("CarePath diagrams told in time"); only .is-armed hides anything, so
+   without JS or under reduced motion both show finished. */
+.dg .care-dot, .dg .care-halo { display: none; }
+.dg.is-armed .care-dot, .dg.is-armed .care-halo { display: inline; }
+.dg .care-halo { opacity: 0; }
+.dg.is-armed .zone { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .7s cubic-bezier(0,0,.5,1), box-shadow .5s ease; }
+.dg.is-armed .zone.on { opacity: 1; transform: none; }
+.dg .zone.now { box-shadow: 0 0 0 2px rgba(31,79,168,.5), 0 10px 28px rgba(16,24,40,.08); }
+.dg .zone.home.now { box-shadow: 0 0 0 2px rgba(200,16,46,.42), 0 10px 28px rgba(16,24,40,.08); }
+.dg.is-armed .zone li { opacity: 0; transform: translateY(5px) scale(.86); transition: opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1); }
+.dg.is-armed .zone li.on { opacity: 1; transform: none; }
+.dg.is-armed .care-pin, .dg.is-armed .care-pill { opacity: 0; transform-box: fill-box; }
+.dg.is-armed .care-stem { transform: scaleY(0); transform-origin: 50% 100%; transition: opacity .2s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+.dg.is-armed .care-mark { transition: opacity .2s ease; }
+.dg.is-armed .care-pill { transform: translateY(8px) scale(.92); transform-origin: 50% 100%; transition: opacity .35s ease .2s, transform .6s cubic-bezier(.34,1.56,.64,1) .2s; }
+.dg.is-armed.care-gap .care-pin, .dg.is-armed.care-gap .care-pill { opacity: 1; transform: none; }
+.dg-narrow .dg.is-armed .chart::after { opacity: 0; transform: translateY(6px); transition: opacity .35s ease .2s, transform .5s cubic-bezier(.34,1.56,.64,1) .2s; }
+.dg-narrow .dg.is-armed.care-gap .chart::after { opacity: 1; transform: none; }
+
+.dg .tasks div { position: relative; }
+.dg[data-anim="test"] .tasks div::before { width: 14px; height: 14px; box-sizing: border-box; background: var(--cp); border: 1.5px solid var(--cp); }
+.dg[data-anim="test"] .tasks div::after {
+  content: ""; position: absolute; left: 4.5px; top: 50%; width: 5px; height: 8px; margin-top: -5.5px;
+  border: solid #fff; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+}
+.dg.is-armed .faces i { opacity: 0; transform: translateY(-10px) scale(.8); transition: opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1); }
+.dg.is-armed .faces i.on { opacity: 1; transform: none; }
+.dg .faces i.bob { animation: dg-bob .5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes dg-bob { 0%, 100% { transform: none; } 40% { transform: translateY(-5px); } }
+.dg.is-armed .tasks div { opacity: 0; transform: translateY(8px); transition: opacity .45s ease, transform .6s cubic-bezier(0,0,.5,1); }
+.dg.is-armed .tasks div.on { opacity: 1; transform: none; }
+.dg.is-armed .tasks div::before { background: transparent; transition: background-color .25s ease; }
+.dg.is-armed .tasks div::after { opacity: 0; transform: rotate(45deg) scale(.4); transition: opacity .2s ease, transform .4s cubic-bezier(.34,1.56,.64,1); }
+.dg.is-armed .tasks div.done::before { background: var(--cp); }
+.dg.is-armed .tasks div.done::after { opacity: 1; transform: rotate(45deg); }
+.dg.is-armed .r > b, .dg.is-armed .r > small { opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .6s cubic-bezier(0,0,.5,1); }
+.dg.is-armed .r > small { transition-delay: .12s; }
+.dg.is-armed .r.on > b, .dg.is-armed .r.on > small { opacity: 1; transform: none; }
+.dg.is-armed .dots i { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(31,79,168,.28); transition: background-color .2s ease, box-shadow .2s ease, transform .45s cubic-bezier(.34,1.56,.64,1); }
+.dg.is-armed .dots.good i { box-shadow: inset 0 0 0 1.5px rgba(47,138,87,.3); }
+.dg.is-armed .dots i.on { background: var(--cp); box-shadow: none; animation: dg-dot .45s cubic-bezier(.34,1.56,.64,1); }
+.dg.is-armed .dots.good i.on { background: #2f8a57; }
+@keyframes dg-dot { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: none; } }
+.dg.is-armed .dots em { opacity: 0; color: var(--ink-3); transition: opacity .25s ease, color .3s ease; }
+.dg.is-armed .dots em.on { opacity: 1; }
+.dg.is-armed .dots em.full { color: var(--ink); }
+.dg.is-armed .dots.good em.full { color: #2f8a57; }

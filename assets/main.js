@@ -1816,7 +1816,9 @@
       // out to its full width, carrying him to his spot, links fading in.
       if (nav && nav.classList.contains("is-seed")) {
         const grow = () => nav.classList.remove("is-seed", "is-formed");
-        requestAnimationFrame(() => (nav._morph ? nav._morph(grow, 1400, "is-unfurl") : grow()));
+        // phones only grow a little (logo plus menu button), so theirs is quicker
+        const phone = matchMedia("(max-width: 720px)").matches;
+        requestAnimationFrame(() => (nav._morph ? nav._morph(grow, phone ? 700 : 1250, "is-unfurl") : grow()));
       }
       window.dispatchEvent(new Event("intro:done"));
     };
@@ -1921,7 +1923,7 @@
       if (!waiting) return;
       waiting = false;
       fig.stop(); fig.halt();                             // whatever idle move was playing stops here
-      setTimeout(end, 5500);                              // failsafe if animation stalls
+      setTimeout(end, 7000);                              // failsafe if animation stalls
       intro.classList.add("is-going");
       enter.dispatchEvent(new MouseEvent("mouseleave"));   // the cursor drops its label                    // the prompt fades away
       // He flies to the middle (3 Dec 2026, Jay): the island waits as a seed,
@@ -1929,7 +1931,6 @@
       if (nav && nav.querySelector(".nav__island")) nav.classList.add("is-seed");
       const a = fig.svg.getBoundingClientRect(), b = home && home.getBoundingClientRect();
       if (!b || !b.width) { fadeIn(450); await wait(450); return end(); }
-      setTimeout(() => nav && nav.classList.add("is-formed"), 700);    // the glass blooms open where he's heading, ready as he arrives
       // It swoops home: one smooth arc that dips slightly, then rises into
       // the slot like a bird to a perch, on a gentle even in-out over 1.5s
       // (Jay picked it from the path study, 8 Nov 2026; straight before), shrinking evenly (log scale) and leaning a little into
@@ -2050,12 +2051,25 @@
       // for it a bit earlier, 8 Nov 2026), so it's appearing as the cup settles
       const shown = cascade();
       await flight.finished;
+      // In position (3 Dec 2026, Jay: "expand from the middle of the
+      // hojicha when it gets into position"): only now does the glass open,
+      // from a small drop behind his middle, swelling out round him; the
+      // unfurl in end() then carries on from it.
+      if (nav && nav.classList.contains("is-seed")) {
+        const isl = nav.querySelector(".nav__island"), hr = home.getBoundingClientRect(), ir = isl.getBoundingClientRect();
+        const k = ir.width / (isl.offsetWidth || ir.width || 1);   // the hidden seed is scaled down; measure in its own size
+        if (ir.width) isl.style.setProperty("--bloom-o", `${((hr.left + hr.width / 2 - ir.left) / k).toFixed(1)}px ${((hr.top + hr.height / 2 - ir.top) / k).toFixed(1)}px`);
+        if (isl.offsetWidth) isl.style.setProperty("--drop-x", (isl.offsetHeight / isl.offsetWidth).toFixed(3));   // squeezes the pill to a round drop
+        nav.classList.add("is-formed");
+      }
+      const blown = wait(1100);                           // the glass grows round him (1.1s) before the bar comes out of it
       // landed: its own shadows come back under it, and it fills back up,
       // the pour sloshing the drink (the drop spreads back out into it)
       fig.ground(true);
       fig.kick(0.5);
       await fig.go({ drain: 0 }, 900, E.inOut);
       await shown;
+      await blown;
       end();
     });
   }
@@ -2230,10 +2244,14 @@
       nav.appendChild(island);
       nav.classList.add("has-island");
     }
-    const now = document.createElement("span");
-    now.className = "nav__now";
-    now.setAttribute("aria-hidden", "true");
-    if (brand) brand.after(now);
+    // the page's name for the compact island (in the HTML since 3 Dec 2026)
+    let now = island.querySelector(".nav__now");
+    if (!now) {
+      now = document.createElement("span");
+      now.className = "nav__now";
+      now.setAttribute("aria-hidden", "true");
+      if (brand) brand.after(now);
+    }
     // transitions only once the page has settled, so loading never animates the island
     const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add("is-ready")));
     if (document.readyState === "complete") ready(); else addEventListener("load", ready, { once: true });
@@ -2253,34 +2271,259 @@
     setX0();
     addEventListener("resize", setX0);
 
-    // One thumb glides between the links under the pointer and rests on the
-    // current page (none on Home). .is-here marks the link it sits on.
+    // The thumb is the pressed-in segment on the current page (none on Home).
+    // .is-here marks the link it sits on.
     const thumb = document.createElement("span");
     thumb.className = "nav__thumb no-t";
     thumb.setAttribute("aria-hidden", "true");
     links.prepend(thumb);
     const linkEls = [...links.querySelectorAll(".nav__link")];
-    const current = linkEls.find((l) => l.classList.contains("is-active") || l.hasAttribute("aria-current")) || null;
+    let current = linkEls.find((l) => l.classList.contains("is-active") || l.hasAttribute("aria-current")) || null;
     const place = (l) => {
       linkEls.forEach((x) => x.classList.toggle("is-here", x === l));
       thumb.classList.toggle("is-on", !!l);
-      thumb.classList.toggle("is-hover", !!l && l !== current);
       if (!l) return;
       thumb.style.setProperty("--tw", `${l.offsetWidth}px`);
       thumb.style.setProperty("--tx", `${l.offsetLeft}px`);
     };
     place(current);
     requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove("no-t")));
-    // Only a real mouse moves the thumb: a tap fires a phantom hover that
-    // stuck the thumb on whatever link the finger was over (3 Dec 2026).
-    const mouse = (e) => e.pointerType === "mouse";
-    linkEls.forEach((l) => {
-      l.addEventListener("pointerenter", (e) => { if (mouse(e)) place(l); });
-      l.addEventListener("focus", () => { if (l.matches(":focus-visible")) place(l); });
-    });
-    links.addEventListener("pointerleave", (e) => { if (mouse(e)) place(current); });
-    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement)) place(current); }, 0));
     addEventListener("resize", () => { thumb.classList.add("no-t"); place(current); requestAnimationFrame(() => thumb.classList.remove("no-t")); });
+
+    /* ---------- Liquid glass drop (3 Dec 2026, Jay pasted a Liquid Glass
+       hover brief: one glass bubble that travels between the links like a
+       droplet pulled by the cursor). Hover (mouse only) and keyboard focus.
+       Its two ends are springs: the end in the direction of travel is stiff
+       and a little bouncy, the trailing end soft and slow, so it stretches
+       more the faster you go, then gathers and settles with a slight
+       overshoot (about 0.4 to 0.5s). While you're over a link it leans a
+       little towards the cursor. Every frame its outline is drawn as one SVG
+       path: a full round front, a trailing end that narrows into a teardrop
+       as it stretches, joined by smooth S-curves, and it thins a touch as
+       it stretches (keeping its volume) and fattens as it squashes. At rest
+       it is exactly the 36px pill of the segments. Wide screens only (the
+       phone menu is a list). Reduced motion: it jumps and fades, no
+       stretch. */
+    const NS = "http://www.w3.org/2000/svg";
+    const drop = document.createElementNS(NS, "svg");
+    drop.setAttribute("class", "nav__drop");
+    drop.setAttribute("aria-hidden", "true");
+    drop.innerHTML =
+      '<defs>' +
+      '<linearGradient id="nd-fill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".2"/>' +
+        '<stop offset=".5" stop-color="#fff" stop-opacity=".07"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".13"/></linearGradient>' +
+      '<linearGradient id="nd-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".62"/>' +
+        '<stop offset=".3" stop-color="#fff" stop-opacity=".1"/>' +
+        '<stop offset=".72" stop-color="#fff" stop-opacity=".04"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".34"/></linearGradient>' +
+      '<radialGradient id="nd-spec" cx=".5" cy=".5" r=".5">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".5"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      // the pressed-in look it wears at rest on the current page
+      '<linearGradient id="nd-dark" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#04080c" stop-opacity=".5"/>' +
+        '<stop offset="1" stop-color="#0e141a" stop-opacity=".34"/></linearGradient>' +
+      '<linearGradient id="nd-dark-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#000" stop-opacity=".22"/>' +
+        '<stop offset=".75" stop-color="#000" stop-opacity=".16"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>' +
+      '<filter id="nd-in" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">' +
+        '<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>' +
+        '<feOffset dy="1.5"/><feGaussianBlur stdDeviation="1.5" result="bl"/>' +
+        '<feFlood flood-color="#000" flood-opacity=".42"/><feComposite in2="bl" operator="in"/>' +
+        '<feComposite in2="SourceAlpha" operator="in" result="ins"/>' +
+        '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ins"/></feMerge></filter>' +
+      '<filter id="nd-sh" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      // on the dark pages the resting segment is lit instead of pressed in (CSS swaps it)
+      '<linearGradient id="nd-lift" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".22"/>' +
+        '<stop offset=".55" stop-color="#fff" stop-opacity=".13"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".17"/></linearGradient>' +
+      '<linearGradient id="nd-lift-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".4"/>' +
+        '<stop offset=".4" stop-color="#fff" stop-opacity=".1"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>' +
+      '</defs>' +
+      '<path class="nav__drop-shadow" fill="#000" fill-opacity=".3" filter="url(#nd-sh)" transform="translate(0 2)"/>' +
+      '<path class="nav__drop-dark" fill="url(#nd-dark)" stroke="url(#nd-dark-rim)" stroke-width="1" filter="url(#nd-in)"/>' +
+      '<path class="nav__drop-body" fill="url(#nd-fill)"/>' +
+      '<path class="nav__drop-rim" fill="none" stroke="url(#nd-rim)" stroke-width="1"/>' +
+      '<ellipse class="nav__drop-spec" fill="url(#nd-spec)"/>';
+    thumb.after(drop);
+    const dBody = drop.querySelector(".nav__drop-body");
+    const dRim = drop.querySelector(".nav__drop-rim");
+    const dSpec = drop.querySelector(".nav__drop-spec");
+    const dShadow = drop.querySelector(".nav__drop-shadow");
+    const dDark = drop.querySelector(".nav__drop-dark");
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const HB = 36, CY = 18;                                // the segments' height and middle
+    const LEAD = { k: 420, z: 0.64 }, TRAIL = { k: 150, z: 0.86 }, REST = { k: 300, z: 0.72 };
+    let L = 0, R = 0, vL = 0, vR = 0, alpha = 0, want = 0, dk = 0;   // dk: how much of the pressed-in look
+    const dkWant = () => (current && target === current ? 1 : 0);
+    let target = null, cx = null, side = 1, raf = 0, last = 0, gather = false;
+
+    const goal = () => {
+      if (!target) return null;
+      let l = target.offsetLeft, w = target.offsetWidth;
+      if (gather) { const c = l + w / 2; w = Math.max(HB * 0.8, w * 0.55); l = c - w / 2; }
+      let r = l + w;
+      if (cx != null && !gather) {                         // lean towards the cursor
+        const c = l + w / 2;
+        const pull = Math.max(-w * 0.12, Math.min(w * 0.12, (cx - c) * 0.16));
+        l += pull; r += pull;
+        if (pull > 0) r += pull * 0.5; else l += pull * 0.5;
+      }
+      return [l, r];
+    };
+    const spring = (x, v, t, p, dt) => {
+      const c = 2 * p.z * Math.sqrt(p.k);
+      v += (p.k * (t - x) - c * v) * dt;
+      return [x + v * dt, v];
+    };
+    const path = (x0, x1, h, rT, lead) => {
+      // drawn with the round front on the right, then mirrored if it leads left
+      let rL = h / 2, w = x1 - x0;
+      let kx = 1;
+      if (w < rL + rT) kx = Math.max(w, 1) / (rL + rT);
+      const rxL = rL * kx, rxT = rT * kx;
+      const a = x0 + rxT, b = x1 - rxL, d = Math.max(0, b - a) * 0.42;
+      const X = (u) => (lead > 0 ? u : x0 + x1 - u);
+      const sw = lead > 0 ? 1 : 0;
+      const f = (n) => n.toFixed(2);
+      return `M${f(X(a))} ${f(CY - rT)}` +
+        `C${f(X(a + d))} ${f(CY - rT)} ${f(X(b - d))} ${f(CY - rL)} ${f(X(b))} ${f(CY - rL)}` +
+        `A${f(rxL)} ${f(rL)} 0 0 ${sw} ${f(X(b))} ${f(CY + rL)}` +
+        `C${f(X(b - d))} ${f(CY + rL)} ${f(X(a + d))} ${f(CY + rT)} ${f(X(a))} ${f(CY + rT)}` +
+        `A${f(rxT)} ${f(rT)} 0 0 ${sw} ${f(X(a))} ${f(CY - rT)}Z`;
+    };
+    const draw = () => {
+      const g = goal();
+      const tw = g ? g[1] - g[0] : R - L;
+      const w = R - L;
+      const s = (w - tw) / Math.max(tw, 1);                 // stretch (+) or squash (-)
+      const h = HB * Math.max(0.8, Math.min(1.08, 1 - 0.2 * s));
+      const vc = (vL + vR) / 2;
+      if (Math.abs(vc) > 25) side = vc > 0 ? 1 : -1;
+      const taper = Math.max(0, Math.min(1, s / 0.9));
+      const rT = (h / 2) * (1 - 0.34 * taper);
+      const d = path(L, R, h, rT, side);
+      for (const el of [dBody, dRim, dShadow, dDark]) el.setAttribute("d", d);
+      const glass = 1 - dk;
+      dDark.style.opacity = dk.toFixed(3);
+      dBody.style.opacity = dRim.style.opacity = dShadow.style.opacity = glass.toFixed(3);
+      // a thin glint along the top, sliding a little towards the front as it moves
+      const sw = Math.max(10, (w - h) * 0.9 + h * 0.5), sx = (L + R) / 2 + side * Math.min(8, Math.abs(vc) / 90);
+      dSpec.setAttribute("cx", sx.toFixed(2));
+      dSpec.setAttribute("cy", (CY - h * 0.4).toFixed(2));
+      dSpec.setAttribute("rx", (sw / 2).toFixed(2));
+      dSpec.setAttribute("ry", (h * 0.045).toFixed(2));
+      dSpec.style.opacity = (glass * Math.min(1, 0.45 + Math.abs(vc) / 1100)).toFixed(3);
+      drop.style.opacity = alpha.toFixed(3);
+    };
+    const tick = (now) => {
+      const dtAll = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      const g = goal();
+      if (g) {
+        const steps = Math.ceil(dtAll / (1 / 240)), dt = dtAll / steps;
+        for (let i = 0; i < steps; i++) {
+          const dc = (g[0] + g[1]) / 2 - (L + R) / 2;
+          const dir = Math.abs(dc) < 0.5 ? 0 : Math.sign(dc);
+          const pl = dir === 0 ? REST : dir < 0 ? LEAD : TRAIL;
+          const pr = dir === 0 ? REST : dir > 0 ? LEAD : TRAIL;
+          [L, vL] = spring(L, vL, g[0], pl, dt);
+          [R, vR] = spring(R, vR, g[1], pr, dt);
+        }
+      }
+      // fade: quick in, slower out so it visibly dissolves where it lands
+      const rate = want > alpha ? 9 : gather ? 4.2 : 6;
+      alpha += (want - alpha) * (1 - Math.exp(-rate * dtAll));
+      alpha = Math.max(0, Math.min(1, alpha));
+      if (want === 0 && alpha < 0.01) alpha = 0;
+      // lightens to clear glass as it leaves home, darkens as it settles back
+      const dt2 = dkWant();
+      const near = g ? Math.max(0, 1 - (Math.abs(g[0] - L) + Math.abs(g[1] - R)) / 40) : 1;
+      dk += (dt2 * near - dk) * (1 - Math.exp(-(dt2 > dk ? 7 : 12) * dtAll));
+      draw();
+      const still = !g || (Math.abs(vL) < 2 && Math.abs(vR) < 2 && Math.abs(g[0] - L) < 0.3 && Math.abs(g[1] - R) < 0.3);
+      if (still && Math.abs(want - alpha) < 0.005 && Math.abs(dkWant() - dk) < 0.005) {
+        if (g) { L = g[0]; R = g[1]; vL = vR = 0; }
+        alpha = want; dk = dkWant(); draw(); raf = 0;
+        if (!want) { target = null; gather = false; }
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const show = (l) => {
+      if (!dWide.matches) return;
+      if (alpha < 0.05 || !target) {                       // appears: from the pressed segment, or as a droplet at the cursor
+        if (current && motion && !gather) { L = current.offsetLeft; R = L + current.offsetWidth; }
+        else {
+          const c = cx != null ? cx : l.offsetLeft + l.offsetWidth / 2;
+          L = c - HB * 0.4; R = c + HB * 0.4;
+        }
+        vL = vR = 0;
+      }
+      target = l; want = 1; gather = false;
+      if (!motion) { L = l.offsetLeft; R = L + l.offsetWidth; vL = vR = 0; alpha = 1; dk = dkWant(); draw(); return; }
+      run();
+    };
+    const hide = () => {
+      cx = null;
+      if (current) {                                       // flows home and becomes the pressed segment again
+        target = current; want = 1; gather = false;
+        if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0; alpha = 1; dk = 1; draw(); return; }
+        run(); return;
+      }
+      want = 0;
+      if (!motion) { alpha = 0; target = null; draw(); return; }
+      gather = true;                                       // Home: draws itself in where it is and fades
+      run();
+    };
+    // at rest it sits on the current page as the pressed-in segment
+    const home = () => {
+      if (!current || !dWide.matches || raf || (target && target !== current)) return;
+      target = current; want = alpha = dk = 1; cx = null;
+      L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0;
+      draw();
+    };
+    const dWide = matchMedia("(min-width: 721px)");
+    links.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = links.getBoundingClientRect();
+      cx = (e.clientX - r.left) * (links.offsetWidth / (r.width || 1));
+      const l = e.target.closest && e.target.closest(".nav__link");
+      if (l && l !== target) show(l);
+      else if (target && want) run();
+    }, { passive: true });
+    const keyed = () => { const a = document.activeElement; return a && links.contains(a) && a.matches(":focus-visible") ? a : null; };
+    links.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      cx = null;
+      const k = keyed();
+      if (k) show(k); else hide();                         // back to the keyboard's link, if there is one
+    });
+    linkEls.forEach((l) => l.addEventListener("focus", () => { if (l.matches(":focus-visible")) { cx = null; show(l); } }));
+    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement) && !links.matches(":hover")) hide(); }, 0));
+    addEventListener("resize", () => { if (target && !raf) { const g = goal(); if (g) { [L, R] = g; draw(); } } else home(); });
+    dWide.addEventListener("change", home);
+    home();
+    // Home moves its "current" to Work while you're in Selected work (below)
+    nav._setCurrent = (l) => {
+      if (l === current) return;
+      current = l; place(current);
+      if (links.matches(":hover") || keyed()) return;   // the pointer's own move takes it there
+      if (!current) { hide(); return; }
+      if (alpha < 0.05 && !raf) { target = null; home(); return; }
+      target = current; want = 1; gather = false; cx = null;
+      if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; alpha = dk = 1; draw(); return; }
+      run();
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf && target === current) { target = null; home(); } });
 
     // Adapts to what's behind it, as iOS glass does (3 Dec 2026, Jay: the
     // clear glass lost its links over the dark MEC video). On scroll it
@@ -2399,46 +2642,101 @@
       morph(() => nav.classList.toggle("is-open", open));
     }).observe(nav, { attributes: true, attributeFilter: ["class"] });
 
-    // Where you are, for the compact island.
-    const toc = document.querySelector(".cs-toc");
-    const pageName = (() => {
-      const cur = links.querySelector('[aria-current="page"]');
-      return cur ? cur.textContent.trim() : "";
-    })();
-    const label = () => {
-      const a = toc && toc.querySelector(".cs-toc__link.is-active");
-      return (a ? a.textContent : pageName).trim();
-    };
-    const setNow = () => {
-      const t = label();
-      if (now.textContent === t) return;
-      if (nav.classList.contains("is-compact")) morph(() => { now.textContent = t; });
-      else now.textContent = t;
-    };
-    setNow();
-    if (toc) new MutationObserver(setNow).observe(toc, { subtree: true, attributes: true, attributeFilter: ["class"] });
-
-    // Smaller on the way down, full size on the way up, on hover and on focus.
+    // Compact at rest (3 Dec 2026, Jay: "the nav should shrink to only
+    // hojicha and the page name and when on hover it expands back out").
+    // The island rests as Hojicha plus the page's name (.is-compact, set in
+    // the HTML so the first frame is already right). On wide screens a
+    // mouse over it, keyboard focus inside it, or a tap on it (touch) opens
+    // it to all the links; it folds back a moment after the pointer leaves,
+    // focus leaves, or you tap elsewhere. Phones keep Hojicha, the name and
+    // the menu button; the menu opens as before.
+    if (!now.textContent.trim()) {
+      const t = document.title.split(" · ")[0].trim();
+      now.textContent = /Product & Interaction/.test(document.title) ? "Home" : t;
+    }
+    // Home stays open (data-open, 3 Dec 2026, Jay: "on home page everything
+    // should be open"). Clicking a nav link with a mouse leaves a short-lived
+    // note (sessionStorage.navHold); the next page's inline script after its
+    // nav opens it before the first paint (data-held), and it stays open until
+    // the pointer leaves the island.
     const wide = matchMedia("(min-width: 721px)");
-    let lastY = scrollY, down = false, hover = false;
-    const update = () => {
-      const want = wide.matches && down && scrollY > 240 && !hover && !island.contains(document.activeElement);
-      // Not minimised any more (3 Dec 2026, Jay): reading down the page the
-      // island just eases a little smaller, links and all; it comes back to
-      // full size on the way up, on hover and on focus.
-      nav.classList.toggle("is-small", want);
+    island.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      if (!a || !wide.matches || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || island._ptr !== "mouse") return;
+      if (new URL(a.href, location.href).pathname === location.pathname) return;
+      try { sessionStorage.navHold = String(Date.now()); } catch (err) {}
+    });
+    island.addEventListener("pointerdown", (e) => { island._ptr = e.pointerType; }, true);
+    // Home is open, except inside Selected work, where it folds to Hojicha
+    // and "Work" like the other pages (3 Dec 2026, Jay: "when in work section
+    // minimize to work"), and the drop rests on Work there.
+    const onHome = nav.hasAttribute("data-open");
+    const workSec = onHome ? document.getElementById("work") : null;
+    const workLink = onHome ? links.querySelector('a[href*="#work"]') : null;
+    const inWork = () => {
+      if (!workSec) return false;
+      const r = workSec.getBoundingClientRect(), line = innerHeight * 0.3;
+      return r.top <= line && r.bottom > line;
     };
-    addEventListener("scroll", () => {
-      const y = scrollY, dy = y - lastY;
-      if (Math.abs(dy) < 6) return;
-      lastY = y; down = dy > 0;
-      update();
-    }, { passive: true });
-    island.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; update(); } });
-    island.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hover = false; update(); } });
-    island.addEventListener("focusin", update);
-    island.addEventListener("focusout", () => setTimeout(update, 0));
-    wide.addEventListener("change", update);
+    const pinned = () => onHome && !inWork();
+    if (onHome) now.textContent = "Work";
+    {
+      const held = nav.hasAttribute("data-held");
+      try { sessionStorage.removeItem("navHold"); } catch (err) {}
+      nav.removeAttribute("data-held");
+      nav.classList.toggle("is-compact", !held && !pinned());
+      if (onHome && inWork() && nav._setCurrent) nav._setCurrent(workLink);
+      let hover = held, touched = false, foldT = 0;
+      const folded = () => nav.classList.contains("is-compact") && !nav.classList.contains("is-seed");
+      const set = (compact) => {
+        clearTimeout(foldT);
+        if (nav.classList.contains("is-seed") || nav.classList.contains("is-compact") === compact) return;
+        morph(() => nav.classList.toggle("is-compact", compact));
+      };
+      const update = (delay) => {
+        const want = !pinned() && !(wide.matches && (hover || touched || island.contains(document.activeElement) && island.querySelector(":focus-visible")));
+        clearTimeout(foldT);
+        if (want && delay) foldT = setTimeout(() => set(true), delay);
+        else set(want);
+      };
+      island.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; update(); } });
+      island.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hover = false; update(380); } });
+      // held open after a click: the first move tells whether the pointer is
+      // still over the island (no enter event fires for a pointer already there)
+      if (held) document.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        hover = island.contains(e.target);
+        if (!hover) update(380);
+      }, { once: true, passive: true });
+      island.addEventListener("focusin", () => update());
+      island.addEventListener("focusout", () => setTimeout(() => update(), 0));
+      // touch on a wide screen (a tablet): a tap on the folded island opens it
+      island.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" || !wide.matches || !folded()) return;
+        if (e.target.closest(".nav__brand")) return;
+        touched = true; update();
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (touched && !island.contains(e.target)) { touched = false; update(); }
+      }, { passive: true });
+      wide.addEventListener("change", () => { hover = touched = false; nav.classList.toggle("is-compact", !pinned()); });
+      if (onHome) {
+        let was = inWork(), sT = 0;
+        addEventListener("scroll", () => {
+          if (sT) return;
+          sT = requestAnimationFrame(() => {
+            sT = 0;
+            const w = inWork();
+            if (w === was) return;
+            was = w;
+            if (nav._setCurrent) nav._setCurrent(w ? workLink : null);
+            update();
+          });
+        }, { passive: true });
+      }
+      // Back to a page kept in memory: it was left open under the pointer
+      addEventListener("pageshow", (e) => { if (e.persisted) { hover = touched = false; update(); } });
+    }
   }
 
   /* ---------- Cursor indicator (fine pointer only) ---------- */
@@ -2451,6 +2749,44 @@
     dotLabel.className = "cursor__label";
     dot.appendChild(dotLabel);
     document.body.appendChild(dot);
+    /* Comet (3 Dec 2026, Jay's pick, option 9 of 20 in cursor-study.html):
+       the dot carries a short trail of eight fading dots, each easing 45% of
+       the way to the one ahead every frame, so it streams behind a moving
+       pointer and gathers back in when it stops. Over links the head grows
+       and the comet turns coral (CSS). Hidden with the dot (labelled pill,
+       videos, modals, leaving the window). */
+    const trail = document.createElement("div");
+    trail.className = "cursor-trail";
+    trail.setAttribute("aria-hidden", "true");
+    const tails = Array.from({ length: 8 }, (_, i) => {
+      const t = document.createElement("i");
+      const size = 8 - (i + 1) * 0.7;
+      t.style.cssText = `width:${size}px;height:${size}px;opacity:${(1 - (i + 1) * 0.1).toFixed(2)}`;
+      trail.appendChild(t);
+      return { el: t, x: 0, y: 0, h: size / 2 };
+    });
+    document.body.appendChild(trail);
+    let tailRun = false;
+    const tailStep = () => {
+      let hx = cx, hy = cy, moving = false;
+      for (const t of tails) {
+        t.x += (hx - t.x) * 0.45; t.y += (hy - t.y) * 0.45;
+        if (Math.abs(hx - t.x) + Math.abs(hy - t.y) > 0.2) moving = true; else { t.x = hx; t.y = hy; }
+        t.el.style.transform = `translate3d(${t.x - t.h}px, ${t.y - t.h}px, 0)`;
+        hx = t.x; hy = t.y;
+      }
+      const shown = dot.classList.contains("is-active") && !dot.classList.contains("has-label") && !dot.classList.contains("is-off");
+      trail.classList.toggle("is-shown", shown);
+      trail.classList.toggle("is-link", dot.classList.contains("is-link"));
+      tailRun = moving;
+      if (moving) requestAnimationFrame(tailStep);
+    };
+    let cx = 0, cy = 0;
+    const tailGo = (x, y, jump) => {
+      cx = x; cy = y;
+      if (jump) tails.forEach((t) => { t.x = x; t.y = y; });
+      if (!tailRun) { tailRun = true; requestAnimationFrame(tailStep); }
+    };
     /* Tells the stylesheet the pointer is carrying labels, so elements can
        drop their own static hover hints. */
     document.documentElement.classList.add("has-cursor");
@@ -2476,12 +2812,13 @@
       queued = false;
       dot.style.transform =
         `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+      tailGo(px, py);
     };
     // The dot shows only once the pointer has moved on this page, and hides
     // again when the pointer leaves the window, the tab is hidden, or Back
     // restores the page from the back/forward cache. Otherwise a stale dot
     // sits next to the system arrow the browser shows until the first move.
-    const hide = () => dot.classList.remove("is-active");
+    const hide = () => { dot.classList.remove("is-active"); trail.classList.remove("is-shown"); };
     document.documentElement.addEventListener("mouseleave", hide);
     document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
     window.addEventListener("pageshow", (e) => { if (e.persisted) hide(); });
@@ -2493,6 +2830,7 @@
         // Jump to the pointer before fading in, so it doesn't fade in elsewhere.
         dot.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
         dot.classList.add("is-active");
+        tailGo(px, py, true);
       }
       if (queued) return;
       queued = true;
@@ -2508,10 +2846,12 @@
     const enter = (e) => {
       dot.classList.add("is-link");
       label(e.currentTarget.dataset.cursorLabel);
+      tailGo(cx, cy);
     };
     const leave = () => {
       dot.classList.remove("is-link");
       label("");
+      tailGo(cx, cy);
     };
     document
       .querySelectorAll('a, button, [role="button"], .work__item, .cs-next')
@@ -4371,4 +4711,140 @@
     if (!now && wide.matches) play(); else stop();
   }).observe(toc, { attributes: true, attributeFilter: ["class"] });
   if (!hidden && wide.matches) play();
+})();
+
+/* ---------- CarePath diagrams told in time (3 Dec 2026, Jay: "redo animations for these") ----------
+   The two CarePath diagrams play as small stories once their card is on
+   screen (the diagrams' own trigger adds .is-in). Where care stops: a dot
+   travels the support curve on a smooth monotone path (slowing into the
+   low point, pausing there), uncovering the line behind it; each zone's
+   card rises and is ringed while the dot is in it, and its items pop in
+   as it passes; at the bottom it turns red, the pin drops and the gap
+   note pops up. Who tested: testers join, tasks get checked off, then each
+   finding fills its five dots one tester at a time, that tester's face
+   bobbing and the count ticking up. Styles: block of the same name at the
+   end of styles.css. Reduced motion or no JS: shown finished. */
+(() => {
+  const dgs = [...document.querySelectorAll(".dg[data-anim]")];
+  if (!dgs.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const later = (s, fn) => setTimeout(fn, s * 1000);
+
+  const care = (dg) => {
+    const svg = dg.querySelector(".chart svg");
+    const clip = svg.querySelector(".care-clip"), dot = svg.querySelector(".care-dot"), halo = svg.querySelector(".care-halo");
+    const nums = svg.querySelector(".care-line").getAttribute("d").match(/-?[\d.]+/g).map(Number);
+    const PX = [], PY = [];
+    for (let i = 0; i < nums.length; i += 2) { PX.push(nums[i]); PY.push(nums[i + 1]); }
+    const yAt = (x) => {
+      let i = 1;
+      while (i < PX.length - 1 && PX[i] < x) i++;
+      const u = Math.max(0, Math.min(1, (x - PX[i - 1]) / (PX[i] - PX[i - 1] || 1)));
+      return PY[i - 1] + (PY[i] - PY[i - 1]) * u;
+    };
+    // where the dot is when: eases off the start, slows into the low point,
+    // holds there, climbs back and settles at the next pickup
+    const T = [0.45, 1.2, 2.1, 2.5, 3.1, 3.5, 4.15, 4.75];
+    const X = [0, 150, 320, 396, 396, 460, 640, 792];
+    const d = T.slice(1).map((t, k) => (X[k + 1] - X[k]) / (t - T[k]));
+    const m = T.map((_, k) => (k === 0 || k === T.length - 1 || d[k - 1] * d[k] <= 0 ? 0 : 2 / (1 / d[k - 1] + 1 / d[k])));
+    const xAt = (t) => {
+      if (t <= T[0]) return X[0];
+      if (t >= T[T.length - 1]) return X[X.length - 1];
+      let k = 0;
+      while (t > T[k + 1]) k++;
+      const h = T[k + 1] - T[k], s = (t - T[k]) / h, s2 = s * s, s3 = s2 * s;
+      return (2 * s3 - 3 * s2 + 1) * X[k] + (s3 - 2 * s2 + s) * h * m[k] + (-2 * s3 + 3 * s2) * X[k + 1] + (s3 - s2) * h * m[k + 1];
+    };
+    const zones = [...dg.querySelectorAll(".zone")];
+    const items = zones.map((z) => [...z.querySelectorAll("li")]);
+    const BLUE = [31, 79, 168], RED = [200, 16, 46];
+    const mix = (a) => `rgb(${BLUE.map((b, i) => Math.round(b + (RED[i] - b) * a)).join(",")})`;
+    const back = (u) => { const c = 1.7; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
+    clip.setAttribute("width", 0);
+
+    return () => {
+      const s = svg.getBoundingClientRect().width / 792 || 1;
+      const R = dg.closest(".dg-narrow") ? 5 / s : 6;
+      // what happens where: [x reached or time passed, action], once each
+      const at = [
+        [{ t: 0.15 }, () => zones[0].classList.add("on", "now")],
+        ...items[0].map((li, i) => [{ t: 0.55 + i * 0.12 }, () => li.classList.add("on")]),
+        [{ x: 175 }, () => zones[1].classList.add("on", "now")],
+        [{ x: 192 }, () => zones[0].classList.remove("now")],
+        ...items[1].slice(0, 3).map((li, i) => [{ x: 235 + i * 50 }, () => li.classList.add("on")]),
+        [{ t: 2.6 }, () => items[1][3] && items[1][3].classList.add("on")],
+        [{ t: 2.8 }, () => dg.classList.add("care-gap")],
+        [{ x: 588 }, () => zones[2].classList.add("on", "now")],
+        [{ x: 602 }, () => zones[1].classList.remove("now")],
+        ...items[2].map((li, i) => [{ x: 655 + i * 45 }, () => li.classList.add("on")]),
+        [{ t: 5.4 }, () => zones[2].classList.remove("now")],
+      ];
+      const t0 = performance.now();
+      const frame = (now) => {
+        const t = (now - t0) / 1000;
+        const x = xAt(t), y = yAt(x);
+        for (let i = 0; i < at.length; i++) {
+          const [w, fn] = at[i];
+          if (fn && (w.t != null ? t >= w.t : x >= w.x && t > T[0])) { fn(); at[i][1] = null; }
+        }
+        clip.setAttribute("width", (x + 1).toFixed(1));
+        const pop = t < 0.3 ? 0 : back(Math.min(1, (t - 0.3) / 0.4));
+        const red = Math.max(0, Math.min(1, (y - 148) / 20));
+        dot.setAttribute("cx", x.toFixed(2)); dot.setAttribute("cy", y.toFixed(2));
+        dot.setAttribute("r", (R * pop).toFixed(2));
+        dot.setAttribute("fill", mix(red * red * (3 - 2 * red)));
+        // one slow ring out from the dot while it waits at the bottom
+        const ph = (t - 2.65) / 0.75;
+        halo.setAttribute("cx", x.toFixed(2)); halo.setAttribute("cy", y.toFixed(2));
+        if (ph > 0 && ph < 1) {
+          halo.setAttribute("r", (R * (1 + 2.2 * ph)).toFixed(2));
+          halo.setAttribute("fill", mix(1));
+          halo.style.opacity = (0.32 * (1 - ph)).toFixed(3);
+        } else halo.style.opacity = 0;
+        if (t < 5.5) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    };
+  };
+
+  const test = (dg) => {
+    const faces = [...dg.querySelectorAll(".faces i")];
+    const tasks = [...dg.querySelectorAll(".tasks div")];
+    const rows = [...dg.querySelectorAll(".r")];
+    rows.forEach((r) => { const em = r.querySelector("em"); if (em) em.textContent = "1 of 5"; });
+    return () => {
+      faces.forEach((f, i) => later(0.55 + i * 0.09, () => f.classList.add("on")));
+      tasks.forEach((tk, i) => {
+        later(0.95 + i * 0.12, () => tk.classList.add("on"));
+        later(1.4 + i * 0.25, () => tk.classList.add("done"));
+      });
+      rows.forEach((r, k) => {
+        const t = 2.1 + k * 0.85, dots = [...r.querySelectorAll(".dots i")], em = r.querySelector(".dots em");
+        later(t, () => r.classList.add("on"));
+        dots.forEach((dt, j) => later(t + 0.3 + j * 0.11, () => {
+          dt.classList.add("on");
+          const f = faces[j];
+          if (f) { f.classList.remove("bob"); void f.offsetWidth; f.classList.add("bob"); }
+          if (em) {
+            em.textContent = `${j + 1} of ${dots.length}`;
+            em.classList.add("on");
+            if (j === dots.length - 1) em.classList.add("full");
+          }
+        }));
+      });
+      faces.forEach((f) => f.addEventListener("animationend", () => f.classList.remove("bob")));
+    };
+  };
+
+  dgs.forEach((dg) => {
+    const make = { care, test }[dg.dataset.anim];
+    if (!make) return;
+    dg.classList.add("is-armed");
+    const play = make(dg);
+    let done = false;
+    const go = () => { if (done || !dg.classList.contains("is-in")) return; done = true; mo.disconnect(); play(); };
+    const mo = new MutationObserver(go);
+    mo.observe(dg, { attributes: true, attributeFilter: ["class"] });
+    go();
+  });
 })();
