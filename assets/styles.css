@@ -5545,3 +5545,120 @@ body.page-side .has-island .nav__link.is-here, body.page-dark .has-island .nav__
   .nav.has-island:not(.is-open) .nav__island:not(:has(.nav__toggle)) .nav__links::before { display: none; }
   .nav__island:not(:has(.nav__toggle)) .nav__link { height: 36px; font-size: 14px !important; padding: 0 10px; }
 }
+
+/* ---------- The intro lands in the middle and the island grows out (3 Dec 2026, Jay: "after the loading screen, the hojicha goes to the middle and the nav bar smoothly expands out") ----------
+   .is-seed: the island is only his slot, centred, its glass hidden, so the
+   flying glass lands in the exact middle of the top. .is-formed: the smoked
+   glass forms round him as he arrives (fades and springs up from 55%).
+   Then main.js's end() removes both through morph(): the island stretches
+   to full width on its spring, carrying him to his place, and the links
+   fade in. */
+.nav__island { transition-property: width, height, border-radius, transform, opacity; transition-duration: .52s, .52s, .52s, .55s, .4s; transition-timing-function: cubic-bezier(.32,1.22,.5,1), cubic-bezier(.32,1.22,.5,1), cubic-bezier(.32,1.22,.5,1), cubic-bezier(.32,1.18,.5,1), ease; }
+.nav.has-island.is-seed .nav__island { padding-right: 5px; }
+.nav.has-island.is-seed .nav__brand { padding-right: 8px; }
+.nav.has-island.is-seed:not(.is-formed) .nav__island { opacity: 0; transform: scale(.55); }
+.nav.has-island.is-seed .nav__links, .nav.has-island.is-seed .nav__toggle {
+  position: absolute; left: var(--x0, 52px); top: 5px; opacity: 0; filter: blur(6px); visibility: hidden; pointer-events: none;
+}
+@media (max-width: 720px) {
+  .nav.has-island.is-seed .nav__island { padding-right: 4px; }
+  .nav.has-island.is-seed .nav__toggle { top: 4px; }
+}
+.has-island .nav__toggle { transition: opacity .34s cubic-bezier(0,0,.5,1) .12s, filter .34s cubic-bezier(0,0,.5,1) .12s, visibility 0s; }
+.nav[data-tone].has-island .nav__toggle { transition: color .3s var(--ease), opacity .34s cubic-bezier(0,0,.5,1) .12s, filter .34s cubic-bezier(0,0,.5,1) .12s, visibility 0s; }
+
+/* The intro's unfurl (3 Dec 2026, Jay: "should animate out smoother"): a
+   slower, calmer stretch with no overshoot (1s, ease-out quint), the links
+   on screen from the start so the growing glass uncovers them, each easing
+   in from a slight blur one after another. */
+.nav__island.is-unfurl { transition: width 1s cubic-bezier(.22,1,.36,1), height 1s cubic-bezier(.22,1,.36,1) !important; }
+.nav__island.is-unfurl .nav__links, .nav__island.is-unfurl .nav__toggle { transition: none !important; }
+.nav__island.is-unfurl .nav__link, .nav__island.is-unfurl .nav__toggle { animation: island-unfurl .8s cubic-bezier(.22,1,.36,1) both; }
+.nav__island.is-unfurl .nav__link:nth-of-type(1) { animation-delay: .12s; }
+.nav__island.is-unfurl .nav__link:nth-of-type(2) { animation-delay: .2s; }
+.nav__island.is-unfurl .nav__link:nth-of-type(3) { animation-delay: .28s; }
+.nav__island.is-unfurl .nav__toggle { animation-delay: .15s; }
+.nav__island.is-unfurl .nav__links::before { animation: island-unfurl .6s ease both .05s; }
+@keyframes island-unfurl { from { opacity: 0; filter: blur(4px); transform: translateX(-10px); } to { opacity: 1; filter: none; transform: none; } }
+/* while it stretches on desktop the links stay on one line, so the growing
+   glass uncovers them (wrapping hid them on a second row until the end) */
+@media (min-width: 721px) { .nav__island.is-morphing, .nav__island.is-unfurl { flex-wrap: nowrap; } }
+
+/* Even smoother, with a come-in (3 Dec 2026, Jay: "even smoother, and add
+   in come in animation"). The glass blooms at the top centre while he's
+   still rising: from a small soft drop it swells open, sharpening from a
+   blur, its rim catching a light that fades as it settles, so it's ready
+   as he lands. The unfurl is slower and starts gently (1.4s, soft in and a
+   long soft out), the links easing in further apart. */
+.nav.has-island.is-seed.is-formed .nav__island { animation: island-bloom .95s cubic-bezier(.22,1,.36,1) both; }
+@keyframes island-bloom {
+  0% { opacity: 0; transform: scale(.25); filter: blur(10px); box-shadow: var(--inner), 0 0 0 1px rgba(255,255,255,.6), 0 0 24px 6px rgba(255,255,255,.35); }
+  45% { opacity: 1; filter: blur(0); }
+  70% { transform: scale(1.04); }
+  100% { opacity: 1; transform: none; filter: none; box-shadow: var(--inner), var(--lift); }
+}
+.nav__island.is-unfurl { transition: width 1.4s cubic-bezier(.45,0,.15,1), height 1.4s cubic-bezier(.45,0,.15,1) !important; }
+.nav__island.is-unfurl .nav__link, .nav__island.is-unfurl .nav__toggle { animation-duration: 1s; animation-timing-function: cubic-bezier(.25,.8,.25,1); }
+.nav__island.is-unfurl .nav__link:nth-of-type(1) { animation-delay: .3s; }
+.nav__island.is-unfurl .nav__link:nth-of-type(2) { animation-delay: .45s; }
+.nav__island.is-unfurl .nav__link:nth-of-type(3) { animation-delay: .6s; }
+.nav__island.is-unfurl .nav__toggle { animation-delay: .35s; }
+@media (prefers-reduced-motion: reduce) { .nav.has-island.is-seed.is-formed .nav__island { animation: none; } }
+
+/* Rail "dealt down" entrance: while dealing, each name has the page colour
+   behind it and stacks under the ones above (main.js sets z-index). */
+.cs-toc__list.is-dealing .cs-toc__item { position: relative; background: var(--bg); }
+
+/* The current section stands out more on the rail (3 Dec 2026, Jay: "the
+   side nav highlight should be more, maybe make the font slightly bigger"):
+   on wide screens its name grows 18% from its left edge and goes to 500,
+   easing as you move between sections. Grown with a transform, so the
+   names around it never shift. Phones keep their tab bar as is. */
+@media (min-width: 768px) {
+  .cs-toc__label { display: inline-block; transform-origin: 0 50%; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+  .cs-toc__link.is-active .cs-toc__label { transform: scale(1.18); font-weight: 500; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) { .cs-toc__label { transition: none; } }
+
+
+/* ---------- Art-direction pass (3 Dec 2026, Jay pasted a full visual and motion audit brief) ----------
+   One small set of fixes so repeated parts match; the system (tokens for
+   colour, type, spacing, radii, shadows and motion) was already in place,
+   so nothing new is invented here, only brought into line. */
+
+/* Chips: one look for every short tag (résumé skills, side-project spec
+   chips, the Playground card label): small, filled, no outline, not
+   interactive, so no hover. Light pages fill with the soft tile grey,
+   dark pages with 8% white. */
+.pill-row { gap: 6px; }
+.pill-row span, .spec__chips li, .side-pill {
+  display: inline-flex; align-items: center;
+  font-family: var(--sans); font-size: 12px; font-weight: 400; line-height: 1; letter-spacing: 0;
+  padding: 7px 10px; border: 0; border-radius: var(--r-pill); box-shadow: none;
+  color: var(--ink-2); background: var(--tile);
+}
+.pill-row span:hover { border-color: transparent; color: var(--ink-2); }
+body.page-side .pill-row span, body.page-dark .pill-row span,
+.spec__chips li, .side-pill { background: rgb(255 255 255 / 0.08); }
+@supports (text-box: trim-both cap alphabetic) {
+  .pill-row span, .spec__chips li, .side-pill { text-box: trim-both cap alphabetic; padding-block: 9px; }
+}
+
+/* Close buttons: the résumé viewer's matches the image viewer's (a white
+   circle with dark ink and a soft shadow), with the same quiet hover. */
+.pdf-modal__close, .zoom__close {
+  width: 40px; height: 40px; border: 0; background: #fff; color: #1d1d1f;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  transition: background-color var(--t-fast) var(--ease), transform var(--duration-instant) var(--ease-out);
+}
+.pdf-modal__close:hover, .zoom__close:hover { background: #f2f3f5; border-color: transparent; }
+.pdf-modal__close:active, .zoom__close:active { transform: scale(.94); }
+@media (pointer: coarse) { .pdf-modal__close, .zoom__close { width: 44px; height: 44px; } }
+
+/* Motion: hand-set timings brought back onto the tokens (nav links, rail
+   names, the copy email), and the About links' hover colour no longer
+   snaps. */
+.has-island .nav__link { transition: color var(--t-base) var(--ease); }
+.cs-toc__link { transition: color var(--t-base) var(--ease); }
+.copy-email { transition: color var(--t-base) var(--ease); }
+.kv-table .v a.ulink { transition: color var(--t-base) var(--ease); }

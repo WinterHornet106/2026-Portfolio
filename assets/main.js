@@ -1787,7 +1787,7 @@
         .filter((el) => inView(el) && !el.parentElement.closest(".reveal"));
       const rest = [...document.body.children].filter((el) =>
         !el.matches(".intro, .cursor, .sky, script, .nav") && inView(el) && !items.some((it) => el.contains(it)));
-      const navBits = nav ? [...(nav.querySelector(".nav__island") || nav).children].filter((el) => !(home && el.contains(home))) : [];
+      const navBits = !nav || nav.classList.contains("is-seed") ? [] : [...(nav.querySelector(".nav__island") || nav).children].filter((el) => !(home && el.contains(home)));
       const QUAD = "cubic-bezier(.455, .03, .515, .955)";   // easeInOutQuad
       const STEP = 150, FADE = 900, RISE = 700, Y = 30;
       root.classList.remove("has-intro", "intro-wait");   // same frame as the animations below, so nothing flashes
@@ -1810,6 +1810,12 @@
       root.classList.remove("has-intro", "intro-wait", "intro-fade");
       if (home) home.style.visibility = "";
       intro.remove();
+      // Hojicha is home in the middle of the seed island: now it stretches
+      // out to its full width, carrying him to his spot, links fading in.
+      if (nav && nav.classList.contains("is-seed")) {
+        const grow = () => nav.classList.remove("is-seed", "is-formed");
+        requestAnimationFrame(() => (nav._morph ? nav._morph(grow, 1400, "is-unfurl") : grow()));
+      }
       window.dispatchEvent(new Event("intro:done"));
     };
     const fadeIn = (ms) => {                              // the site appears around the figure
@@ -1916,8 +1922,12 @@
       setTimeout(end, 5500);                              // failsafe if animation stalls
       intro.classList.add("is-going");
       enter.dispatchEvent(new MouseEvent("mouseleave"));   // the cursor drops its label                    // the prompt fades away
+      // He flies to the middle (3 Dec 2026, Jay): the island waits as a seed,
+      // just his slot, centred at the top, its glass not yet there.
+      if (nav && nav.querySelector(".nav__island")) nav.classList.add("is-seed");
       const a = fig.svg.getBoundingClientRect(), b = home && home.getBoundingClientRect();
       if (!b || !b.width) { fadeIn(450); await wait(450); return end(); }
+      setTimeout(() => nav && nav.classList.add("is-formed"), 700);    // the glass blooms open where he's heading, ready as he arrives
       // It swoops home: one smooth arc that dips slightly, then rises into
       // the slot like a bird to a perch, on a gentle even in-out over 1.5s
       // (Jay picked it from the path study, 8 Nov 2026; straight before), shrinking evenly (log scale) and leaning a little into
@@ -1955,7 +1965,12 @@
         magnet: (t) => { const q = emph(t); return [q, Math.pow(q, 0.85), 0]; },             // quick, then drawn in
       };
       const pick = new URLSearchParams(location.search).get("path");
-      const path = PATHS[pick] || PATHS.swoop;
+      // Straight up when home is right above him (3 Dec 2026, Jay: since he
+      // flies to the middle, "no need to sway"): no arc, no lean, no glance
+      // or slosh to the side; just a calm rise that eases in and out.
+      const up = Math.abs(dx) < Math.abs(dy) * 0.15;
+      if (up) PATHS.up = (t) => { const q = lazy(t); return [q, q, 0]; };
+      const path = up && !pick ? PATHS.up : PATHS[pick] || PATHS.swoop;
       const len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
       {
         // keep the glass fully on screen at the widest point of the arc (on
@@ -1970,13 +1985,13 @@
         return [dx * px + nx * bl * len, dy * py + ny * bl * len, (px + py) / 2];
       });
       const vx = pts.map((p, i) => (i ? p[0] - pts[i - 1][0] : 0)), vmax = Math.max(...vx.map(Math.abs)) || 1;
-      const lean = 16;                                    // degrees at full sideways speed (7 until Jay asked for it to tilt into its direction, 8 Nov 2026)
+      const lean = up ? 0 : 16;                           // degrees at full sideways speed (7 until Jay asked for it to tilt into its direction, 8 Nov 2026)
       const frames = pts.map(([x, y, q], i) => ({
         transform: `translate(${x}px, ${y}px) rotate(${(lean * vx[i] / vmax).toFixed(2)}deg) scale(${Math.exp(Math.log(s) * q)})`,
       }));
       fig.svg.style.transformOrigin = "50% 50%";
-      fig.go({ look: dx < 0 ? -0.5 : 0.5, wide: 0.2, perk: 0.3, lid: 0, straw: 0, sip: 0, squash: 0, lift: 0, tilt: 0 }, 260, E.inOut);
-      fig.kick(dx < 0 ? 0.6 : -0.6);                      // the drink feels the start
+      fig.go({ look: up ? 0 : dx < 0 ? -0.5 : 0.5, wide: 0.2, perk: 0.3, lid: 0, straw: 0, sip: 0, squash: 0, lift: 0, tilt: 0 }, 260, E.inOut);
+      if (!up) fig.kick(dx < 0 ? 0.6 : -0.6);                      // the drink feels the start
       // Its shadow stays on the floor. The figure's own ground shadows are
       // swapped (same frame, same place) for two on an invisible floor in the
       // page: a dark contact shadow and a lighter cast one, as at rest. The
@@ -2027,7 +2042,7 @@
         contactEl.remove(); castEl.remove();
       })();
       await wait(DUR * 0.6);
-      fig.kick(dx < 0 ? -0.5 : 0.5);                      // slowing down: the drink runs on a little
+      if (!up) fig.kick(dx < 0 ? -0.5 : 0.5);             // slowing down: the drink runs on a little
       fig.go({ look: 0, wide: 0, perk: 0 }, 400, E.inOut);   // eyes come home
       // the page starts following now, 0.6 of the way (0.75 until Jay asked
       // for it a bit earlier, 8 Nov 2026), so it's appearing as the cup settles
@@ -2319,7 +2334,7 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const DUR = 520;
     let clearT = 0;
-    const morph = (change) => {
+    const morph = (change, dur, cls) => {
       if (reduce) { change(); return; }
       const a = island.getBoundingClientRect();
       island.style.width = island.style.height = "";
@@ -2330,14 +2345,17 @@
       island.style.transition = "none";
       island.style.width = `${a.width}px`; island.style.height = `${a.height}px`;
       void island.offsetWidth;
+      if (cls) island.classList.add(cls);                 // after the snap back, so only the growth uses it
       island.style.transition = "";
       island.style.width = `${b.width}px`; island.style.height = `${b.height}px`;
       clearTimeout(clearT);
       clearT = setTimeout(() => {
         island.style.width = island.style.height = "";
         island.classList.remove("is-morphing");
-      }, DUR + 40);
+        if (cls) island.classList.remove(cls);
+      }, (dur || DUR) + 40);
     };
+    nav._morph = morph;                                   // the intro grows the island out from Hojicha with it
 
     // Phones: the menu opens by growing the island (the menu code above
     // toggles .is-open on the nav; watch for it and morph around it).
@@ -4279,38 +4297,40 @@
 })();
 
 
-/* ---------- Section rail: decode entrance (3 Dec 2026, Jay picked "Decode", option 5 of 20 in rail-study.html) ----------
+/* ---------- Section rail: dealt-down entrance (3 Dec 2026, Jay picked "Dealt down", option 25 in rail-study.html, replacing Decode) ----------
    Each time the rail appears (its .is-hidden comes off) on wide screens,
-   each name starts as scrambled letters and resolves left to right into
-   the word, 90ms apart, about 0.65s each. Each link carries its real name
-   as aria-label, so screen readers never hear the scramble. Replaced the
-   bead entrance (main-before-rail-decode.js). Reduced motion: the rail
-   just appears. */
+   all four names start as one at the top: the first drops in, then each
+   slides out from under the one above it, like cards dealt from a deck.
+   While they slide, each name wears the page colour behind it and sits
+   under the ones above, so overlapping words never show through.
+   Replaced Decode (main-before-rail-dealt.js). Reduced motion: it just
+   appears. */
 (() => {
   const toc = document.querySelector(".cs-toc");
   const list = toc && toc.querySelector(".cs-toc__list");
-  if (!list) return;
-  const labels = [...list.querySelectorAll(".cs-toc__label")];
-  const words = labels.map((l) => l.textContent);
-  labels.forEach((l, i) => l.closest("a")?.setAttribute("aria-label", words[i]));
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!list || !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const wide = matchMedia("(min-width: 768px)");
-  const POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-  const FRAMES = 16, FRAME = 38, STAGGER = 90;
-  let timers = [];
-  const stop = () => { timers.forEach(clearTimeout); timers = []; labels.forEach((l, i) => { l.textContent = words[i]; l.style.opacity = ""; }); };
+  const items = [...list.querySelectorAll(".cs-toc__item")];
+  let running = [];
+  const stop = () => { running.forEach((a) => a.cancel()); running = []; list.classList.remove("is-dealing"); };
   const play = () => {
     stop();
-    labels.forEach((l, i) => {
-      const word = words[i], start = 60 + i * STAGGER;
-      l.style.opacity = "0";
-      timers.push(setTimeout(() => { l.style.opacity = ""; }, start));
-      for (let f = 0; f <= FRAMES; f++) timers.push(setTimeout(() => {
-        const done = Math.floor((f / FRAMES) * word.length);
-        l.textContent = [...word].map((c, k) => (k < done || c === " " ? c : POOL[(Math.random() * POOL.length) | 0])).join("");
-      }, start + f * FRAME));
-      timers.push(setTimeout(() => { l.textContent = word; }, start + (FRAMES + 1) * FRAME));
+    list.classList.add("is-dealing");
+    items.forEach((li, i) => {
+      li.style.zIndex = String(items.length - i);
+      if (!i) {
+        running.push(li.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
+          { duration: 420, delay: 40, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+        return;
+      }
+      const from = items[i - 1].offsetTop - li.offsetTop;
+      running.push(li.animate([
+        { opacity: 0, transform: `translateY(${from}px)` },
+        { opacity: 1, offset: 0.2 },
+        { opacity: 1, transform: "none" },
+      ], { duration: 520, delay: 160 + (i - 1) * 260, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     });
+    Promise.all(running.map((a) => a.finished.catch(() => {}))).then(() => list.classList.remove("is-dealing"));
   };
   let hidden = toc.classList.contains("is-hidden");
   new MutationObserver(() => {
