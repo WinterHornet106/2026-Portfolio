@@ -13,15 +13,17 @@
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <style>
+  /* Redesigned 3 Dec 2026 to match jayho.fyi: small type, weight 500 headings,
+     grey body, near-black titles, sentence-case labels, space instead of lines. */
   @page { size: Letter; margin: 0; }
   :root {
-    --ink:        oklch(17% 0.012 250);
-    --ink-2:      oklch(33% 0.012 250);
-    --ink-3:      oklch(46% 0.010 248);
-    --line:       oklch(88% 0.008 240);
-    --accent:     oklch(56% 0.095 235);
-    --accent-ink: oklch(40% 0.090 235);
+    --ink:   oklch(17% 0.012 250);
+    --ink-2: oklch(42% 0.010 250);
+    --ink-3: oklch(55% 0.010 250);
+    --ink-4: oklch(78% 0.008 250);
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --rail: 0.95in;
+    --gap: 0.22in;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: oklch(100% 0 0); }
@@ -31,80 +33,70 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-optical-sizing: auto;
+    font-feature-settings: "cv11", "ss03";
   }
+  h1, h2, h3, h4, p { margin: 0; }
   .page {
     width: 8.5in;
     height: 11in;
-    padding: 0.46in 0.58in 0.42in;
+    padding: 0.56in 0.6in 0.46in;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
   }
 
   /* ---------- Header ---------- */
   .head {
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: end;
+    align-items: start;
     gap: 0.3in;
-    padding-bottom: 12pt;
-    border-bottom: 1px solid var(--line);
   }
   .name {
-    font-size: 28pt;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 0.95;
-    margin: 0;
+    font-size: 19pt;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
   .role {
-    margin: 7pt 0 0;
-    font-size: 10.5pt;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--accent-ink);
+    margin-top: 3pt;
+    font-size: 10pt;
+    color: var(--ink-3);
   }
   .contact {
     list-style: none;
     margin: 0;
-    padding: 0;
-    text-align: right;
-    font-size: 8.2pt;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.75;
+    padding: 2pt 0 0;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 3pt 18pt;
+    font-size: 8.4pt;
+    line-height: 1.45;
     color: var(--ink-2);
   }
-
   .summary {
-    margin: 12pt 0 0;
-    text-wrap: pretty;
-    font-size: 9.3pt;
+    margin-top: 16pt;
+    max-width: 5.4in;
+    font-size: 9.6pt;
     line-height: 1.55;
     color: var(--ink-2);
-    max-width: 6.2in;
+    text-wrap: pretty;
   }
 
-  /* ---------- Sections: mono label rail + content, like the site's sec-head ---------- */
+  /* ---------- Sections: a quiet label on the left, content on the right ---------- */
   .sec {
     display: grid;
-    grid-template-columns: 0.95in 1fr;
-    gap: 0 0.2in;
-    margin-top: 10pt;
-    padding-top: 9pt;
-    border-top: 1px solid var(--line);
+    grid-template-columns: var(--rail) 1fr;
+    gap: 0 var(--gap);
+    margin-top: 22pt;
   }
   .sec__label {
-    font-size: 7.2pt;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 8.6pt;
+    font-weight: 500;
+    line-height: 1.35;
     color: var(--ink-3);
-    padding-top: 2.5pt;
-    white-space: nowrap;
+    padding-top: 0.6pt;
   }
-  .sec__label b { color: var(--accent-ink); font-weight: 600; }
 
-  .entry + .entry { margin-top: 10pt; }
+  .entry + .entry { margin-top: 13pt; }
   .entry__top {
     display: flex;
     justify-content: space-between;
@@ -112,63 +104,65 @@
     gap: 12pt;
   }
   .entry__title {
-    margin: 0;
-    font-size: 10.6pt;
-    font-weight: 600;
-    letter-spacing: -0.012em;
+    font-size: 9.8pt;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
   }
   .entry__date {
-    font-size: 8.2pt;
+    font-size: 8.4pt;
     font-variant-numeric: tabular-nums;
     color: var(--ink-3);
     white-space: nowrap;
   }
   .entry__org {
-    margin: 2pt 0 0;
+    margin-top: 1pt;
     font-size: 8.6pt;
+    line-height: 1.4;
     color: var(--ink-3);
   }
   ul.points {
     list-style: none;
-    margin: 6pt 0 0;
+    margin: 5pt 0 0;
     padding: 0;
   }
   ul.points li {
     position: relative;
-    padding-left: 11pt;
+    padding-left: 10pt;
     font-size: 8.8pt;
-    line-height: 1.48;
+    line-height: 1.5;
     color: var(--ink-2);
     text-wrap: pretty;
   }
-  ul.points li + li { margin-top: 2pt; }
+  ul.points li + li { margin-top: 2.5pt; }
   ul.points li::before {
     content: "";
     position: absolute;
     left: 1pt;
-    top: 0.62em;
-    width: 4pt;
-    height: 1px;
-    background: var(--accent);
+    top: 0.6em;
+    width: 2.6pt;
+    height: 2.6pt;
+    border-radius: 50%;
+    background: var(--ink-4);
   }
 
   .skills { display: grid; gap: 5pt; }
   .skills__row {
     display: grid;
-    grid-template-columns: 0.8in 1fr;
+    grid-template-columns: 0.78in 1fr;
     align-items: baseline;
     gap: 0 10pt;
   }
-  .skills__row h3 {
+  .skills__row h4 {
     margin: 0;
     font-size: 8.8pt;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.5;
     color: var(--ink);
   }
   /* Each skill stays whole; the line breaks only between them. */
   .nw { white-space: nowrap; }
   .skills__row p {
-    margin: 0;
     font-size: 8.8pt;
     line-height: 1.5;
     color: var(--ink-2);
@@ -185,8 +179,8 @@
     </div>
     <ul class="contact">
       <li>jayho.fyi</li>
-      <li>jayho5403@gmail.com</li>
       <li>+1 778-751-5163</li>
+      <li>jayho5403@gmail.com</li>
       <li>Vancouver, BC</li>
     </ul>
   </header>
@@ -198,11 +192,11 @@
   </p>
 
   <section class="sec">
-    <div class="sec__label"><b>01</b> / Projects</div>
+    <h2 class="sec__label">Projects</h2>
     <div>
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">Costco CarePath &middot; Healthcare app</h2>
+          <h3 class="entry__title">Costco CarePath &middot; Healthcare app</h3>
           <span class="entry__date">2026</span>
         </div>
         <p class="entry__org">Concept for Costco Pharmacy &middot; 6-person team, SFU</p>
@@ -215,7 +209,7 @@
 
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">MEC Connect &middot; Events app</h2>
+          <h3 class="entry__title">MEC Connect &middot; Events app</h3>
           <span class="entry__date">2025</span>
         </div>
         <p class="entry__org">Real client: Mountain Equipment Company &middot; 6-person team, SFU</p>
@@ -229,11 +223,11 @@
   </section>
 
   <section class="sec">
-    <div class="sec__label"><b>02</b> / Experience</div>
+    <h2 class="sec__label">Experience</h2>
     <div>
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">Assistant Supervisor</h2>
+          <h3 class="entry__title">Assistant Supervisor</h3>
           <span class="entry__date">Sept 2023 &ndash; July 2025</span>
         </div>
         <p class="entry__org">World Duty Free Group &middot; Vancouver International Airport (YVR)</p>
@@ -246,7 +240,7 @@
 
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">Sales Associate</h2>
+          <h3 class="entry__title">Sales Associate</h3>
           <span class="entry__date">Mar 2023 &ndash; Sept 2023</span>
         </div>
         <p class="entry__org">World Duty Free Group &middot; Vancouver International Airport (YVR)</p>
@@ -258,7 +252,7 @@
 
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">Floor Supervisor</h2>
+          <h3 class="entry__title">Floor Supervisor</h3>
           <span class="entry__date">Feb 2022 &ndash; Sept 2022</span>
         </div>
         <p class="entry__org">Extreme Air Park &middot; Richmond, BC</p>
@@ -270,11 +264,11 @@
   </section>
 
   <section class="sec">
-    <div class="sec__label"><b>03</b> / Education</div>
+    <h2 class="sec__label">Education</h2>
     <div>
       <article class="entry">
         <div class="entry__top">
-          <h2 class="entry__title">Bachelor of Arts, Interactive Arts &amp; Technology</h2>
+          <h3 class="entry__title">Bachelor of Arts, Interactive Arts &amp; Technology</h3>
           <span class="entry__date">Sept 2021 &ndash; Present</span>
         </div>
         <p class="entry__org">Simon Fraser University &middot; Concentration in Design Interactions</p>
@@ -283,18 +277,18 @@
   </section>
 
   <section class="sec">
-    <div class="sec__label"><b>04</b> / Skills</div>
+    <h2 class="sec__label">Skills</h2>
     <div class="skills">
       <div class="skills__row">
-        <h3>Design</h3>
+        <h4>Design</h4>
         <p><span class="nw">Figma</span> &middot; <span class="nw">Prototyping</span> &middot; <span class="nw">UX research</span> &middot; <span class="nw">Usability testing</span> &middot; <span class="nw">Design systems</span> &middot; <span class="nw">Journey mapping</span> &middot; <span class="nw">Adobe Creative Suite</span> &middot; <span class="nw">HTML / CSS / JS</span></p>
       </div>
       <div class="skills__row">
-        <h3>Operations</h3>
+        <h4>Operations</h4>
         <p><span class="nw">Team leadership</span> &middot; <span class="nw">Training</span> &middot; <span class="nw">Workflow optimization</span> &middot; <span class="nw">Customer insights</span> &middot; <span class="nw">Compliance</span></p>
       </div>
       <div class="skills__row">
-        <h3>Languages</h3>
+        <h4>Languages</h4>
         <p><span class="nw">English</span> &middot; <span class="nw">Cantonese</span> &middot; <span class="nw">Mandarin</span></p>
       </div>
     </div>

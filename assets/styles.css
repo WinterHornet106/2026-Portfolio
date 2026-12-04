@@ -5573,13 +5573,13 @@ body.page-side .has-island .nav__link.is-here, body.page-dark .has-island .nav__
    on screen from the start so the growing glass uncovers them, each easing
    in from a slight blur one after another. */
 .nav__island.is-unfurl { transition: width 1s cubic-bezier(.22,1,.36,1), height 1s cubic-bezier(.22,1,.36,1) !important; }
-.nav__island.is-unfurl .nav__links, .nav__island.is-unfurl .nav__toggle { transition: none !important; }
-.nav__island.is-unfurl .nav__link, .nav__island.is-unfurl .nav__toggle { animation: island-unfurl .8s cubic-bezier(.22,1,.36,1) both; }
-.nav__island.is-unfurl .nav__link:nth-of-type(1) { animation-delay: .12s; }
-.nav__island.is-unfurl .nav__link:nth-of-type(2) { animation-delay: .2s; }
-.nav__island.is-unfurl .nav__link:nth-of-type(3) { animation-delay: .28s; }
-.nav__island.is-unfurl .nav__toggle { animation-delay: .15s; }
-.nav__island.is-unfurl .nav__links::before { animation: island-unfurl .6s ease both .05s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__links, .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { transition: none !important; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link, .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation: island-unfurl .8s cubic-bezier(.22,1,.36,1) both; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(1) { animation-delay: .12s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(2) { animation-delay: .2s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(3) { animation-delay: .28s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-delay: .15s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__links::before { animation: island-unfurl .6s ease both .05s; }
 @keyframes island-unfurl { from { opacity: 0; filter: blur(4px); transform: translateX(-10px); } to { opacity: 1; filter: none; transform: none; } }
 /* while it stretches on desktop the links stay on one line, so the growing
    glass uncovers them (wrapping hid them on a second row until the end) */
@@ -5599,11 +5599,11 @@ body.page-side .has-island .nav__link.is-here, body.page-dark .has-island .nav__
   100% { opacity: 1; transform: none; filter: none; box-shadow: var(--inner), var(--lift); }
 }
 .nav__island.is-unfurl { transition: width 1.4s cubic-bezier(.45,0,.15,1), height 1.4s cubic-bezier(.45,0,.15,1) !important; }
-.nav__island.is-unfurl .nav__link, .nav__island.is-unfurl .nav__toggle { animation-duration: 1s; animation-timing-function: cubic-bezier(.25,.8,.25,1); }
-.nav__island.is-unfurl .nav__link:nth-of-type(1) { animation-delay: .3s; }
-.nav__island.is-unfurl .nav__link:nth-of-type(2) { animation-delay: .45s; }
-.nav__island.is-unfurl .nav__link:nth-of-type(3) { animation-delay: .6s; }
-.nav__island.is-unfurl .nav__toggle { animation-delay: .35s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link, .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-duration: 1s; animation-timing-function: cubic-bezier(.25,.8,.25,1); }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(1) { animation-delay: .3s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(2) { animation-delay: .45s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(3) { animation-delay: .6s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-delay: .35s; }
 @media (prefers-reduced-motion: reduce) { .nav.has-island.is-seed.is-formed .nav__island { animation: none; } }
 
 /* Rail "dealt down" entrance: while dealing, each name has the page colour
@@ -5664,8 +5664,8 @@ body.page-side .pill-row span, body.page-dark .pill-row span,
 .copy-email { transition: color var(--t-base) var(--ease); }
 .kv-table .v a.ulink { transition: color var(--t-base) var(--ease); }
 /* a fourth link (Playground, 3 Dec 2026) follows the other three in the intro's unfurl */
-.nav__island.is-unfurl .nav__link:nth-of-type(4) { animation-delay: .75s; }
-.nav__island.is-unfurl .nav__link:nth-of-type(5) { animation-delay: .9s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(4) { animation-delay: .75s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(5) { animation-delay: .9s; }
 
 /* ---------- Playground as a toy in the nav (3 Dec 2026, Jay: "make like a toy/shapes toy icon as the button to the playground") ----------
    A shape-sorter toy: triangle, circle and square, drawn as outlines in
@@ -5962,7 +5962,7 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
    crawl read as lag: 0.55s ease-out, menu button in from 0.1s over 0.45s. */
 @media (max-width: 720px) {
   .nav__island.is-unfurl { transition: width .55s cubic-bezier(.22,1,.36,1), height .55s cubic-bezier(.22,1,.36,1) !important; }
-  .nav__island.is-unfurl .nav__toggle { animation-duration: .45s; animation-delay: .1s; }
+  .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-duration: .45s; animation-delay: .1s; }
 }
 
 /* The glass opens from Hojicha's middle once he's in position (3 Dec 2026,
@@ -6007,7 +6007,7 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   100% { transform: none; }
 }
 /* Hojicha rides the wobble without squashing: his slot counters it */
-.nav__island.is-unfurl .nav__brand { animation: island-counter 1.2s linear both; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__brand { animation: island-counter 1.2s linear both; }
 @keyframes island-counter {
   0%   { transform: none; animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
   18%  { transform: scaleY(1.0526); animation-timing-function: cubic-bezier(.45,.05,.55,.95); }
@@ -6018,9 +6018,9 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 }
 @media (max-width: 720px) {
   .nav__island.is-unfurl { transition: width .65s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000), height .65s linear(0.000, 0.028, 0.097, 0.191, 0.297, 0.406, 0.511, 0.608, 0.695, 0.770, 0.833, 0.885, 0.927, 0.959, 0.983, 1.000, 1.012, 1.020, 1.024, 1.025, 1.025, 1.024, 1.021, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1.000, 1.000, 1.000, 0.999, 0.999, 0.999, 1.000) !important; animation-duration: .65s; }
-  .nav__island.is-unfurl .nav__brand { animation-duration: .65s; }
+  .nav__island:is(.is-unfurl, .is-unfurling) .nav__brand { animation-duration: .65s; }
 }
-@media (prefers-reduced-motion: reduce) { .nav.has-island.is-seed.is-formed .nav__island, .nav__island.is-unfurl, .nav__island.is-unfurl .nav__brand { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nav.has-island.is-seed.is-formed .nav__island, .nav__island.is-unfurl, .nav__island:is(.is-unfurl, .is-unfurling) .nav__brand { animation: none; } }
 
 /* Grows like a bubble (3 Dec 2026, Jay: "expand outwards like someone's
    blowing a bubble and then the nav bar comes out", then "not an actual
@@ -6095,12 +6095,12 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
    scroll-down shrink (.is-small) is gone. JS: "Compact at rest" in the
    island block of main.js. Before: .verbose-backup/before-compact-nav/ */
 .has-island .nav__now { padding: 0 14px 0 2px; color: var(--i-1, var(--ink)); }
-.nav__island.is-unfurl .nav__now { transition: none !important; animation: island-unfurl .8s cubic-bezier(.25,.8,.25,1) .25s both; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__now { transition: none !important; animation: island-unfurl .8s cubic-bezier(.25,.8,.25,1) .25s both; }
 @media (max-width: 720px) {
   .has-island .nav__now { display: block !important; height: 36px; line-height: 36px; padding: 0 2px 0 6px; font-size: 15px; }   /* 12px either side of the name, counting the brand's 6px and the button's 10px inset (3 Dec 2026, Jay) */
   .nav.has-island.is-open .nav__now { opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .nav__island.is-unfurl .nav__now { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nav__island:is(.is-unfurl, .is-unfurling) .nav__now { animation: none; } }
 
 /* ===== Liquid glass drop (3 Dec 2026, Jay's Liquid Glass hover brief).
    One glass bubble, drawn by main.js as an SVG path each frame, travels
@@ -6337,3 +6337,41 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
    until the resize ended, then popped back. The rim now sits just inside
    (inset 0), in every state, so nothing clips it. ===== */
 .nav.has-island .nav__island::after, .nav[data-tone] .nav__island::after { inset: 0; }
+
+/* ===== The nav folds away before leaving and opens back out after the next
+   page loads (3 Dec 2026, Jay: "when clicking to a new link it should close
+   fully before loading the next, and then the nav comes back out after the
+   site is loaded; make sure when it appears it's smooth"). .is-shut leaves
+   only Hojicha in the island (the links, the page's name and the menu
+   button lifted out and faded, like the intro's seed); main.js folds to it
+   on a click, then changes page, and the next page starts shut (its inline
+   script after the nav) and opens out with .is-return once it has loaded:
+   the glass widens on a calm ease-out with no overshoot, and the name,
+   menu button or links ease in from a slight blur, one after another.
+   Before: .verbose-backup/styles-before-nav-shut.css ===== */
+.nav.has-island.is-shut .nav__links,
+.nav.has-island.is-shut .nav__toggle,
+.nav.has-island.is-shut .nav__now {
+  position: absolute; left: var(--x0, 52px); top: 5px;
+  opacity: 0; filter: blur(6px); visibility: hidden; pointer-events: none;
+  transition: opacity .16s var(--ease), filter .16s var(--ease), visibility 0s linear .16s;
+}
+.nav.has-island.is-shut .nav__island { padding-right: 5px; }
+.nav.has-island.is-shut .nav__brand { padding-right: 8px; }
+@media (max-width: 720px) {
+  .nav.has-island.is-shut .nav__island { padding-right: 4px; }
+  .nav.has-island.is-shut .nav__toggle { top: 4px; }
+}
+/* opening back out: calm, no overshoot */
+.nav__island.is-return { transition: width .64s cubic-bezier(.22,1,.36,1), height .64s cubic-bezier(.22,1,.36,1) !important; }
+.nav__island:is(.is-return, .is-returning) :is(.nav__links, .nav__toggle, .nav__now) { transition: none !important; }
+.nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now) { animation: island-unfurl .5s cubic-bezier(.22,1,.36,1) .14s both; }
+.nav__island:is(.is-return, .is-returning) .nav__links::before { animation: island-unfurl .4s ease .1s both; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(2) { animation-delay: .18s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(3) { animation-delay: .22s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(4) { animation-delay: .26s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(5) { animation-delay: .3s; }
+.nav__island:is(.is-return, .is-returning) .nav__toggle { animation-delay: .18s; }
+@media (prefers-reduced-motion: reduce) {
+  .nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now), .nav__island:is(.is-return, .is-returning) .nav__links::before { animation: none; }
+}

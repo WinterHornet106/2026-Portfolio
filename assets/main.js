@@ -1152,7 +1152,7 @@
         if (me !== jumpTok) return;
         // Leaving the page he stays up while the next one loads, so the one
         // jump lands there; if it takes over 1.2s he lands here after all.
-        await wait(leaving ? 1200 : 60);
+        await wait(leaving ? 1800 : 60);                     // 1.2s until the nav started folding first (3 Dec 2026)
         if (me === jumpTok) land(me);
       };
       if (navEl) {
@@ -2811,8 +2811,17 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const DUR = 520;
     let clearT = 0;
+    let preT = 0;
     const morph = (change, dur, cls) => {
       if (reduce) { change(); return; }
+      // The intro's unfurl: its fade-in classes go on before the change, so
+      // the menu button and links are never laid out visible for a frame
+      // before their animation starts (they flickered on as they came out).
+      if (cls) {                                          // is-unfurl -> is-unfurling, is-return -> is-returning
+        island.classList.add(`${cls}ing`);
+        clearTimeout(preT);
+        preT = setTimeout(() => island.classList.remove(`${cls}ing`), (dur || DUR) + 1200);
+      }
       const a = island.getBoundingClientRect();
       island.style.width = island.style.height = "";
       change();
@@ -2845,6 +2854,47 @@
       nav.classList.toggle("is-open", !open);             // measure from the old shape
       morph(() => nav.classList.toggle("is-open", open));
     }).observe(nav, { attributes: true, attributeFilter: ["class"] });
+
+    // Leaving and arriving (3 Dec 2026, Jay: "when clicking to a new link it
+    // should close fully before loading the next, and then the nav comes
+    // back out after the site is loaded, smooth"). A click on a link (or
+    // Hojicha) that goes to another page folds the island all the way to
+    // Hojicha alone (.is-shut, menu card closed too), and the page changes
+    // once it has folded. A short note (sessionStorage.navShut) makes the
+    // next page's inline script start its nav shut before the first paint;
+    // once that page has loaded it opens back out on a calm ease-out
+    // (.is-return), its name, menu button or links fading in. Modified
+    // clicks, new tabs, same-page links and reduced motion are left alone.
+    const SHUT_MS = 460;
+    let leaving = null;
+    island.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      if (!a || reduce || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      e.preventDefault();
+      if (leaving) { leaving = url.href; return; }       // a second click just changes where it goes
+      leaving = url.href;
+      try { sessionStorage.navShut = String(Date.now()); } catch (err) {}
+      wasOpen = false;                                    // the phone menu closes inside this fold, not on its own
+      morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); });
+      setTimeout(() => { location.href = leaving; }, SHUT_MS);
+    });
+    const comeOut = () => {
+      if (!nav.classList.contains("is-shut")) return;
+      morph(() => nav.classList.remove("is-shut"), 640, "is-return");
+    };
+    if (nav.classList.contains("is-shut")) {
+      try { sessionStorage.removeItem("navShut"); } catch (err) {}
+      if (reduce) nav.classList.remove("is-shut");
+      else {
+        // after load, once the page's first frames are on screen and transitions are on
+        const go = () => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(comeOut, 60))));
+        if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+      }
+    }
+    // Back to a page kept in memory while it was folding: open it back out
+    addEventListener("pageshow", (e) => { if (e.persisted && nav.classList.contains("is-shut")) { leaving = null; requestAnimationFrame(comeOut); } });
 
     // Compact at rest (3 Dec 2026, Jay: "the nav should shrink to only
     // hojicha and the page name and when on hover it expands back out").
@@ -2895,6 +2945,7 @@
       const set = (compact) => {
         clearTimeout(foldT);
         if (nav.classList.contains("is-seed") || nav.classList.contains("is-compact") === compact) return;
+        if (nav.classList.contains("is-shut")) { nav.classList.toggle("is-compact", compact); return; }   // folded away: just set it for when it comes out
         morph(() => nav.classList.toggle("is-compact", compact));
       };
       const update = (delay) => {
@@ -3401,7 +3452,7 @@
     if (!opener || !phonePdf.matches) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261116";
+    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261203";
   }, true);
   bindModal("pdf-modal", "[data-pdf-open]", "[data-pdf-close]");
   bindModal("poster-modal", "[data-poster-open]", "[data-poster-close]");
