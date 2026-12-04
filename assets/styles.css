@@ -5407,11 +5407,11 @@ body.page-side main, body.page-dark main { --ink-2: oklch(68% 0.006 250); }
   .has-island .nav__logo { height: 30px; }
   .has-island .nav__toggle { margin: 0 0 0 auto; width: 36px; height: 36px; gap: 0; border-radius: 50%; position: relative; }
   .has-island .nav__toggle span { position: absolute; left: 10px; width: 16px; height: 1.5px; }
-  .has-island .nav__toggle span:nth-child(1) { top: 14.5px; }
+  .has-island .nav__toggle span:nth-child(1) { top: 14px; }   /* both lines on whole-pixel tops so they round to the same thickness (4 Dec 2026, Jay; 14.5 and 20 drew one thin, one thick) */
   .has-island .nav__toggle span:nth-child(2) { display: none; }
   .has-island .nav__toggle span:nth-child(3) { top: 20px; }
-  .nav.has-island.is-open .nav__toggle span:nth-child(1) { transform: translateY(2.75px) rotate(45deg); }
-  .nav.has-island.is-open .nav__toggle span:nth-child(3) { transform: translateY(-2.75px) rotate(-45deg); }
+  .nav.has-island.is-open .nav__toggle span:nth-child(1) { transform: translateY(3px) rotate(45deg); }
+  .nav.has-island.is-open .nav__toggle span:nth-child(3) { transform: translateY(-3px) rotate(-45deg); }
   .nav.has-island.is-open .nav__island { width: min(100vw - 24px, 380px); height: auto; border-radius: 22px; }
   .has-island .nav__links {
     flex: 0 0 100%; flex-direction: column; align-items: stretch; height: auto; gap: 2px;
