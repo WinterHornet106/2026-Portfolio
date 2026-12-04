@@ -2968,12 +2968,13 @@
       nav.classList.toggle("is-compact", !pinned());
       if (onHome && inWork() && nav._setCurrent) nav._setCurrent(workLink);
       let hover = false, touched = false, foldT = 0;
+      const SOFT_MS = 760;
       const folded = () => nav.classList.contains("is-compact") && !nav.classList.contains("is-seed");
       const set = (compact) => {
         clearTimeout(foldT);
         if (nav.classList.contains("is-seed") || nav.classList.contains("is-compact") === compact) return;
         if (nav.classList.contains("is-shut")) { nav.classList.toggle("is-compact", compact); return; }   // folded away: just set it for when it comes out
-        morph(() => nav.classList.toggle("is-compact", compact));
+        morph(() => nav.classList.toggle("is-compact", compact), SOFT_MS, "is-soft");   // hover, focus, tap: the gentle timing
       };
       const update = (delay) => {
         const want = !pinned() && !(wide.matches && (hover || touched || island.contains(document.activeElement) && island.querySelector(":focus-visible")));

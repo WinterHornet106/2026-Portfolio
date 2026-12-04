@@ -6404,3 +6404,40 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   }
 }
 .nav.has-island a, .nav.has-island button { -webkit-tap-highlight-color: transparent; }
+
+/* ===== A gentler hover on the island (4 Dec 2026, Jay: "on hover the nav
+   bar can you make it more gentle"). Opening and folding on hover, focus or
+   a tap (morph's .is-soft, with .is-softing on before the change) skip the
+   bouncy 0.52s spring: the glass glides over 0.76s on a long ease-out with
+   no overshoot, the links ease in from a light blur a beat after it starts
+   and drift out quietly when it folds, and the page name does the same the
+   other way (since the same day the name has its own come-in, below). The intro, page arrivals and the phone menu keep their own
+   timing. Before: .verbose-backup/styles-before-gentle-hover.css,
+   main-before-gentle-hover.js ===== */
+.nav__island.is-soft {
+  transition: width .76s cubic-bezier(.25,.8,.3,1), height .76s cubic-bezier(.25,.8,.3,1), border-radius .76s cubic-bezier(.25,.8,.3,1), transform .55s cubic-bezier(.32,1.18,.5,1), opacity .4s;
+}
+/* coming in */
+.nav.has-island:not(.is-compact) .nav__island:is(.is-soft, .is-softing) .nav__links {
+  transition: opacity .5s cubic-bezier(.25,.8,.3,1) .16s, filter .5s cubic-bezier(.25,.8,.3,1) .16s, transform .6s cubic-bezier(.25,.8,.3,1) .1s, visibility 0s linear 0s;
+}
+/* going out */
+.nav.has-island.is-compact:not(.is-open) .nav__island:is(.is-soft, .is-softing) .nav__links,
+.nav.has-island:not(.is-compact) .nav__island:is(.is-soft, .is-softing) .nav__now {
+  filter: blur(3px); transform: scale(.97);
+  transition: opacity .22s cubic-bezier(.4,0,.6,1), filter .22s cubic-bezier(.4,0,.6,1), transform .26s cubic-bezier(.4,0,.6,1), visibility 0s linear .26s;
+}
+/* Folding back, the page name comes in on its own (4 Dec 2026, Jay: "add
+   in a come in animation for the name of the page after unhover"): once
+   the links have gone (0.2s), it wipes in from Hojicha's side, sliding a
+   few px and sharpening from a light blur, while the glass closes round it. */
+.nav.has-island.is-compact:not(.is-open) .nav__island:is(.is-soft, .is-softing) .nav__now {
+  transition: none;
+  animation: nav-name-in .62s cubic-bezier(.25,.8,.3,1) .2s both;
+}
+@keyframes nav-name-in {
+  from { opacity: 0; filter: blur(4px); transform: translateX(-8px); clip-path: inset(-4px 100% -4px 0); }
+  40%  { opacity: 1; }
+  to   { opacity: 1; filter: blur(0); transform: none; clip-path: inset(-4px -4px -4px 0); }
+}
+@media (prefers-reduced-motion: reduce) { .nav__island .nav__now { animation: none !important; } }
