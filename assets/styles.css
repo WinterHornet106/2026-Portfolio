@@ -6097,7 +6097,7 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 .has-island .nav__now { padding: 0 14px 0 2px; color: var(--i-1, var(--ink)); }
 .nav__island.is-unfurl .nav__now { transition: none !important; animation: island-unfurl .8s cubic-bezier(.25,.8,.25,1) .25s both; }
 @media (max-width: 720px) {
-  .has-island .nav__now { display: block !important; height: 36px; line-height: 36px; padding: 0 8px 0 0; font-size: 15px; }
+  .has-island .nav__now { display: block !important; height: 36px; line-height: 36px; padding: 0 2px 0 6px; font-size: 15px; }   /* 12px either side of the name, counting the brand's 6px and the button's 10px inset (3 Dec 2026, Jay) */
   .nav.has-island.is-open .nav__now { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .nav__island.is-unfurl .nav__now { animation: none; } }
@@ -6118,7 +6118,7 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 }
 /* the drop is the current-page segment too, so the old thumb steps aside */
 @media (min-width: 721px) { .has-island .nav__links:has(.nav__drop) .nav__thumb { display: none; } }
-.has-island .nav__drop-rim { vector-effect: non-scaling-stroke; }
+.has-island :is(.nav__drop-rim, .nav__drop-dark-rim) { vector-effect: non-scaling-stroke; }
 @media (max-width: 720px) { .has-island .nav__drop { display: none !important; } }
 
 /* ===== About's table: labels on the values' first baseline (3 Dec 2026).
@@ -6135,7 +6135,8 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
    resting segment is lit (a raised white tint with a fine rim, no inner
    shadow) and the travelling glass is brighter with a stronger rim and
    glint. Light pages keep the pressed-in look. ===== */
-:is(body.page-side, body.page-dark) .nav__drop-dark { fill: url(#nd-lift); stroke: url(#nd-lift-rim); filter: none; }
+:is(body.page-side, body.page-dark) .nav__drop-dark { fill: url(#nd-lift); filter: none; }
+:is(body.page-side, body.page-dark) .nav__drop-dark-rim { stroke: url(#nd-lift-rim); }
 :is(body.page-side, body.page-dark) #nd-fill stop:nth-child(1) { stop-opacity: .32; }
 :is(body.page-side, body.page-dark) #nd-fill stop:nth-child(2) { stop-opacity: .15; }
 :is(body.page-side, body.page-dark) #nd-fill stop:nth-child(3) { stop-opacity: .24; }
@@ -6203,3 +6204,13 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 .dg.is-armed .dots em.on { opacity: 1; }
 .dg.is-armed .dots em.full { color: var(--ink); }
 .dg.is-armed .dots.good em.full { color: #2f8a57; }
+
+/* ---------- Nothing in the room before the lamp (3 Dec 2026, Jay: "make sure they dont appear before the lamp turns on what so ever") ----------
+   On the Playground and the seven side project pages the page content and
+   footer are hidden from the very first frame until the lamp has lit, so
+   nothing can show while main.js is still loading. When .lamp-lit lands they
+   come back at once, in the same frame as their own entrances start (main.js
+   rises the on-screen blocks in; the heading, cards and demo panels have
+   their CSS waits), so nothing pops. The nav stays. Without JS the head
+   script lights it on load, as no lamp was built. */
+.lamp-wait:not(.lamp-lit) body.page-side :is(main, .foot) { opacity: 0; }

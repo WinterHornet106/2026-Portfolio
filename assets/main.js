@@ -542,7 +542,16 @@
   // hidden and fades in on the hand-over (sky(true)).
   const skyHere = !/\b(cs--|page-side|page-dark)/.test(document.body.className);   // page-dark: About, dark with no sky (26 Nov 2026)
   const underPeel = (() => { try { return !!(window.frameElement && window.frameElement.classList.contains("peel__frame")); } catch { return false; } })();
-  if (skyHere && !underPeel) sky();
+  // On touch screens the sky starts once the page has arrived (3 Dec 2026,
+  // mobile load): building it (the graphics context, programs and textures)
+  // took about 300ms of a phone's main thread, right under the arrival
+  // fade. It fades in by itself once drawn. The intro still needs it at once.
+  if (skyHere && !underPeel) {
+    const de = document.documentElement;
+    if (coarse && !de.classList.contains("has-intro") && !de.classList.contains("intro-wait")) {
+      setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(() => sky(), { timeout: 600 }) : sky()), 1100);
+    } else sky();
+  }
   if (underPeel) {
     const base = document.createElement("base");
     base.target = "_top";
@@ -1048,7 +1057,7 @@
     const go = (props, ms, ease) => key(props, ms, ease, true);
     // the ground shadow off while the glass flies (it has no ground), back on after
     const ground = (on, instant) => { el.ground.style.transition = instant ? "none" : "opacity .25s ease"; el.ground.style.opacity = on ? 1 : 0; };
-    return { svg, ...base, key, go, halt, kick, run, stop, ground };
+    return { svg, ...base, key, go, set, halt, kick, run, stop, ground };
   };
 
   // His handwritten name on hover was removed (3 Dec 2026, Jay); the code
@@ -1062,24 +1071,123 @@
       logoImg.replaceWith(fig.svg);
       const brand = fig.svg.closest(".nav__brand");
       // Five moves, picked at random, never the same one twice in a row.
-      const moves = [
-        async () => { await fig.chill(); await fig.relax(); },
-        fig.curious, fig.bounce, fig.shimmy, fig.doze,
-      ];
-      let busy = false, prev = -1;
+      // Run through fig.run() so the side eye below can cut one short.
+      const moves = ["chillOut", "curious", "bounce", "shimmy", "doze"];
+      let busy = false, prev = -1, eyeing = false, jumping = false, jumpTok = 0, backT = 0;
       const play = async () => {
-        if (busy) return;
+        if (busy || eyeing || jumping) return;
         busy = true;
         let i;
         do i = Math.floor(Math.random() * moves.length); while (i === prev);
         prev = i;
-        await moves[i]();
+        await fig.run(moves[i]);
         busy = false;
       };
+      const navEl = brand && brand.closest(".nav");
+      // Side eye (3 Dec 2026, Jay: "side eye emote when im hovering in the
+      // nav bar over links"): with a mouse over a nav link he stops whatever
+      // he's doing and gives it a sideways look, lids half down, leaning back
+      // a touch; the farther the link, the harder the look. Off the links he
+      // eases back to rest.
+      const lookAt = (a) => {
+        if (a === brand) return 0.5;                     // his own link (home): eyes front
+        const d = a.getBoundingClientRect(), f = fig.svg.getBoundingClientRect();
+        return 0.82 + 0.18 * clamp((d.left + d.width / 2 - (f.left + f.width / 2)) / 320, 0, 1);
+      };
+      const navLinks = navEl && navEl.querySelector(".nav__links");
+      if (navLinks && !coarse) {
+        const eye = (a) => {
+          clearTimeout(backT);
+          if (jumping) return;
+          if (!eyeing) { eyeing = true; fig.stop(); }
+          fig.key({ look: lookAt(a), lid: 0.5, perk: -0.12, wide: 0, lift: 0, squash: 0 }, 240, E.out);
+          fig.key({ tilt: -2.2, straw: -3 }, 420, E.inOut);
+        };
+        const unEye = () => {
+          backT = setTimeout(() => {
+            if (!eyeing) return;
+            eyeing = false;
+            fig.key({ look: 0, lid: 0, perk: 0, tilt: 0, straw: 0 }, 380, E.inOut);
+          }, 90);                                          // gliding from link to link doesn't flick him back
+        };
+        navLinks.addEventListener("pointerover", (e) => {
+          const a = e.pointerType === "mouse" && e.target.closest("a[href]");
+          if (a && navLinks.contains(a)) eye(a);
+        });
+        navLinks.addEventListener("pointerout", (e) => {
+          if (e.pointerType !== "mouse" || !e.target.closest("a[href]")) return;
+          const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("a[href]");
+          if (!to || !navLinks.contains(to)) unEye();
+        });
+      }
+      // Click (3 Dec 2026, Jay: "make it react on click and continues after
+      // the page loads"): clicking a nav link (or him) makes him jump, eyes
+      // wide on the link. Going to another page, the jump is noted
+      // (sessionStorage.hojiJump) and the next page's Hojicha starts in the
+      // air and lands: one jump across the page change. Staying on the page
+      // (Work on Home) he lands right here.
+      const AIR = { squash: -0.07, lift: -90, sip: 16, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
+      const land = async (me) => {
+        await fig.key({ squash: 0, lift: 0 }, 210, E.in);   // down
+        fig.kick(1.1);
+        fig.key({ sip: 0 }, 300, E.spring);
+        await fig.key({ squash: 0.08 }, 70, E.out);           // land
+        fig.key({ squash: 0 }, 320, E.spring);
+        await wait(280);
+        if (me !== jumpTok) return;
+        await fig.key({ look: 0, wide: 0, perk: 0 }, 380, E.inOut);
+        if (me !== jumpTok) return;
+        await fig.blink();
+        if (me === jumpTok) jumping = false;
+      };
+      const jump = async (look, leaving) => {
+        const me = ++jumpTok;
+        jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
+        fig.key({ look, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 }, 110, E.out);
+        await fig.key({ squash: 0.1, lift: 6 }, 100, E.inOut);   // crouch
+        if (me !== jumpTok) return;
+        fig.kick(-1.4);
+        fig.key({ sip: AIR.sip }, 220, E.out);                   // the straw floats up in the drink
+        await fig.key({ squash: AIR.squash, lift: AIR.lift }, 220, E.out);   // up
+        if (me !== jumpTok) return;
+        // Leaving the page he stays up while the next one loads, so the one
+        // jump lands there; if it takes over 1.2s he lands here after all.
+        await wait(leaving ? 1200 : 60);
+        if (me === jumpTok) land(me);
+      };
+      if (navEl) {
+        navEl.addEventListener("click", (e) => {
+          const a = e.target.closest("a[href]");
+          if (!a || !navEl.contains(a) || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
+          const look = lookAt(a);
+          const url = new URL(a.href, location.href);
+          const leaving = url.origin === location.origin && url.pathname !== location.pathname;
+          if (leaving) {
+            try { sessionStorage.hojiJump = JSON.stringify({ t: Date.now(), look }); } catch (err) {}
+          }
+          jump(look, leaving);
+        });
+        // Arriving from a click on the last page: start in the air, land.
+        try {
+          const j = JSON.parse(sessionStorage.hojiJump || "null");
+          sessionStorage.removeItem("hojiJump");
+          if (j && Date.now() - j.t < 4000 && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
+            fig.set({ ...AIR, look: j.look });
+            jumping = true;
+            const me = ++jumpTok;
+            requestAnimationFrame(() => requestAnimationFrame(() => land(me)));
+          }
+        } catch (err) {}
+        addEventListener("pageshow", (e) => { if (e.persisted) { jumpTok++; jumping = false; fig.key({ ...AIR, squash: 0, lift: 0, sip: 0, wide: 0, perk: 0, look: 0 }, 200, E.out); } });
+      }
       if (brand && !coarse) {
         brand.addEventListener("mouseenter", play);
         brand.addEventListener("focus", play);
       }
+      // And whenever the island changes shape (3 Dec 2026, Jay: "make hojicha
+      // do one of the moves when on hover, when nav close, minimize, just
+      // whenever the nav bar moves"): opening, folding, the phone menu.
+      document.addEventListener("nav:morph", play);
     }
   }
 
@@ -1460,7 +1568,12 @@
     const stepAny = (h) => (mode === "gone" ? stepGone(h) : step(h));
 
     const hinge = () => [100 + L1 * Math.sin(st[0]), rodY + drop + L1 * Math.cos(st[0])];
-    const scale = () => svg.clientWidth / 200;
+    // The lamp's size is cached (3 Dec 2026, mobile load): reading
+    // clientWidth after setting attributes forced a style pass and layout on
+    // every frame of the sway.
+    let sc = svg.clientWidth / 200;
+    if ("ResizeObserver" in window) new ResizeObserver(() => { sc = svg.clientWidth / 200; }).observe(svg);
+    const scale = () => sc;
     const draw = () => {
       const loose = mode === "gone";
       const t2 = loose && fly ? fly.a : st[2], deg = (-t2 * 180) / Math.PI;
@@ -2126,7 +2239,7 @@
     if (main) walk(main);
     // anything else on screen outside main (the footer on a short page) joins the first block
     const rest = [...document.body.children].filter((el) =>
-      !el.matches("main, .nav, .sky, .cursor, .intro, .cs-toc, .pdf-modal, script") && getComputedStyle(el).position !== "fixed" && shown(el));
+      !el.matches("main, .nav, .sky, .cursor, .cursor-trail, .intro, .cs-toc, .pdf-modal, .lamp-room, .lamp-key, script") && getComputedStyle(el).position !== "fixed" && shown(el));
     // Apple's StaggeredFadeIn values (Jay, 7 Nov 2026; briefly quicker on
     // 16 Nov, which Jay found too fast): rise 30px over 0.7s, fade over 0.9s,
     // easeInOutQuad, 0.15s apart.
@@ -2143,9 +2256,31 @@
     // stays dark, and once the lamp has lit, the back link, title and what's
     // on screen rise in one after another (demo panels keep their own wait).
     const html = document.documentElement;
-    const lampPage = document.body.matches(".page-side") && !document.body.hasAttribute("data-secret") && html.classList.contains("lamp-wait") && !html.classList.contains("lamp-lit");
-    const held = lampPage ? blocks.filter((el) => !el.matches(".side__demo") && !el.querySelector(".side__demo")) : [];
-    blocks.filter((el) => !dark.includes(el) && !held.includes(el)).forEach((el, i) => fadeUp(el, i, 30));
+    // Lamp audit (3 Dec 2026, Jay: nothing may show before the lamp): on every
+    // room page (the Playground too) nothing takes the normal arrival fade.
+    // Blocks with their own CSS wait (the Playground's heading and strip, the
+    // demo panels) are left to it; everything else on screen, the footer
+    // included, rises in once the lamp has lit. Before, the demo panels got
+    // the arrival fade as well, which showed them before the lamp and then
+    // blinked them off again.
+    const lampPage = document.body.matches(".page-side") && html.classList.contains("lamp-wait") && !html.classList.contains("lamp-lit");
+    const ownWait = (el) => dark.includes(el) || el.matches(".side__demo") || !!el.querySelector(".side__demo");
+    const held = lampPage ? [...blocks.filter((el) => !ownWait(el)), ...rest] : [];
+    // Starts once the first frame is on screen and the main thread is
+    // quiet (3 Dec 2026, Jay: page switches choppy on phones). Started at
+    // once, its clock ran through the load work, so on a phone the first
+    // frames were skipped and the blocks jumped partway in. Hidden until then.
+    const fading = lampPage ? [] : blocks.filter((el) => !dark.includes(el));
+    const restFading = lampPage ? [] : rest;
+    [...fading, ...restFading].forEach((el) => { el.style.opacity = "0"; });
+    const begin = () => {
+      fading.forEach((el, i) => { fadeUp(el, i, 30); el.style.opacity = ""; });
+      restFading.forEach((el) => { fadeUp(el, 0, 0); el.style.opacity = ""; });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if ("requestIdleCallback" in window) requestIdleCallback(begin, { timeout: 200 });
+      else setTimeout(begin, 0);
+    }));
     if (held.length) {
       held.forEach((el) => { el.style.opacity = "0"; });
       const go = () => held.forEach((el, i) => {
@@ -2159,7 +2294,6 @@
         mo.observe(html, { attributes: true, attributeFilter: ["class"] });
       }
     }
-    rest.forEach((el) => fadeUp(el, 0, 0));
   }
   if (workLink && workSec) {
     let gliding = 0;
@@ -2291,19 +2425,10 @@
     addEventListener("resize", () => { thumb.classList.add("no-t"); place(current); requestAnimationFrame(() => thumb.classList.remove("no-t")); });
 
     /* ---------- Liquid glass drop (3 Dec 2026, Jay pasted a Liquid Glass
-       hover brief: one glass bubble that travels between the links like a
-       droplet pulled by the cursor). Hover (mouse only) and keyboard focus.
-       Its two ends are springs: the end in the direction of travel is stiff
-       and a little bouncy, the trailing end soft and slow, so it stretches
-       more the faster you go, then gathers and settles with a slight
-       overshoot (about 0.4 to 0.5s). While you're over a link it leans a
-       little towards the cursor. Every frame its outline is drawn as one SVG
-       path: a full round front, a trailing end that narrows into a teardrop
-       as it stretches, joined by smooth S-curves, and it thins a touch as
-       it stretches (keeping its volume) and fattens as it squashes. At rest
-       it is exactly the 36px pill of the segments. Wide screens only (the
-       phone menu is a list). Reduced motion: it jumps and fades, no
-       stretch. */
+       hover brief). Hover (mouse only) and keyboard focus. At rest it is the
+       pressed-in segment on the current page; over the links it is one drop
+       of clear glass that follows the cursor (details below). Wide screens
+       only (the phone menu is a list). Reduced motion: it jumps and fades. */
     const NS = "http://www.w3.org/2000/svg";
     const drop = document.createElementNS(NS, "svg");
     drop.setAttribute("class", "nav__drop");
@@ -2346,11 +2471,15 @@
         '<stop offset="0" stop-color="#fff" stop-opacity=".4"/>' +
         '<stop offset=".4" stop-color="#fff" stop-opacity=".1"/>' +
         '<stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>' +
+      // the rim keeps only its outer half: where the liquid's parts overlap, no seams
+      '<mask id="nd-out" maskUnits="userSpaceOnUse" x="-400" y="-200" width="3000" height="440">' +
+        '<rect x="-400" y="-200" width="3000" height="440" fill="#fff"/><path class="nav__drop-cut" fill="#000"/></mask>' +
       '</defs>' +
       '<path class="nav__drop-shadow" fill="#000" fill-opacity=".3" filter="url(#nd-sh)" transform="translate(0 2)"/>' +
-      '<path class="nav__drop-dark" fill="url(#nd-dark)" stroke="url(#nd-dark-rim)" stroke-width="1" filter="url(#nd-in)"/>' +
+      '<path class="nav__drop-dark" fill="url(#nd-dark)" filter="url(#nd-in)"/>' +
+      '<path class="nav__drop-dark-rim" fill="none" stroke="url(#nd-dark-rim)" stroke-width="2" mask="url(#nd-out)"/>' +
       '<path class="nav__drop-body" fill="url(#nd-fill)"/>' +
-      '<path class="nav__drop-rim" fill="none" stroke="url(#nd-rim)" stroke-width="1"/>' +
+      '<path class="nav__drop-rim" fill="none" stroke="url(#nd-rim)" stroke-width="2" mask="url(#nd-out)"/>' +
       '<ellipse class="nav__drop-spec" fill="url(#nd-spec)"/>';
     thumb.after(drop);
     const dBody = drop.querySelector(".nav__drop-body");
@@ -2358,23 +2487,35 @@
     const dSpec = drop.querySelector(".nav__drop-spec");
     const dShadow = drop.querySelector(".nav__drop-shadow");
     const dDark = drop.querySelector(".nav__drop-dark");
+    const dCut = drop.querySelector(".nav__drop-cut");
+    const dDarkRim = drop.querySelector(".nav__drop-dark-rim");
     const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dWide = matchMedia("(min-width: 721px)");
     const HB = 36, CY = 18;                                // the segments' height and middle
-    const LEAD = { k: 420, z: 0.64 }, TRAIL = { k: 150, z: 0.86 }, REST = { k: 300, z: 0.72 };
+    // One drop of liquid glass that follows the cursor (3 Dec 2026, Jay: "no
+    // split, just liquid glass following cursor"). While the pointer is over
+    // the links the drop's goal is the link under it, sized to that link but
+    // pulled well towards the cursor, so it glides along with the pointer
+    // and is handed on from link to link without jumping. Its two ends are
+    // springs: the end in the direction of travel stiff and a little bouncy,
+    // the trailing end soft, so it stretches more the faster you go, the
+    // trailing end narrowing into a teardrop, then gathers and settles with
+    // a slight overshoot; it thins a touch as it stretches and fattens as it
+    // squashes. At rest it is exactly the 36px pill of the segments.
+    const LEAD = { k: 420, z: 0.64 }, TRAIL = { k: 300, z: 0.82 }, REST = { k: 300, z: 0.72 };
     let L = 0, R = 0, vL = 0, vR = 0, alpha = 0, want = 0, dk = 0;   // dk: how much of the pressed-in look
     const dkWant = () => (current && target === current ? 1 : 0);
     let target = null, cx = null, side = 1, raf = 0, last = 0, gather = false;
-
     const goal = () => {
       if (!target) return null;
       let l = target.offsetLeft, w = target.offsetWidth;
       if (gather) { const c = l + w / 2; w = Math.max(HB * 0.8, w * 0.55); l = c - w / 2; }
       let r = l + w;
-      if (cx != null && !gather) {                         // lean towards the cursor
+      if (cx != null && !gather) {                         // follows the cursor, held loosely by its link
         const c = l + w / 2;
-        const pull = Math.max(-w * 0.12, Math.min(w * 0.12, (cx - c) * 0.16));
+        const pull = Math.max(-w * 0.42, Math.min(w * 0.42, (cx - c) * 0.6));
         l += pull; r += pull;
-        if (pull > 0) r += pull * 0.5; else l += pull * 0.5;
+        if (pull > 0) r += pull * 0.25; else l += pull * 0.25;   // the side nearest the cursor reaches out
       }
       return [l, r];
     };
@@ -2385,7 +2526,7 @@
     };
     const path = (x0, x1, h, rT, lead) => {
       // drawn with the round front on the right, then mirrored if it leads left
-      let rL = h / 2, w = x1 - x0;
+      const rL = h / 2, w = x1 - x0;
       let kx = 1;
       if (w < rL + rT) kx = Math.max(w, 1) / (rL + rT);
       const rxL = rL * kx, rxT = rT * kx;
@@ -2403,16 +2544,16 @@
       const g = goal();
       const tw = g ? g[1] - g[0] : R - L;
       const w = R - L;
-      const s = (w - tw) / Math.max(tw, 1);                 // stretch (+) or squash (-)
+      const s = (w - tw) / Math.max(tw, 1);                // stretch (+) or squash (-)
       const h = HB * Math.max(0.8, Math.min(1.08, 1 - 0.2 * s));
       const vc = (vL + vR) / 2;
       if (Math.abs(vc) > 25) side = vc > 0 ? 1 : -1;
       const taper = Math.max(0, Math.min(1, s / 0.9));
       const rT = (h / 2) * (1 - 0.34 * taper);
       const d = path(L, R, h, rT, side);
-      for (const el of [dBody, dRim, dShadow, dDark]) el.setAttribute("d", d);
+      for (const el of [dBody, dRim, dShadow, dDark, dDarkRim, dCut]) el.setAttribute("d", d);
       const glass = 1 - dk;
-      dDark.style.opacity = dk.toFixed(3);
+      dDark.style.opacity = dDarkRim.style.opacity = dk.toFixed(3);
       dBody.style.opacity = dRim.style.opacity = dShadow.style.opacity = glass.toFixed(3);
       // a thin glint along the top, sliding a little towards the front as it moves
       const sw = Math.max(10, (w - h) * 0.9 + h * 0.5), sx = (L + R) / 2 + side * Math.min(8, Math.abs(vc) / 90);
@@ -2491,13 +2632,12 @@
       L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0;
       draw();
     };
-    const dWide = matchMedia("(min-width: 721px)");
     links.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       const r = links.getBoundingClientRect();
       cx = (e.clientX - r.left) * (links.offsetWidth / (r.width || 1));
       const l = e.target.closest && e.target.closest(".nav__link");
-      if (l && l !== target) show(l);
+      if (l && (l !== target || !want)) show(l);
       else if (target && want) run();
     }, { passive: true });
     const keyed = () => { const a = document.activeElement; return a && links.contains(a) && a.matches(":focus-visible") ? a : null; };
@@ -2615,6 +2755,7 @@
       change();
       const b = island.getBoundingClientRect();
       if (Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5) return;
+      if (cls !== "is-unfurl") document.dispatchEvent(new Event("nav:morph"));   // Hojicha plays a move (not after the intro, he's just landed)
       island.classList.add("is-morphing");
       island.style.transition = "none";
       island.style.width = `${a.width}px`; island.style.height = `${a.height}px`;

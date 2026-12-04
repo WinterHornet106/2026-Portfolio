@@ -7,7 +7,7 @@
        plays. Failsafe: the page shows after 4s. -->
   <script>try{if(/[?&]intro\b/.test(location.search)){var r=document.documentElement;r.classList.add("has-intro");setTimeout(function(){r.classList.remove("has-intro")},4000)}}catch(e){}</script>
   <!-- Side pages: cards wait in the dark until the lamp settles (main.js adds lamp-lit); failsafe shows them after 4s. -->
-  <script>try{var h=document.documentElement;h.classList.add("lamp-wait");setTimeout(function(){h.classList.add("lamp-lit")},4000)}catch(e){}</script>
+  <script>try{var h=document.documentElement;h.classList.add("lamp-wait");var f=function(){if(!document.querySelector(".lamp-room"))h.classList.add("lamp-lit")};addEventListener("load",f);setTimeout(f,12000)}catch(e){}</script>
   <title>Hojicha Mascot · Jay Ho</title>
   <meta name="description" content="Hojicha Mascot by Jay Ho: the animated cup behind jayho.fyi, a posable rig with a live liquid simulation and spring-driven moves." />
   <meta property="og:type" content="website" />
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="assets/styles.css?v=20261205o" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261206b" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
 </head>
@@ -120,6 +120,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div><p class="foot__copy">&copy; Jay Ho</p></div>
   </footer>
 
-  <script src="assets/main.js?v=20261205o"></script>
+  <script src="assets/main.js?v=20261206b"></script>
 </body>
 </html>
