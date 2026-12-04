@@ -5027,7 +5027,10 @@
     };
     // where the dot is when: eases off the start, slows into the low point,
     // holds there, climbs back and settles at the next pickup
-    const T = [0.45, 1.2, 2.1, 2.5, 3.1, 3.5, 4.15, 4.75];
+    // The whole story plays in about 2.6s (3 Dec 2026, Jay: it "takes too
+    // long"; it was 4.75s): every time below is scaled by F.
+    const F = 0.55;
+    const T = [0.45, 1.2, 2.1, 2.5, 3.1, 3.5, 4.15, 4.75].map((t) => t * F);
     const X = [0, 150, 320, 396, 396, 460, 640, 792];
     const d = T.slice(1).map((t, k) => (X[k + 1] - X[k]) / (t - T[k]));
     const m = T.map((_, k) => (k === 0 || k === T.length - 1 || d[k - 1] * d[k] <= 0 ? 0 : 2 / (1 / d[k - 1] + 1 / d[k])));
@@ -5051,17 +5054,17 @@
       const R = dg.closest(".dg-narrow") ? 5 / s : 6;
       // what happens where: [x reached or time passed, action], once each
       const at = [
-        [{ t: 0.15 }, () => zones[0].classList.add("on", "now")],
-        ...items[0].map((li, i) => [{ t: 0.55 + i * 0.12 }, () => li.classList.add("on")]),
+        [{ t: 0.15 * F }, () => zones[0].classList.add("on", "now")],
+        ...items[0].map((li, i) => [{ t: (0.55 + i * 0.12) * F }, () => li.classList.add("on")]),
         [{ x: 175 }, () => zones[1].classList.add("on", "now")],
         [{ x: 192 }, () => zones[0].classList.remove("now")],
         ...items[1].slice(0, 3).map((li, i) => [{ x: 235 + i * 50 }, () => li.classList.add("on")]),
-        [{ t: 2.6 }, () => items[1][3] && items[1][3].classList.add("on")],
-        [{ t: 2.8 }, () => dg.classList.add("care-gap")],
+        [{ t: 2.6 * F }, () => items[1][3] && items[1][3].classList.add("on")],
+        [{ t: 2.8 * F }, () => dg.classList.add("care-gap")],
         [{ x: 588 }, () => zones[2].classList.add("on", "now")],
         [{ x: 602 }, () => zones[1].classList.remove("now")],
         ...items[2].map((li, i) => [{ x: 655 + i * 45 }, () => li.classList.add("on")]),
-        [{ t: 5.4 }, () => zones[2].classList.remove("now")],
+        [{ t: 5.4 * F }, () => zones[2].classList.remove("now")],
       ];
       const t0 = performance.now();
       const frame = (now) => {
@@ -5072,20 +5075,20 @@
           if (fn && (w.t != null ? t >= w.t : x >= w.x && t > T[0])) { fn(); at[i][1] = null; }
         }
         clip.setAttribute("width", (x + 1).toFixed(1));
-        const pop = t < 0.3 ? 0 : back(Math.min(1, (t - 0.3) / 0.4));
+        const pop = t < 0.3 * F ? 0 : back(Math.min(1, (t - 0.3 * F) / (0.4 * F)));
         const red = Math.max(0, Math.min(1, (y - 148) / 20));
         dot.setAttribute("cx", x.toFixed(2)); dot.setAttribute("cy", y.toFixed(2));
         dot.setAttribute("r", (R * pop).toFixed(2));
         dot.setAttribute("fill", mix(red * red * (3 - 2 * red)));
         // one slow ring out from the dot while it waits at the bottom
-        const ph = (t - 2.65) / 0.75;
+        const ph = (t - 2.65 * F) / (0.75 * F);
         halo.setAttribute("cx", x.toFixed(2)); halo.setAttribute("cy", y.toFixed(2));
         if (ph > 0 && ph < 1) {
           halo.setAttribute("r", (R * (1 + 2.2 * ph)).toFixed(2));
           halo.setAttribute("fill", mix(1));
           halo.style.opacity = (0.32 * (1 - ph)).toFixed(3);
         } else halo.style.opacity = 0;
-        if (t < 5.5) requestAnimationFrame(frame);
+        if (t < 5.5 * F) requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
     };
