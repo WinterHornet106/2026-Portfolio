@@ -6477,3 +6477,45 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 .nav__now > span { display: block; white-space: nowrap; transform-origin: 50% 50% -9px; backface-visibility: hidden; }
 @keyframes nav-now-show { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nav__island .nav__now, .nav__now > span { animation: none !important; } }
+
+/* ---------- Replay on the animated diagrams (4 Dec 2026, Jay: "add a replay button in every animated graph") ----------
+   A small white round button in the grey card's top-right corner (the
+   titles sit top-left), in the HTML with `hidden`; main.js shows it, and it
+   fades in once the diagram has played. The arrow turns once on a click.
+   .dg-reset (set for one frame by main.js) snaps the diagram back to its
+   first frame before it plays again. Reduced motion and no JS: hidden. */
+.cs-diagram { position: relative; }
+.cs-diagram__replay {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fff; color: var(--ink-3);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px rgb(0 0 0 / .06);
+  cursor: pointer;
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--duration-standard) var(--ease-standard), visibility 0s linear var(--duration-standard),
+    color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-out);
+}
+.cs-diagram__replay[hidden] { display: none; }
+.cs-diagram__replay::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.cs-diagram__replay svg { width: 16px; height: 16px; }
+.cs-diagram.is-played .cs-diagram__replay {
+  opacity: 1; visibility: visible;
+  transition: opacity var(--duration-slow) var(--ease-standard) 1.2s, visibility 0s linear 1.2s,
+    color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-out);
+}
+.cs-diagram__replay:hover { color: var(--ink); }
+.cs-diagram__replay:active { transform: scale(.94); }
+.cs-diagram__replay.is-spin svg { animation: dg-replay-spin .6s cubic-bezier(.25,.8,.3,1); }
+@keyframes dg-replay-spin { from { transform: rotate(-360deg); } to { transform: none; } }
+.dg-reset, .dg-reset *, .dg-reset::before, .dg-reset::after, .dg-reset *::before, .dg-reset *::after { transition: none !important; animation: none !important; }
+@media (pointer: coarse) { .cs-diagram__replay { top: 8px; right: 8px; width: 36px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .cs-diagram__replay { display: none !important; } }
+
+/* ---------- MEC's screen strip enlarges with no white behind it (4 Dec 2026, Jay: "i dont like the white background") ----------
+   The viewer gives every picture a white backing (screenshots with
+   transparency, like CarePath's header, need it). Pictures marked
+   data-zoom-bare skip it, so the phones sit straight on the dark backdrop. */
+.zoom__img.zoom__img--bare { background: none; border-radius: 0; }
+/* the backdrop is see-through (88%), which showed the page between the phones; solid behind a bare picture */
+.zoom:has(.zoom__img--bare) { background: rgb(10 14 22); }
