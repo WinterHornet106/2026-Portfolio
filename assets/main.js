@@ -1243,11 +1243,293 @@
       } catch {}
     };
     keys.forEach((b) => b.addEventListener("click", () => press(b.dataset.key)));
+    // the nav's liquid glass drop: rests on the chosen sound, follows the pointer (3 Dec 2026, Jay)
+    const packRow = fidget.querySelector(".fidget__packs");
+    const packDrop = packRow && packs.length ? makeLiquidDrop(packRow, packs, {
+      id: "pd", sel: "[data-pack]", measure: true, cls: "ctl-drop",
+      current: packs.find((x) => x.getAttribute("aria-checked") === "true"),
+    }) : null;
     packs.forEach((b) => b.addEventListener("click", () => {
       pack = b.dataset.pack;
       packs.forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      if (packDrop) packDrop.setCurrent(b);
       press("0", false);
     }));
+  }
+
+  /* ---------- Liquid glass drop, shared (3 Dec 2026). The nav's drop, made
+     reusable for the side pages' controls (Jay: "add the nav bubble on the
+     pill buttons"). links: the row; linkEls: its segments; opts: current
+     (the segment it rests on), sel (segment selector), after (insert the
+     SVG after this, else first in the row), wide (a matchMedia it needs,
+     else always), measure (size it to the segments), cls (extra class),
+     onCurrent, id (prefix for its mask). */
+  function makeLiquidDrop(links, linkEls, opts) {
+    const id = opts.id || "nd";
+    let current = opts.current || null;
+    const NS = "http://www.w3.org/2000/svg";
+    const drop = document.createElementNS(NS, "svg");
+    drop.setAttribute("class", "nav__drop");
+    drop.setAttribute("aria-hidden", "true");
+    drop.innerHTML =
+      '<defs>' +
+      '<linearGradient id="nd-fill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".2"/>' +
+        '<stop offset=".5" stop-color="#fff" stop-opacity=".07"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".13"/></linearGradient>' +
+      '<linearGradient id="nd-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".62"/>' +
+        '<stop offset=".3" stop-color="#fff" stop-opacity=".1"/>' +
+        '<stop offset=".72" stop-color="#fff" stop-opacity=".04"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".34"/></linearGradient>' +
+      '<radialGradient id="nd-spec" cx=".5" cy=".5" r=".5">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".5"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      // the pressed-in look it wears at rest on the current page
+      '<linearGradient id="nd-dark" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#04080c" stop-opacity=".5"/>' +
+        '<stop offset="1" stop-color="#0e141a" stop-opacity=".34"/></linearGradient>' +
+      '<linearGradient id="nd-dark-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#000" stop-opacity=".22"/>' +
+        '<stop offset=".75" stop-color="#000" stop-opacity=".16"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>' +
+      '<filter id="nd-in" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">' +
+        '<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>' +
+        '<feOffset dy="1.5"/><feGaussianBlur stdDeviation="1.5" result="bl"/>' +
+        '<feFlood flood-color="#000" flood-opacity=".42"/><feComposite in2="bl" operator="in"/>' +
+        '<feComposite in2="SourceAlpha" operator="in" result="ins"/>' +
+        '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ins"/></feMerge></filter>' +
+      '<filter id="nd-sh" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      // on the dark pages the resting segment is lit instead of pressed in (CSS swaps it)
+      '<linearGradient id="nd-lift" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".22"/>' +
+        '<stop offset=".55" stop-color="#fff" stop-opacity=".13"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".17"/></linearGradient>' +
+      '<linearGradient id="nd-lift-rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".4"/>' +
+        '<stop offset=".4" stop-color="#fff" stop-opacity=".1"/>' +
+        '<stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>' +
+      // the rim keeps only its outer half: where the liquid's parts overlap, no seams
+      '<mask id="' + id + '-out" maskUnits="userSpaceOnUse" x="-400" y="-200" width="3000" height="440">' +
+        '<rect x="-400" y="-200" width="3000" height="440" fill="#fff"/><path class="nav__drop-cut" fill="#000"/></mask>' +
+      '</defs>' +
+      '<path class="nav__drop-shadow" fill="#000" fill-opacity=".3" filter="url(#nd-sh)" transform="translate(0 2)"/>' +
+      '<path class="nav__drop-dark" fill="url(#nd-dark)" filter="url(#nd-in)"/>' +
+      '<path class="nav__drop-dark-rim" fill="none" stroke="url(#nd-dark-rim)" stroke-width="2" mask="url(#' + id + '-out)"/>' +
+      '<path class="nav__drop-body" fill="url(#nd-fill)"/>' +
+      '<path class="nav__drop-rim" fill="none" stroke="url(#nd-rim)" stroke-width="2" mask="url(#' + id + '-out)"/>' +
+      '<ellipse class="nav__drop-spec" fill="url(#nd-spec)"/>';
+    if (opts.after) opts.after.after(drop); else links.prepend(drop);
+    if (opts.cls) drop.classList.add(opts.cls);
+    const dBody = drop.querySelector(".nav__drop-body");
+    const dRim = drop.querySelector(".nav__drop-rim");
+    const dSpec = drop.querySelector(".nav__drop-spec");
+    const dShadow = drop.querySelector(".nav__drop-shadow");
+    const dDark = drop.querySelector(".nav__drop-dark");
+    const dCut = drop.querySelector(".nav__drop-cut");
+    const dDarkRim = drop.querySelector(".nav__drop-dark-rim");
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dWide = opts.wide || { matches: true, addEventListener() {} };
+    let HB = 36, CY = 18;                                  // the segments' height and middle
+    // controls other than the nav measure their own segments
+    const measure = () => {
+      if (!opts.measure || !linkEls[0]) return;
+      HB = linkEls[0].offsetHeight || 36; CY = HB / 2;
+      drop.style.top = `${linkEls[0].offsetTop}px`; drop.style.height = `${HB}px`;
+    };
+    measure();
+    // One drop of liquid glass that follows the cursor (3 Dec 2026, Jay: "no
+    // split, just liquid glass following cursor"). While the pointer is over
+    // the links the drop's goal is the link under it, sized to that link but
+    // pulled well towards the cursor, so it glides along with the pointer
+    // and is handed on from link to link without jumping. Its two ends are
+    // springs: the end in the direction of travel stiff and a little bouncy,
+    // the trailing end soft, so it stretches more the faster you go, the
+    // trailing end narrowing into a teardrop, then gathers and settles with
+    // a slight overshoot; it thins a touch as it stretches and fattens as it
+    // squashes. At rest it is exactly the 36px pill of the segments.
+    const LEAD = { k: 420, z: 0.64 }, TRAIL = { k: 420, z: 0.84 }, REST = { k: 300, z: 0.72 };   // trailing end k 300 until 3 Dec 2026: shorter stretch
+    let L = 0, R = 0, vL = 0, vR = 0, alpha = 0, want = 0, dk = 0;   // dk: how much of the pressed-in look
+    const dkWant = () => (current && target === current ? 1 : 0);
+    let target = null, cx = null, side = 1, raf = 0, last = 0, gather = false;
+    const goal = () => {
+      if (!target) return null;
+      let l = target.offsetLeft, w = target.offsetWidth;
+      if (gather) { const c = l + w / 2; w = Math.max(HB * 0.8, w * 0.55); l = c - w / 2; }
+      let r = l + w;
+      if (cx != null && !gather) {                         // follows the cursor, held loosely by its link
+        const c = l + w / 2;
+        const pull = Math.max(-w * 0.2, Math.min(w * 0.2, (cx - c) * 0.35));   // a gentle lean (was 0.42 of the width at 0.6)
+        l += pull; r += pull;
+        if (pull > 0) r += pull * 0.15; else l += pull * 0.15;   // the side nearest the cursor reaches out
+      }
+      // contained by the bar (3 Dec 2026, Jay: "don't let me spill out"):
+      // pulled past an end, it presses against it and squishes instead
+      const nat = r - l, [lo, hi] = bounds();
+      if (l < lo) { l = lo; r = Math.max(r, lo + HB * 0.75); }
+      if (r > hi) { r = hi; l = Math.min(l, hi - HB * 0.75); }
+      return [l, r, nat];
+    };
+    const bounds = () => {
+      const a = linkEls[0], z = linkEls[linkEls.length - 1];
+      return a ? [a.offsetLeft, z.offsetLeft + z.offsetWidth] : [-Infinity, Infinity];
+    };
+    const spring = (x, v, t, p, dt) => {
+      const c = 2 * p.z * Math.sqrt(p.k);
+      v += (p.k * (t - x) - c * v) * dt;
+      return [x + v * dt, v];
+    };
+    const path = (x0, x1, h, rT, lead) => {
+      // drawn with the round front on the right, then mirrored if it leads left
+      const rL = h / 2, w = x1 - x0;
+      let kx = 1;
+      if (w < rL + rT) kx = Math.max(w, 1) / (rL + rT);
+      const rxL = rL * kx, rxT = rT * kx;
+      const a = x0 + rxT, b = x1 - rxL, d = Math.max(0, b - a) * 0.42;
+      const X = (u) => (lead > 0 ? u : x0 + x1 - u);
+      const sw = lead > 0 ? 1 : 0;
+      const f = (n) => n.toFixed(2);
+      return `M${f(X(a))} ${f(CY - rT)}` +
+        `C${f(X(a + d))} ${f(CY - rT)} ${f(X(b - d))} ${f(CY - rL)} ${f(X(b))} ${f(CY - rL)}` +
+        `A${f(rxL)} ${f(rL)} 0 0 ${sw} ${f(X(b))} ${f(CY + rL)}` +
+        `C${f(X(b - d))} ${f(CY + rL)} ${f(X(a + d))} ${f(CY + rT)} ${f(X(a))} ${f(CY + rT)}` +
+        `A${f(rxT)} ${f(rT)} 0 0 ${sw} ${f(X(a))} ${f(CY - rT)}Z`;
+    };
+    const draw = () => {
+      const g = goal();
+      const tw = g ? g[2] || g[1] - g[0] : R - L;          // squished against an end, it fattens a touch
+      const w = R - L;
+      const s = (w - tw) / Math.max(tw, 1);                // stretch (+) or squash (-)
+      const h = HB * Math.max(0.8, Math.min(1.08, 1 - 0.2 * s));
+      const vc = (vL + vR) / 2;
+      if (Math.abs(vc) > 25) side = vc > 0 ? 1 : -1;
+      const taper = Math.max(0, Math.min(1, s / 0.9));
+      const rT = (h / 2) * (1 - 0.34 * taper);
+      const d = path(L, R, h, rT, side);
+      for (const el of [dBody, dRim, dShadow, dDark, dDarkRim, dCut]) el.setAttribute("d", d);
+      const glass = 1 - dk;
+      dDark.style.opacity = dDarkRim.style.opacity = dk.toFixed(3);
+      dBody.style.opacity = dRim.style.opacity = dShadow.style.opacity = glass.toFixed(3);
+      // a thin glint along the top, sliding a little towards the front as it moves
+      const sw = Math.max(10, (w - h) * 0.9 + h * 0.5), sx = (L + R) / 2 + side * Math.min(8, Math.abs(vc) / 90);
+      dSpec.setAttribute("cx", sx.toFixed(2));
+      dSpec.setAttribute("cy", (CY - h * 0.4).toFixed(2));
+      dSpec.setAttribute("rx", (sw / 2).toFixed(2));
+      dSpec.setAttribute("ry", (h * 0.045).toFixed(2));
+      dSpec.style.opacity = (glass * Math.min(1, 0.45 + Math.abs(vc) / 1100)).toFixed(3);
+      drop.style.opacity = alpha.toFixed(3);
+    };
+    const tick = (now) => {
+      const dtAll = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      const g = goal();
+      if (g) {
+        const steps = Math.ceil(dtAll / (1 / 240)), dt = dtAll / steps;
+        for (let i = 0; i < steps; i++) {
+          const dc = (g[0] + g[1]) / 2 - (L + R) / 2;
+          const dir = Math.abs(dc) < 0.5 ? 0 : Math.sign(dc);
+          const pl = dir === 0 ? REST : dir < 0 ? LEAD : TRAIL;
+          const pr = dir === 0 ? REST : dir > 0 ? LEAD : TRAIL;
+          [L, vL] = spring(L, vL, g[0], pl, dt);
+          [R, vR] = spring(R, vR, g[1], pr, dt);
+          const [lo, hi] = bounds();                         // the bar's ends are walls: no bounce through them
+          if (L < lo) { L = lo; if (vL < 0) vL = 0; }
+          if (R > hi) { R = hi; if (vR > 0) vR = 0; }
+        }
+      }
+      // fade: quick in, slower out so it visibly dissolves where it lands
+      const rate = want > alpha ? 9 : gather ? 4.2 : 6;
+      alpha += (want - alpha) * (1 - Math.exp(-rate * dtAll));
+      alpha = Math.max(0, Math.min(1, alpha));
+      if (want === 0 && alpha < 0.01) alpha = 0;
+      // lightens to clear glass as it leaves home, darkens as it settles back
+      const dt2 = dkWant();
+      const near = g ? Math.max(0, 1 - (Math.abs(g[0] - L) + Math.abs(g[1] - R)) / 40) : 1;
+      dk += (dt2 * near - dk) * (1 - Math.exp(-(dt2 > dk ? 7 : 12) * dtAll));
+      draw();
+      const still = !g || (Math.abs(vL) < 2 && Math.abs(vR) < 2 && Math.abs(g[0] - L) < 0.3 && Math.abs(g[1] - R) < 0.3);
+      if (still && Math.abs(want - alpha) < 0.005 && Math.abs(dkWant() - dk) < 0.005) {
+        if (g) { L = g[0]; R = g[1]; vL = vR = 0; }
+        alpha = want; dk = dkWant(); draw(); raf = 0;
+        if (!want) { target = null; gather = false; }
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const show = (l) => {
+      if (!dWide.matches) return;
+      if (alpha < 0.05 || !target) {                       // appears: from the pressed segment, or as a droplet at the cursor
+        if (current && motion && !gather) { L = current.offsetLeft; R = L + current.offsetWidth; }
+        else {
+          const c = cx != null ? cx : l.offsetLeft + l.offsetWidth / 2;
+          L = c - HB * 0.4; R = c + HB * 0.4;
+          const [lo, hi] = bounds();
+          if (L < lo) { R += lo - L; L = lo; }
+          if (R > hi) { L -= R - hi; R = hi; }
+        }
+        vL = vR = 0;
+      }
+      target = l; want = 1; gather = false;
+      if (!motion) { L = l.offsetLeft; R = L + l.offsetWidth; vL = vR = 0; alpha = 1; dk = dkWant(); draw(); return; }
+      run();
+    };
+    const hide = () => {
+      cx = null;
+      if (current) {                                       // flows home and becomes the pressed segment again
+        target = current; want = 1; gather = false;
+        if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0; alpha = 1; dk = 1; draw(); return; }
+        run(); return;
+      }
+      want = 0;
+      if (!motion) { alpha = 0; target = null; draw(); return; }
+      gather = true;                                       // Home: draws itself in where it is and fades
+      run();
+    };
+    // at rest it sits on the current page as the pressed-in segment
+    const home = () => {
+      if (!current || !dWide.matches || raf || (target && target !== current)) return;
+      target = current; want = alpha = dk = 1; cx = null;
+      L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0;
+      draw();
+    };
+    links.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = links.getBoundingClientRect();
+      cx = (e.clientX - r.left) * (links.offsetWidth / (r.width || 1));
+      // in the bar's edges and gaps (not over a segment) it goes with the segment under that x
+      const l = (e.target.closest && e.target.closest(opts.sel)) ||
+        linkEls.reduce((m, x) => {
+          const d = Math.max(0, x.offsetLeft - cx, cx - (x.offsetLeft + x.offsetWidth));
+          return !m || d < m.d ? { x, d } : m;
+        }, null)?.x;
+      if (l && (l !== target || !want)) show(l);
+      else if (target && want) run();
+    }, { passive: true });
+    const keyed = () => { const a = document.activeElement; return a && links.contains(a) && a.matches(":focus-visible") ? a : null; };
+    links.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      cx = null;
+      const k = keyed();
+      if (k) show(k); else hide();                         // back to the keyboard's link, if there is one
+    });
+    linkEls.forEach((l) => l.addEventListener("focus", () => { if (l.matches(":focus-visible")) { cx = null; show(l); } }));
+    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement) && !links.matches(":hover")) hide(); }, 0));
+    addEventListener("resize", () => { measure(); if (target && !raf) { const g = goal(); if (g) { [L, R] = g; draw(); } } else home(); });
+    dWide.addEventListener("change", home);
+    home();
+    const setCurrent = (l) => {
+      if (l === current) return;
+      current = l; if (opts.onCurrent) opts.onCurrent(l);
+      if (links.matches(":hover") || keyed()) return;   // the pointer's own move takes it there
+      if (!current) { hide(); return; }
+      if (alpha < 0.05 && !raf) { target = null; home(); return; }
+      target = current; want = 1; gather = false; cx = null;
+      if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; alpha = dk = 1; draw(); return; }
+      run();
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf && target === current) { target = null; home(); } });
+    return { setCurrent, home: () => { measure(); home(); } };
   }
 
   // ---------- Side projects: the lamp (16 Nov 2026, Jay) ----------
@@ -1734,6 +2016,16 @@
     hojiStage.querySelector(".hoji-stage__fig").replaceChildren(fig.svg);
     const buttons = [...document.querySelectorAll("[data-move]")];
     const names = buttons.map((b) => b.dataset.move);
+    // the nav's liquid glass drop over the moves: follows the pointer and
+    // rests on the move that's playing (3 Dec 2026, Jay)
+    const moveRow = document.querySelector(".hoji-moves");
+    const moveDrop = moveRow && buttons.length ? makeLiquidDrop(moveRow, buttons, {
+      id: "md", sel: "[data-move]", measure: true, cls: "ctl-drop",
+    }) : null;
+    const mark = (name) => {
+      buttons.forEach((b) => b.classList.toggle("is-on", b.dataset.move === name));
+      if (moveDrop) moveDrop.setCurrent(buttons.find((b) => b.dataset.move === name) || null);
+    };
     let prev = "", token = 0, busy = false;
     const REST = { look: 0, lid: 0, wide: 0, perk: 0, tilt: 0, lift: 0, squash: 0, straw: 0, sip: 0 };
     // Only the latest move owns the highlight: a move cut short by a newer
@@ -1741,14 +2033,14 @@
     // move is eased back to rest first so no half-done pose carries over.
     const perform = async (name) => {
       const me = ++token;
-      buttons.forEach((b) => b.classList.toggle("is-on", b.dataset.move === name));
+      mark(name);
       if (busy) { fig.stop(); await fig.go(REST, 160, E.out); }
       if (me !== token) return;
       busy = true;
       await fig.run(name);
       if (me !== token) return;
       busy = false;
-      buttons.forEach((b) => b.classList.remove("is-on"));
+      mark(null);
     };
     buttons.forEach((b) => b.addEventListener("click", () => perform(b.dataset.move)));
     hojiStage.addEventListener("click", () => {
@@ -2429,241 +2721,12 @@
        pressed-in segment on the current page; over the links it is one drop
        of clear glass that follows the cursor (details below). Wide screens
        only (the phone menu is a list). Reduced motion: it jumps and fades. */
-    const NS = "http://www.w3.org/2000/svg";
-    const drop = document.createElementNS(NS, "svg");
-    drop.setAttribute("class", "nav__drop");
-    drop.setAttribute("aria-hidden", "true");
-    drop.innerHTML =
-      '<defs>' +
-      '<linearGradient id="nd-fill" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".2"/>' +
-        '<stop offset=".5" stop-color="#fff" stop-opacity=".07"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity=".13"/></linearGradient>' +
-      '<linearGradient id="nd-rim" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".62"/>' +
-        '<stop offset=".3" stop-color="#fff" stop-opacity=".1"/>' +
-        '<stop offset=".72" stop-color="#fff" stop-opacity=".04"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity=".34"/></linearGradient>' +
-      '<radialGradient id="nd-spec" cx=".5" cy=".5" r=".5">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".5"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
-      // the pressed-in look it wears at rest on the current page
-      '<linearGradient id="nd-dark" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#04080c" stop-opacity=".5"/>' +
-        '<stop offset="1" stop-color="#0e141a" stop-opacity=".34"/></linearGradient>' +
-      '<linearGradient id="nd-dark-rim" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#000" stop-opacity=".22"/>' +
-        '<stop offset=".75" stop-color="#000" stop-opacity=".16"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>' +
-      '<filter id="nd-in" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">' +
-        '<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>' +
-        '<feOffset dy="1.5"/><feGaussianBlur stdDeviation="1.5" result="bl"/>' +
-        '<feFlood flood-color="#000" flood-opacity=".42"/><feComposite in2="bl" operator="in"/>' +
-        '<feComposite in2="SourceAlpha" operator="in" result="ins"/>' +
-        '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ins"/></feMerge></filter>' +
-      '<filter id="nd-sh" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
-      // on the dark pages the resting segment is lit instead of pressed in (CSS swaps it)
-      '<linearGradient id="nd-lift" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".22"/>' +
-        '<stop offset=".55" stop-color="#fff" stop-opacity=".13"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity=".17"/></linearGradient>' +
-      '<linearGradient id="nd-lift-rim" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".4"/>' +
-        '<stop offset=".4" stop-color="#fff" stop-opacity=".1"/>' +
-        '<stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>' +
-      // the rim keeps only its outer half: where the liquid's parts overlap, no seams
-      '<mask id="nd-out" maskUnits="userSpaceOnUse" x="-400" y="-200" width="3000" height="440">' +
-        '<rect x="-400" y="-200" width="3000" height="440" fill="#fff"/><path class="nav__drop-cut" fill="#000"/></mask>' +
-      '</defs>' +
-      '<path class="nav__drop-shadow" fill="#000" fill-opacity=".3" filter="url(#nd-sh)" transform="translate(0 2)"/>' +
-      '<path class="nav__drop-dark" fill="url(#nd-dark)" filter="url(#nd-in)"/>' +
-      '<path class="nav__drop-dark-rim" fill="none" stroke="url(#nd-dark-rim)" stroke-width="2" mask="url(#nd-out)"/>' +
-      '<path class="nav__drop-body" fill="url(#nd-fill)"/>' +
-      '<path class="nav__drop-rim" fill="none" stroke="url(#nd-rim)" stroke-width="2" mask="url(#nd-out)"/>' +
-      '<ellipse class="nav__drop-spec" fill="url(#nd-spec)"/>';
-    thumb.after(drop);
-    const dBody = drop.querySelector(".nav__drop-body");
-    const dRim = drop.querySelector(".nav__drop-rim");
-    const dSpec = drop.querySelector(".nav__drop-spec");
-    const dShadow = drop.querySelector(".nav__drop-shadow");
-    const dDark = drop.querySelector(".nav__drop-dark");
-    const dCut = drop.querySelector(".nav__drop-cut");
-    const dDarkRim = drop.querySelector(".nav__drop-dark-rim");
-    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dWide = matchMedia("(min-width: 721px)");
-    const HB = 36, CY = 18;                                // the segments' height and middle
-    // One drop of liquid glass that follows the cursor (3 Dec 2026, Jay: "no
-    // split, just liquid glass following cursor"). While the pointer is over
-    // the links the drop's goal is the link under it, sized to that link but
-    // pulled well towards the cursor, so it glides along with the pointer
-    // and is handed on from link to link without jumping. Its two ends are
-    // springs: the end in the direction of travel stiff and a little bouncy,
-    // the trailing end soft, so it stretches more the faster you go, the
-    // trailing end narrowing into a teardrop, then gathers and settles with
-    // a slight overshoot; it thins a touch as it stretches and fattens as it
-    // squashes. At rest it is exactly the 36px pill of the segments.
-    const LEAD = { k: 420, z: 0.64 }, TRAIL = { k: 300, z: 0.82 }, REST = { k: 300, z: 0.72 };
-    let L = 0, R = 0, vL = 0, vR = 0, alpha = 0, want = 0, dk = 0;   // dk: how much of the pressed-in look
-    const dkWant = () => (current && target === current ? 1 : 0);
-    let target = null, cx = null, side = 1, raf = 0, last = 0, gather = false;
-    const goal = () => {
-      if (!target) return null;
-      let l = target.offsetLeft, w = target.offsetWidth;
-      if (gather) { const c = l + w / 2; w = Math.max(HB * 0.8, w * 0.55); l = c - w / 2; }
-      let r = l + w;
-      if (cx != null && !gather) {                         // follows the cursor, held loosely by its link
-        const c = l + w / 2;
-        const pull = Math.max(-w * 0.42, Math.min(w * 0.42, (cx - c) * 0.6));
-        l += pull; r += pull;
-        if (pull > 0) r += pull * 0.25; else l += pull * 0.25;   // the side nearest the cursor reaches out
-      }
-      return [l, r];
-    };
-    const spring = (x, v, t, p, dt) => {
-      const c = 2 * p.z * Math.sqrt(p.k);
-      v += (p.k * (t - x) - c * v) * dt;
-      return [x + v * dt, v];
-    };
-    const path = (x0, x1, h, rT, lead) => {
-      // drawn with the round front on the right, then mirrored if it leads left
-      const rL = h / 2, w = x1 - x0;
-      let kx = 1;
-      if (w < rL + rT) kx = Math.max(w, 1) / (rL + rT);
-      const rxL = rL * kx, rxT = rT * kx;
-      const a = x0 + rxT, b = x1 - rxL, d = Math.max(0, b - a) * 0.42;
-      const X = (u) => (lead > 0 ? u : x0 + x1 - u);
-      const sw = lead > 0 ? 1 : 0;
-      const f = (n) => n.toFixed(2);
-      return `M${f(X(a))} ${f(CY - rT)}` +
-        `C${f(X(a + d))} ${f(CY - rT)} ${f(X(b - d))} ${f(CY - rL)} ${f(X(b))} ${f(CY - rL)}` +
-        `A${f(rxL)} ${f(rL)} 0 0 ${sw} ${f(X(b))} ${f(CY + rL)}` +
-        `C${f(X(b - d))} ${f(CY + rL)} ${f(X(a + d))} ${f(CY + rT)} ${f(X(a))} ${f(CY + rT)}` +
-        `A${f(rxT)} ${f(rT)} 0 0 ${sw} ${f(X(a))} ${f(CY - rT)}Z`;
-    };
-    const draw = () => {
-      const g = goal();
-      const tw = g ? g[1] - g[0] : R - L;
-      const w = R - L;
-      const s = (w - tw) / Math.max(tw, 1);                // stretch (+) or squash (-)
-      const h = HB * Math.max(0.8, Math.min(1.08, 1 - 0.2 * s));
-      const vc = (vL + vR) / 2;
-      if (Math.abs(vc) > 25) side = vc > 0 ? 1 : -1;
-      const taper = Math.max(0, Math.min(1, s / 0.9));
-      const rT = (h / 2) * (1 - 0.34 * taper);
-      const d = path(L, R, h, rT, side);
-      for (const el of [dBody, dRim, dShadow, dDark, dDarkRim, dCut]) el.setAttribute("d", d);
-      const glass = 1 - dk;
-      dDark.style.opacity = dDarkRim.style.opacity = dk.toFixed(3);
-      dBody.style.opacity = dRim.style.opacity = dShadow.style.opacity = glass.toFixed(3);
-      // a thin glint along the top, sliding a little towards the front as it moves
-      const sw = Math.max(10, (w - h) * 0.9 + h * 0.5), sx = (L + R) / 2 + side * Math.min(8, Math.abs(vc) / 90);
-      dSpec.setAttribute("cx", sx.toFixed(2));
-      dSpec.setAttribute("cy", (CY - h * 0.4).toFixed(2));
-      dSpec.setAttribute("rx", (sw / 2).toFixed(2));
-      dSpec.setAttribute("ry", (h * 0.045).toFixed(2));
-      dSpec.style.opacity = (glass * Math.min(1, 0.45 + Math.abs(vc) / 1100)).toFixed(3);
-      drop.style.opacity = alpha.toFixed(3);
-    };
-    const tick = (now) => {
-      const dtAll = Math.min(0.05, (now - last) / 1000 || 0.016);
-      last = now;
-      const g = goal();
-      if (g) {
-        const steps = Math.ceil(dtAll / (1 / 240)), dt = dtAll / steps;
-        for (let i = 0; i < steps; i++) {
-          const dc = (g[0] + g[1]) / 2 - (L + R) / 2;
-          const dir = Math.abs(dc) < 0.5 ? 0 : Math.sign(dc);
-          const pl = dir === 0 ? REST : dir < 0 ? LEAD : TRAIL;
-          const pr = dir === 0 ? REST : dir > 0 ? LEAD : TRAIL;
-          [L, vL] = spring(L, vL, g[0], pl, dt);
-          [R, vR] = spring(R, vR, g[1], pr, dt);
-        }
-      }
-      // fade: quick in, slower out so it visibly dissolves where it lands
-      const rate = want > alpha ? 9 : gather ? 4.2 : 6;
-      alpha += (want - alpha) * (1 - Math.exp(-rate * dtAll));
-      alpha = Math.max(0, Math.min(1, alpha));
-      if (want === 0 && alpha < 0.01) alpha = 0;
-      // lightens to clear glass as it leaves home, darkens as it settles back
-      const dt2 = dkWant();
-      const near = g ? Math.max(0, 1 - (Math.abs(g[0] - L) + Math.abs(g[1] - R)) / 40) : 1;
-      dk += (dt2 * near - dk) * (1 - Math.exp(-(dt2 > dk ? 7 : 12) * dtAll));
-      draw();
-      const still = !g || (Math.abs(vL) < 2 && Math.abs(vR) < 2 && Math.abs(g[0] - L) < 0.3 && Math.abs(g[1] - R) < 0.3);
-      if (still && Math.abs(want - alpha) < 0.005 && Math.abs(dkWant() - dk) < 0.005) {
-        if (g) { L = g[0]; R = g[1]; vL = vR = 0; }
-        alpha = want; dk = dkWant(); draw(); raf = 0;
-        if (!want) { target = null; gather = false; }
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-    const show = (l) => {
-      if (!dWide.matches) return;
-      if (alpha < 0.05 || !target) {                       // appears: from the pressed segment, or as a droplet at the cursor
-        if (current && motion && !gather) { L = current.offsetLeft; R = L + current.offsetWidth; }
-        else {
-          const c = cx != null ? cx : l.offsetLeft + l.offsetWidth / 2;
-          L = c - HB * 0.4; R = c + HB * 0.4;
-        }
-        vL = vR = 0;
-      }
-      target = l; want = 1; gather = false;
-      if (!motion) { L = l.offsetLeft; R = L + l.offsetWidth; vL = vR = 0; alpha = 1; dk = dkWant(); draw(); return; }
-      run();
-    };
-    const hide = () => {
-      cx = null;
-      if (current) {                                       // flows home and becomes the pressed segment again
-        target = current; want = 1; gather = false;
-        if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0; alpha = 1; dk = 1; draw(); return; }
-        run(); return;
-      }
-      want = 0;
-      if (!motion) { alpha = 0; target = null; draw(); return; }
-      gather = true;                                       // Home: draws itself in where it is and fades
-      run();
-    };
-    // at rest it sits on the current page as the pressed-in segment
-    const home = () => {
-      if (!current || !dWide.matches || raf || (target && target !== current)) return;
-      target = current; want = alpha = dk = 1; cx = null;
-      L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0;
-      draw();
-    };
-    links.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      const r = links.getBoundingClientRect();
-      cx = (e.clientX - r.left) * (links.offsetWidth / (r.width || 1));
-      const l = e.target.closest && e.target.closest(".nav__link");
-      if (l && (l !== target || !want)) show(l);
-      else if (target && want) run();
-    }, { passive: true });
-    const keyed = () => { const a = document.activeElement; return a && links.contains(a) && a.matches(":focus-visible") ? a : null; };
-    links.addEventListener("pointerleave", (e) => {
-      if (e.pointerType !== "mouse") return;
-      cx = null;
-      const k = keyed();
-      if (k) show(k); else hide();                         // back to the keyboard's link, if there is one
+    const dropApi = makeLiquidDrop(links, linkEls, {
+      current, sel: ".nav__link", after: thumb, wide: matchMedia("(min-width: 721px)"),
+      onCurrent: (l) => { current = l; place(l); },
     });
-    linkEls.forEach((l) => l.addEventListener("focus", () => { if (l.matches(":focus-visible")) { cx = null; show(l); } }));
-    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement) && !links.matches(":hover")) hide(); }, 0));
-    addEventListener("resize", () => { if (target && !raf) { const g = goal(); if (g) { [L, R] = g; draw(); } } else home(); });
-    dWide.addEventListener("change", home);
-    home();
     // Home moves its "current" to Work while you're in Selected work (below)
-    nav._setCurrent = (l) => {
-      if (l === current) return;
-      current = l; place(current);
-      if (links.matches(":hover") || keyed()) return;   // the pointer's own move takes it there
-      if (!current) { hide(); return; }
-      if (alpha < 0.05 && !raf) { target = null; home(); return; }
-      target = current; want = 1; gather = false; cx = null;
-      if (!motion) { L = current.offsetLeft; R = L + current.offsetWidth; alpha = dk = 1; draw(); return; }
-      run();
-    };
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf && target === current) { target = null; home(); } });
+    nav._setCurrent = dropApi.setCurrent;
 
     // Adapts to what's behind it, as iOS glass does (3 Dec 2026, Jay: the
     // clear glass lost its links over the dark MEC video). On scroll it

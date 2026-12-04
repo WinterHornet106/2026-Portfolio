@@ -6119,7 +6119,9 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 /* the drop is the current-page segment too, so the old thumb steps aside */
 @media (min-width: 721px) { .has-island .nav__links:has(.nav__drop) .nav__thumb { display: none; } }
 .has-island :is(.nav__drop-rim, .nav__drop-dark-rim) { vector-effect: non-scaling-stroke; }
-@media (max-width: 720px) { .has-island .nav__drop { display: none !important; } }
+/* hidden, not display: none: the side pages' control drops (.ctl-drop) use
+   the gradients defined in this SVG, which stop painting under display: none */
+@media (max-width: 720px) { .has-island .nav__drop { visibility: hidden !important; } }
 
 /* ===== About's table: labels on the values' first baseline (3 Dec 2026).
    The old 6px nudge on the labels overshot once the sizes shrank, so each
@@ -6214,3 +6216,124 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
    their CSS waits), so nothing pops. The nav stays. Without JS the head
    script lights it on load, as no lamp was built. */
 .lamp-wait:not(.lamp-lit) body.page-side :is(main, .foot) { opacity: 0; }
+
+/* Clean glass on the dark pages (3 Dec 2026, Jay: "all the glass in the
+   dark mode are ugly and not polished and clean"). On the near-black room
+   the light-page glass (lit from below: a light bottom band, a bright lip
+   and an inner glow) read as a bevelled plastic button. On the Playground,
+   the side project pages and any other dark page every glass piece (the
+   island, the phone menu, the sound picker, Hojicha's move buttons) is now
+   one quiet material: an even smoked tint with a faint lift of white,
+   blurred behind; a hairline rim lit from above that fades down the sides;
+   no inner glow; a soft shadow. Selected and playing pieces are lit
+   (a brighter tint) instead of pressed in, since darker on dark turns muddy.
+   Light pages keep their glass. Before: .verbose-backup/styles-before-dark-glass.css */
+:is(body.page-side, body.page-dark) {
+  --glass-fill: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.05)), rgba(24,25,29,.62);
+  --glass-edge: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.1) 40%, rgba(255,255,255,.06) 70%, rgba(255,255,255,.09));
+  --glass-inner: inset 0 0 0 0 transparent;
+  --glass-drop: 0 0 0 .5px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4), 0 16px 34px -14px rgba(0,0,0,.7);
+  --glass-on: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.11));
+}
+:is(body.page-side, body.page-dark) :is(.nav.has-island, .nav[data-tone]) .nav__island {
+  --fill: var(--glass-fill);
+  --inner: var(--glass-inner);
+  --lift: var(--glass-drop);
+  --thumb: var(--glass-on);
+  --thumb-shadow: inset 0 .5px 0 rgba(255,255,255,.16);
+  --rule: rgba(255,255,255,.1);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+:is(body.page-side, body.page-dark) .nav.has-island.is-open .nav__island { --fill: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04)), rgba(22,23,27,.86); }
+:is(body.page-side, body.page-dark) :is(.fidget__packs, .hoji-moves .fidget__pack) {
+  background: var(--glass-fill);
+  border-color: transparent;
+  box-shadow: var(--glass-drop);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+:is(body.page-side, body.page-dark) .fidget__packs .fidget__pack[aria-checked="true"] {
+  background: var(--glass-on);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.18), 0 1px 3px rgba(0,0,0,.3);
+}
+:is(body.page-side, body.page-dark) .hoji-moves .fidget__pack:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.07)), rgba(28,29,34,.62);
+}
+:is(body.page-side, body.page-dark) .hoji-moves .fidget__pack:active:not(:disabled) { transform: scale(.97); }
+/* playing: lit, with a thin hojicha-brown ring */
+:is(body.page-side, body.page-dark) .hoji-moves .fidget__pack.is-on {
+  background: var(--glass-on), rgba(28,29,34,.62);
+  box-shadow: inset 0 0 0 1px rgba(196,146,98,.75), 0 0 0 .5px rgba(0,0,0,.55), 0 4px 12px -6px rgba(0,0,0,.6);
+}
+:is(body.page-side, body.page-dark) .hoji-moves .fidget__pack.is-on::after { opacity: 0; }
+:is(body.page-side, body.page-dark) .hoji-moves .fidget__pack:hover:not(:disabled)::after { filter: none; }
+
+/* ===== The nav's liquid glass drop on the side pages' controls (3 Dec 2026,
+   Jay: "add the nav bubble on the pill buttons ... and the liquid bubble drag
+   to the Hojicha animation buttons"). main.js's makeLiquidDrop() (the nav's
+   drop, shared) adds svg.nav__drop.ctl-drop to the Digital Macro Switch
+   sound picker and to Hojicha's moves: it rests on the chosen sound or the
+   move that's playing (lit, like the island's current page) and, with a
+   mouse, follows the pointer across the options as clear glass, stretching
+   and settling on its springs. So the drop can glide between them,
+   Hojicha's moves are one glass bar again, like the picker; the playing
+   move's resting drop has a hojicha-brown rim. The buttons' own fills and
+   rims step aside. Before: .verbose-backup/styles-before-control-drops.css,
+   main-before-control-drops.js ===== */
+:is(.fidget__packs, .hoji-moves):has(> .ctl-drop) { position: relative; }
+.ctl-drop {
+  position: absolute; left: 0; top: 0; width: 100%; height: 36px;
+  overflow: visible; pointer-events: none; opacity: 0;
+}
+.ctl-drop :is(.nav__drop-rim, .nav__drop-dark-rim) { vector-effect: non-scaling-stroke; }
+:is(.fidget__packs, .hoji-moves):has(> .ctl-drop) > .fidget__pack {
+  position: relative; z-index: 1;
+  background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:is(.fidget__packs, .hoji-moves):has(> .ctl-drop) > .fidget__pack::after { display: none; }
+/* Hojicha's moves as one bar */
+.hoji-moves:has(> .ctl-drop) {
+  flex-wrap: nowrap; gap: 2px; padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-drop);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.hoji-moves:has(> .ctl-drop)::after {
+  content: ""; position: absolute; inset: -.5px; z-index: 2;
+  border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--glass-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.hoji-moves:has(> .ctl-drop) > .fidget__pack { min-height: 36px; padding: 0 var(--s-4); color: rgba(255,255,255,.72); }
+.hoji-moves:has(> .ctl-drop) > .fidget__pack:is(:hover, .is-on) { color: #fff; }
+.hoji-moves .ctl-drop .nav__drop-dark-rim { stroke: rgba(196,146,98,.95); }
+@media (max-width: 720px) {
+  .hoji-moves:has(> .ctl-drop) > .fidget__pack { padding: 0 11px; font-size: 13px; }
+}
+
+/* ===== The nav's drop reaches the island's edges (3 Dec 2026, Jay: "apply
+   to main nav bar too, mainly Playground button side"). The links row
+   stopped 6px short of the island's right end and 6px inside its top and
+   bottom, so moving past the toy icon left the row and the drop flew home
+   instead of pressing against the end. An invisible ::after stretches the
+   row's pointer area to the island's edge on the right, top and bottom (not
+   over Hojicha), so the drop follows there, contained and squished like the
+   side pages' bars; in those strips it goes with the link under that x. ===== */
+@media (min-width: 721px) {
+  .has-island .nav__links::after { content: ""; position: absolute; left: 0; right: -6px; top: -6px; bottom: -6px; z-index: -1; }
+}
+
+/* ===== The island's bottom light stays through every resize (3 Dec 2026,
+   Jay: "when the nav expands and minimizes the bottom gradient disappears,
+   make sure it's consistent"). While it resizes, the island clips its
+   content (overflow: clip, at the padding edge), and its lit rim (::after)
+   sat half a pixel outside that edge, so the bright bottom lip was cut away
+   until the resize ended, then popped back. The rim now sits just inside
+   (inset 0), in every state, so nothing clips it. ===== */
+.nav.has-island .nav__island::after, .nav[data-tone] .nav__island::after { inset: 0; }
