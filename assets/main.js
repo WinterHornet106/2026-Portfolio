@@ -1126,7 +1126,7 @@
       // (sessionStorage.hojiJump) and the next page's Hojicha starts in the
       // air and lands: one jump across the page change. Staying on the page
       // (Work on Home) he lands right here.
-      const AIR = { squash: -0.07, lift: -55, sip: 8,      // lower than his hop: in the folded nav (a near circle) a higher jump put the straw over the edge (3 Dec 2026)
+      const AIR = { squash: 0, lift: -55, sip: 8,      // lower than his hop: in the folded nav (a near circle) a higher jump put the straw over the edge (3 Dec 2026)
                    wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
       const land = async (me) => {
         await fig.key({ squash: 0, lift: 0 }, 210, E.in);   // down
@@ -1149,8 +1149,11 @@
         if (me !== jumpTok) return;
         fig.kick(-1.4);
         fig.key({ sip: AIR.sip }, 220, E.out);                   // the straw floats up in the drink
-        await fig.key({ squash: AIR.squash, lift: AIR.lift }, 220, E.out);   // up
+        await fig.key({ squash: -0.07, lift: AIR.lift }, 220, E.out);   // up, stretched on the way
         if (me !== jumpTok) return;
+        // At the top he's his own shape again: held stretched through the
+        // fold and the next page's load he looked warped (3 Dec 2026, Jay).
+        fig.key({ squash: 0 }, 180, E.inOut);
         // Leaving the page he stays up while the next one loads, so the one
         // jump lands there; if it takes over 1.2s he lands here after all.
         await wait(leaving ? 1800 : 60);                     // 1.2s until the nav started folding first (3 Dec 2026)
