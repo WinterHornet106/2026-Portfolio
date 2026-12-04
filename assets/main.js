@@ -2889,7 +2889,7 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = 460, MENU_MS = 600;               // the menu close morph ends at 560ms; the fold starts only after it
+    const SHUT_MS = 460, LEAVE_MS = 400, MENU_MS = 600;   // the fold eases for 400ms; the page changes at 460               // the menu close morph ends at 560ms; the fold starts only after it
     let leaving = null, menuWasOpen = false;
     // whether the phone menu was open before this click (its own link-tap
     // handler closes it before the click reaches the island)
@@ -2908,7 +2908,16 @@
       // folding both at once squeezed the card into a tall stick).
       const shut = () => {
         wasOpen = false;
-        morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); });
+        // the menu button fades where it is, not at the spot after Hojicha
+        // where the name also goes (its lines crossed the name, 4 Dec 2026)
+        const tg = island.querySelector(".nav__toggle");
+        if (tg && tg.getClientRects().length) {
+          const ir = island.getBoundingClientRect();
+          island.style.setProperty("--tog-x", `${tg.getBoundingClientRect().left - ir.left - island.clientLeft}px`);
+        }
+        // no overshoot, and settled before the page changes, so the next page
+        // starts at exactly this size (a spring left it mid-bounce, 4 Dec 2026)
+        morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); }, LEAVE_MS, "is-leave");
         setTimeout(() => { location.href = leaving; }, SHUT_MS);
       };
       if (menuWasOpen) {
@@ -2963,6 +2972,15 @@
     };
     const pinned = () => onHome && !inWork();
     if (onHome) now.textContent = "Work";
+    // The name rolls up into place like the underside of a block (4 Dec
+    // 2026, Jay); it sits in its own span so it can turn on its own. (It
+    // briefly had the word before it in the nav on the face rolling away;
+    // Jay had that removed the same day.)
+    {
+      const nw = document.createElement("span");
+      nw.className = "nav__now-new"; nw.textContent = now.textContent.trim();
+      now.textContent = ""; now.append(nw);
+    }
     {
       try { sessionStorage.removeItem("navHold"); } catch (err) {}   // a note left by the old hold-open click
       nav.classList.toggle("is-compact", !pinned());

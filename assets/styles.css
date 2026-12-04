@@ -6360,8 +6360,12 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 .nav.has-island.is-shut .nav__brand { padding-right: 8px; }
 @media (max-width: 720px) {
   .nav.has-island.is-shut .nav__island { padding-right: 4px; }
-  .nav.has-island.is-shut .nav__toggle { top: 4px; }
+  .nav.has-island.is-shut .nav__toggle { top: 4px; left: var(--tog-x, var(--x0, 52px)); }
 }
+/* folding away before the page changes: an ease-out with no overshoot that has settled by the
+   time the page changes (400ms of the 460), so the next page starts at exactly the same size
+   (4 Dec 2026, Jay: the spring left it mid-bounce, 1.7px off, and it looked laggy) */
+.nav__island.is-leave { transition: width .4s cubic-bezier(.25,.8,.3,1), height .4s cubic-bezier(.25,.8,.3,1), border-radius .4s cubic-bezier(.25,.8,.3,1) !important; }
 /* opening back out: calm, no overshoot */
 .nav__island.is-return { transition: width .64s cubic-bezier(.22,1,.36,1), height .64s cubic-bezier(.22,1,.36,1) !important; }
 .nav__island:is(.is-return, .is-returning) :is(.nav__links, .nav__toggle, .nav__now) { transition: none !important; }
@@ -6372,6 +6376,9 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 .nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(4) { animation-delay: .26s; }
 .nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(5) { animation-delay: .3s; }
 .nav__island:is(.is-return, .is-returning) .nav__toggle { animation-delay: .18s; }
+/* the page name rolls up into place here too, as on the hover fold (4 Dec 2026, Jay) */
+.nav__island:is(.is-return, .is-returning) .nav__now { animation: nav-now-show .2s ease .12s both; }
+.nav__island:is(.is-return, .is-returning) .nav__now-new { animation: nav-name-in .8s linear .12s both; }
 @media (prefers-reduced-motion: reduce) {
   .nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now), .nav__island:is(.is-return, .is-returning) .nav__links::before { animation: none; }
 }
@@ -6429,15 +6436,44 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 }
 /* Folding back, the page name comes in on its own (4 Dec 2026, Jay: "add
    in a come in animation for the name of the page after unhover"): once
-   the links have gone (0.2s), it wipes in from Hojicha's side, sliding a
-   few px and sharpening from a light blur, while the glass closes round it. */
+   the links have gone (0.2s), it rolls up into place while the glass
+   closes round it (was a wipe from Hojicha's side; Jay chose the roll-up
+   the same day). */
 .nav.has-island.is-compact:not(.is-open) .nav__island:is(.is-soft, .is-softing) .nav__now {
   transition: none;
-  animation: nav-name-in .62s cubic-bezier(.25,.8,.3,1) .2s both;
+  /* rolls up like the underside of a block turning up 90 degrees (Jay's pick from roll-study.html,
+     the Settle feel), starting a quarter of the way round (.nav__now-new) */
+  animation: nav-now-show .2s ease .22s both;
 }
+.nav.has-island.is-compact:not(.is-open) .nav__island:is(.is-soft, .is-softing) .nav__now-new { animation: nav-name-in .8s linear .22s both; }
 @keyframes nav-name-in {
-  from { opacity: 0; filter: blur(4px); transform: translateX(-8px); clip-path: inset(-4px 100% -4px 0); }
-  40%  { opacity: 1; }
-  to   { opacity: 1; filter: blur(0); transform: none; clip-path: inset(-4px -4px -4px 0); }
+  0.0% { transform: perspective(500px) rotateX(-67.50deg); opacity: 0.537; }
+  4.2% { transform: perspective(500px) rotateX(-62.92deg); opacity: 0.591; }
+  8.3% { transform: perspective(500px) rotateX(-51.99deg); opacity: 0.712; }
+  12.5% { transform: perspective(500px) rotateX(-38.36deg); opacity: 0.838; }
+  16.7% { transform: perspective(500px) rotateX(-24.71deg); opacity: 0.931; }
+  20.8% { transform: perspective(500px) rotateX(-12.77deg); opacity: 0.981; }
+  25.0% { transform: perspective(500px) rotateX(-3.44deg); opacity: 0.999; }
+  29.2% { transform: perspective(500px) rotateX(3.01deg); opacity: 0.999; }
+  33.3% { transform: perspective(500px) rotateX(6.80deg); opacity: 0.995; }
+  37.5% { transform: perspective(500px) rotateX(8.38deg); opacity: 0.992; }
+  41.7% { transform: perspective(500px) rotateX(8.34deg); opacity: 0.992; }
+  45.8% { transform: perspective(500px) rotateX(7.26deg); opacity: 0.994; }
+  50.0% { transform: perspective(500px) rotateX(5.64deg); opacity: 0.996; }
+  54.2% { transform: perspective(500px) rotateX(3.89deg); opacity: 0.998; }
+  58.3% { transform: perspective(500px) rotateX(2.26deg); opacity: 0.999; }
+  62.5% { transform: perspective(500px) rotateX(0.92deg); opacity: 1.000; }
+  66.7% { transform: perspective(500px) rotateX(-0.06deg); opacity: 1.000; }
+  70.8% { transform: perspective(500px) rotateX(-0.68deg); opacity: 1.000; }
+  75.0% { transform: perspective(500px) rotateX(-1.00deg); opacity: 1.000; }
+  79.2% { transform: perspective(500px) rotateX(-1.08deg); opacity: 1.000; }
+  83.3% { transform: perspective(500px) rotateX(-0.99deg); opacity: 1.000; }
+  87.5% { transform: perspective(500px) rotateX(-0.81deg); opacity: 1.000; }
+  91.7% { transform: perspective(500px) rotateX(-0.59deg); opacity: 1.000; }
+  95.8% { transform: perspective(500px) rotateX(-0.37deg); opacity: 1.000; }
+  100.0% { transform: perspective(500px) rotateX(0.00deg); opacity: 1.000; }
 }
-@media (prefers-reduced-motion: reduce) { .nav__island .nav__now { animation: none !important; } }
+.has-island .nav__now { position: relative; }
+.nav__now > span { display: block; white-space: nowrap; transform-origin: 50% 50% -9px; backface-visibility: hidden; }
+@keyframes nav-now-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .nav__island .nav__now, .nav__now > span { animation: none !important; } }
