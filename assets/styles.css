@@ -6376,14 +6376,31 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   .nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now), .nav__island:is(.is-return, .is-returning) .nav__links::before { animation: none; }
 }
 
-/* ===== Phone island: no wrapping while it closes (3 Dec 2026, Jay: the menu
-   "is still buggy, it's off on mobile when it closes"). The island's resize
-   overshoots a touch, and on phones it could dip a few px narrower than
-   Hojicha, the name and the menu button need, so the button wrapped to a
-   second row mid-close (clipped, or showing under the name on a tall card).
-   While it resizes with the menu closed, its row never wraps. The leaving
-   fold also now starts only once the menu's own close has finished, so the
-   two resizes never overlap. ===== */
+/* ===== Phone island closes cleanly (3 Dec 2026, Jay: "check it frame by
+   frame for mobile, Hojicha not center aligned and the straw was poking out
+   of the nav bar"). (1) The island's springy resize dips below its final
+   size when it shrinks, so on phones the menu button could drop to a second
+   row for a moment; stopping the row wrapping instead (the first try) let
+   Hojicha slide down to the middle of the tall closing card. Now a phone
+   island that shrinks with the menu closed eases out with no dip (ease-out
+   quint), so nothing wraps and he stays at the top. (2) Folded to Hojicha
+   alone (.is-shut) he now has the same room on both sides, as where he lands
+   after the intro (.is-seed); he sat about 2px right of centre. ===== */
 @media (max-width: 720px) {
-  .nav.has-island:not(.is-open) .nav__island.is-morphing { flex-wrap: nowrap; }
+  .nav.has-island:not(.is-open) .nav__island.is-morphing { transition-timing-function: cubic-bezier(.22,1,.36,1); }
 }
+.nav.has-island.is-shut .nav__brand { padding-right: 12px; }
+@media (max-width: 720px) { .nav.has-island.is-shut .nav__brand { padding-right: 11px; } }
+/* (3) On phones the menu's links fade out where they are as the card closes.
+   The desktop rule for compact pages (lifts them beside Hojicha at top 5px)
+   outranked the phone rule, so on every page but Home the links jumped up
+   over the page name for a moment while fading. (4) No grey tap flash on
+   the island's links and button (iOS paints one by default); the links dim
+   while pressed instead. */
+@media (max-width: 720px) {
+  .nav.has-island.is-compact:not(.is-open) .nav__links {
+    left: 4px; right: 4px; top: 44px; transform: translateY(-6px); transform-origin: 50% 0;
+    transition: opacity .15s var(--ease), filter .15s var(--ease), transform .2s var(--ease), visibility 0s linear .2s;
+  }
+}
+.nav.has-island a, .nav.has-island button { -webkit-tap-highlight-color: transparent; }

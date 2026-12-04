@@ -1126,7 +1126,8 @@
       // (sessionStorage.hojiJump) and the next page's Hojicha starts in the
       // air and lands: one jump across the page change. Staying on the page
       // (Work on Home) he lands right here.
-      const AIR = { squash: -0.07, lift: -90, sip: 16, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
+      const AIR = { squash: -0.07, lift: -55, sip: 8,      // lower than his hop: in the folded nav (a near circle) a higher jump put the straw over the edge (3 Dec 2026)
+                   wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
       const land = async (me) => {
         await fig.key({ squash: 0, lift: 0 }, 210, E.in);   // down
         fig.kick(1.1);
