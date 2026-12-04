@@ -1132,7 +1132,7 @@
         await fig.key({ squash: 0, lift: 0 }, 210, E.in);   // down
         fig.kick(1.1);
         fig.key({ sip: 0 }, 300, E.spring);
-        await fig.key({ squash: 0.08 }, 70, E.out);           // land
+        await fig.key({ squash: 0.04 }, 70, E.out);           // land
         fig.key({ squash: 0 }, 320, E.spring);
         await wait(280);
         if (me !== jumpTok) return;
@@ -1145,11 +1145,11 @@
         const me = ++jumpTok;
         jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
         fig.key({ look, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 }, 110, E.out);
-        await fig.key({ squash: 0.1, lift: 6 }, 100, E.inOut);   // crouch
+        await fig.key({ squash: 0.045, lift: 4 }, 100, E.inOut);   // crouch
         if (me !== jumpTok) return;
         fig.kick(-1.4);
         fig.key({ sip: AIR.sip }, 220, E.out);                   // the straw floats up in the drink
-        await fig.key({ squash: -0.07, lift: AIR.lift }, 220, E.out);   // up, stretched on the way
+        await fig.key({ squash: -0.025, lift: AIR.lift }, 220, E.out);   // up, a hint of stretch (-0.07 read as warped, Jay)
         if (me !== jumpTok) return;
         // At the top he's his own shape again: held stretched through the
         // fold and the next page's load he looked warped (3 Dec 2026, Jay).
