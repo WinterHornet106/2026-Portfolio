@@ -1048,9 +1048,16 @@
     const base = moveset(key);
     let epoch = 0;
     const stop = () => { epoch++; };
-    const run = (name) => {
+    // grounded: the move plays without leaving the ground or changing shape
+    // (no lift, squash or stretch, no straw floating up); the nav logo uses
+    // it so he stays centred in the island (3 Dec 2026, Jay)
+    const run = (name, grounded) => {
       const me = ++epoch;
-      return moveset((p, ms, ease) => (me === epoch ? key(p, ms, ease) : Promise.resolve()))[name]();
+      return moveset((p, ms, ease) => {
+        if (me !== epoch) return Promise.resolve();
+        if (grounded) { p = { ...p }; delete p.lift; delete p.squash; if (p.sip > 0) delete p.sip; }
+        return key(p, ms, ease);
+      })[name]();
     };
 
     render();
@@ -1072,7 +1079,10 @@
       const brand = fig.svg.closest(".nav__brand");
       // Five moves, picked at random, never the same one twice in a row.
       // Run through fig.run() so the side eye below can cut one short.
-      const moves = ["chillOut", "curious", "bounce", "shimmy", "doze"];
+      // No bounce here, and every move grounded: in the nav he never leaves
+      // the ground or stretches, so he stays centred while the island changes
+      // shape (3 Dec 2026, Jay). The intro and Hojicha's page keep all five.
+      const moves = ["chillOut", "curious", "shimmy", "doze"];
       let busy = false, prev = -1, eyeing = false, jumping = false, jumpTok = 0, backT = 0;
       const play = async () => {
         if (busy || eyeing || jumping) return;
@@ -1080,7 +1090,7 @@
         let i;
         do i = Math.floor(Math.random() * moves.length); while (i === prev);
         prev = i;
-        await fig.run(moves[i]);
+        await fig.run(moves[i], true);
         busy = false;
       };
       const navEl = brand && brand.closest(".nav");
@@ -1121,42 +1131,32 @@
         });
       }
       // Click (3 Dec 2026, Jay: "make it react on click and continues after
-      // the page loads"): clicking a nav link (or him) makes him jump, eyes
-      // wide on the link. Going to another page, the jump is noted
-      // (sessionStorage.hojiJump) and the next page's Hojicha starts in the
-      // air and lands: one jump across the page change. Staying on the page
-      // (Work on Home) he lands right here.
-      const AIR = { squash: 0, lift: -55, sip: 8,      // lower than his hop: in the folded nav (a near circle) a higher jump put the straw over the edge (3 Dec 2026)
-                   wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
+      // the page loads"): clicking a nav link (or him) makes him react, eyes
+      // wide on the link, and the next page's Hojicha arrives with that look
+      // and settles back with a blink: one reaction across the page change.
+      // He no longer jumps (3 Dec 2026, Jay: "don't elongate at all and don't
+      // lift it off the ground, it should be center aligned the whole way"):
+      // no crouch, stretch, lift or straw float, so he stays exactly where he
+      // sits in the island while it folds and opens; only his eyes and the
+      // drink react. (The names jump, land and AIR are kept.)
+      const AIR = { squash: 0, lift: 0, sip: 0, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 };
       const land = async (me) => {
-        await fig.key({ squash: 0, lift: 0 }, 210, E.in);   // down
-        fig.kick(1.1);
-        fig.key({ sip: 0 }, 300, E.spring);
-        await fig.key({ squash: 0.04 }, 70, E.out);           // land
-        fig.key({ squash: 0 }, 320, E.spring);
+        fig.kick(0.6);                                       // a little slosh as he settles
         await wait(280);
         if (me !== jumpTok) return;
         await fig.key({ look: 0, wide: 0, perk: 0 }, 380, E.inOut);
         if (me !== jumpTok) return;
-        await fig.blink();
+        await fig.run("blink", true);
         if (me === jumpTok) jumping = false;
       };
       const jump = async (look, leaving) => {
         const me = ++jumpTok;
         jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
-        fig.key({ look, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0 }, 110, E.out);
-        await fig.key({ squash: 0.045, lift: 4 }, 100, E.inOut);   // crouch
-        if (me !== jumpTok) return;
-        fig.kick(-1.4);
-        fig.key({ sip: AIR.sip }, 220, E.out);                   // the straw floats up in the drink
-        await fig.key({ squash: -0.025, lift: AIR.lift }, 220, E.out);   // up, a hint of stretch (-0.07 read as warped, Jay)
-        if (me !== jumpTok) return;
-        // At the top he's his own shape again: held stretched through the
-        // fold and the next page's load he looked warped (3 Dec 2026, Jay).
-        fig.key({ squash: 0 }, 180, E.inOut);
-        // Leaving the page he stays up while the next one loads, so the one
-        // jump lands there; if it takes over 1.2s he lands here after all.
-        await wait(leaving ? 1800 : 60);                     // 1.2s until the nav started folding first (3 Dec 2026)
+        fig.key({ look, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0, squash: 0, lift: 0, sip: 0 }, 140, E.out);
+        fig.kick(-0.8);                                      // the drink sloshes; he stays put
+        // Leaving the page he holds the look while the next one loads, and
+        // that page's Hojicha settles; if it takes over 1.8s he settles here.
+        await wait(leaving ? 1800 : 220);
         if (me === jumpTok) land(me);
       };
       if (navEl) {
