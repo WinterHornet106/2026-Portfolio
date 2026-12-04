@@ -8,22 +8,27 @@
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer \
       --print-to-pdf=assets/resume.pdf resume-src/resume.html
   Deliberately non-interactive: no links or arrows, it reads as a sheet of paper.
-  then regenerate the pop-up image (see CLAUDE.md, Known gotchas).
-  One typeface throughout: Inter (Google Fonts, OFL, safe to embed).
+  Then regenerate the pop-up image (see CLAUDE.md, Known gotchas).
+  Editorial layout (3 Dec 2026, Jay: "redo my resume with editorial design and a
+  non traditional resume"): set like a magazine page. A masthead with the name in
+  Bodoni Moda (a display serif, Google Fonts, OFL, safe to embed), the summary as
+  the deck, the two projects as features on the left with education and languages,
+  and a sidebar of experience and skills on the right. Body
+  text stays Inter. Same facts and wording as the previous version; only the
+  layout and type changed. Before: .verbose-backup/before-resume-editorial/.
+  The page is a fixed 11in and clips silently: measure before reprinting.
 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Inter:opsz,wght@14..32,400..700&display=swap">
 <style>
-  /* Redesigned 3 Dec 2026 to match jayho.fyi: small type, weight 500 headings,
-     grey body, near-black titles, sentence-case labels, space instead of lines. */
   @page { size: Letter; margin: 0; }
   :root {
     --ink:   oklch(17% 0.012 250);
-    --ink-2: oklch(42% 0.010 250);
+    --ink-2: oklch(40% 0.010 250);
     --ink-3: oklch(55% 0.010 250);
-    --ink-4: oklch(78% 0.008 250);
+    --ink-4: oklch(80% 0.008 250);
+    --accent: oklch(50% 0.13 240);          /* the site's deep sky, used once or twice */
+    --serif: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --rail: 0.95in;
-    --gap: 0.22in;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: oklch(100% 0 0); }
@@ -35,101 +40,121 @@
     font-optical-sizing: auto;
     font-feature-settings: "cv11", "ss03";
   }
-  h1, h2, h3, h4, p { margin: 0; }
+  h1, h2, h3, h4, p, ul, dl, dd { margin: 0; padding: 0; }
   .page {
     width: 8.5in;
     height: 11in;
-    padding: 0.56in 0.6in 0.46in;
+    padding: 0.5in 0.6in 0.46in;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
 
-  /* ---------- Header ---------- */
-  .head {
+  /* ---------- Folio: the magazine's running line ---------- */
+  .folio {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.6pt;
+    color: var(--ink-3);
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- Masthead ---------- */
+  .mast {
+    margin-top: 12pt;
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: start;
+    align-items: end;
     gap: 0.3in;
   }
   .name {
-    font-size: 19pt;
+    font-family: var(--serif);
+    font-size: 60pt;
     font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    font-variation-settings: "opsz" 96;
+    line-height: 0.86;
+    letter-spacing: -0.025em;
   }
   .role {
-    margin-top: 3pt;
-    font-size: 10pt;
-    color: var(--ink-3);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14pt;
+    font-variation-settings: "opsz" 24;
+    line-height: 1.2;
+    text-align: right;
+    padding-bottom: 5pt;
   }
-  .contact {
-    list-style: none;
-    margin: 0;
-    padding: 2pt 0 0;
+
+  /* ---------- Deck and contact ---------- */
+  .deck-row {
+    margin-top: 18pt;
     display: grid;
-    grid-template-columns: auto auto;
-    gap: 3pt 18pt;
-    font-size: 8.4pt;
-    line-height: 1.45;
-    color: var(--ink-2);
+    grid-template-columns: 1fr 1.75in;
+    gap: 0.4in;
+    align-items: start;
   }
-  .summary {
-    margin-top: 16pt;
-    max-width: 5.4in;
-    font-size: 9.6pt;
-    line-height: 1.55;
-    color: var(--ink-2);
+  .deck {
+    font-family: var(--serif);
+    font-size: 14.2pt;
+    font-variation-settings: "opsz" 20;
+    line-height: 1.34;
+    letter-spacing: -0.003em;
     text-wrap: pretty;
   }
+  .deck em { color: var(--accent); }
+  .contact { list-style: none; font-size: 8.3pt; line-height: 1.6; color: var(--ink-2); padding-top: 3pt; }
 
-  /* ---------- Sections: a quiet label on the left, content on the right ---------- */
-  .sec {
+  /* ---------- The spread: features left, sidebar right ---------- */
+  .spread {
+    margin-top: 26pt;
     display: grid;
-    grid-template-columns: var(--rail) 1fr;
-    gap: 0 var(--gap);
-    margin-top: 22pt;
+    grid-template-columns: 1fr 2.62in;
+    gap: 0.4in;
+    flex: 1;
   }
-  .sec__label {
-    font-size: 8.6pt;
-    font-weight: 500;
-    line-height: 1.35;
+  .kicker {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 11pt;
+    font-variation-settings: "opsz" 18;
     color: var(--ink-3);
-    padding-top: 0.6pt;
+    margin-bottom: 9pt;
   }
 
-  .entry + .entry { margin-top: 13pt; }
-  .entry__top {
+  .feature + .feature { margin-top: 20pt; }
+  .feature__meta {
+    font-size: 7.8pt;
+    color: var(--ink-3);
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12pt;
+    gap: 8pt;
   }
-  .entry__title {
-    font-size: 9.8pt;
+  .feature__meta b { font-weight: 500; color: var(--accent); }
+  .feature__title {
+    margin-top: 4pt;
+    font-family: var(--serif);
+    font-size: 21pt;
     font-weight: 500;
-    line-height: 1.35;
-    letter-spacing: -0.005em;
+    font-variation-settings: "opsz" 48;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
   }
-  .entry__date {
-    font-size: 8.4pt;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-3);
-    white-space: nowrap;
+  .feature__stand {
+    margin-top: 6pt;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 10.6pt;
+    font-variation-settings: "opsz" 14;
+    line-height: 1.38;
+    color: var(--ink);
+    text-wrap: pretty;
   }
-  .entry__org {
-    margin-top: 1pt;
-    font-size: 8.6pt;
-    line-height: 1.4;
-    color: var(--ink-3);
-  }
-  ul.points {
-    list-style: none;
-    margin: 5pt 0 0;
-    padding: 0;
-  }
+  .feature__org { margin-top: 6pt; font-size: 7.9pt; color: var(--ink-3); }
+
+  ul.points { list-style: none; margin-top: 6pt; }
   ul.points li {
     position: relative;
     padding-left: 10pt;
-    font-size: 8.8pt;
+    font-size: 8.6pt;
     line-height: 1.5;
     color: var(--ink-2);
     text-wrap: pretty;
@@ -139,160 +164,153 @@
     content: "";
     position: absolute;
     left: 1pt;
-    top: 0.6em;
+    top: 0.62em;
     width: 2.6pt;
     height: 2.6pt;
     border-radius: 50%;
     background: var(--ink-4);
   }
 
-  .skills { display: grid; gap: 5pt; }
-  .skills__row {
-    display: grid;
-    grid-template-columns: 0.78in 1fr;
-    align-items: baseline;
-    gap: 0 10pt;
-  }
-  .skills__row h4 {
-    margin: 0;
-    font-size: 8.8pt;
-    font-weight: 500;
-    line-height: 1.5;
-    color: var(--ink);
-  }
-  /* Each skill stays whole; the line breaks only between them. */
+  .edu { margin-top: 22pt; }
+  .edu__title { font-family: var(--serif); font-size: 12.5pt; font-weight: 500; font-variation-settings: "opsz" 24; line-height: 1.15; }
+  .edu__org { margin-top: 3pt; font-size: 8.3pt; line-height: 1.45; color: var(--ink-2); }
+
+  /* sidebar */
+  .side .block + .block { margin-top: 16pt; }
+  .job + .job { margin-top: 10pt; }
+  .job__title { font-size: 9.2pt; font-weight: 600; line-height: 1.3; }
+  .job__when { font-size: 7.8pt; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-top: 1pt; }
+  .job__org { font-size: 7.9pt; color: var(--ink-3); line-height: 1.4; }
+  .side ul.points { margin-top: 4pt; }
+  .side ul.points li { font-size: 8.1pt; line-height: 1.44; }
+
+  dl.skills { display: grid; gap: 6pt; }
+  dl.skills dt { font-size: 8.2pt; font-weight: 600; }
+  dl.skills dd { font-size: 8.2pt; line-height: 1.5; color: var(--ink-2); margin-top: 1pt; }
   .nw { white-space: nowrap; }
-  .skills__row p {
-    font-size: 8.8pt;
-    line-height: 1.5;
-    color: var(--ink-2);
+
+  /* ---------- Figures at the foot ---------- */
+  .figures {
+    margin-top: 24pt;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.3in;
   }
+  .fig__n {
+    font-family: var(--serif);
+    font-size: 28pt;
+    font-weight: 500;
+    font-variation-settings: "opsz" 72;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .fig__l { margin-top: 4pt; font-size: 7.8pt; line-height: 1.4; color: var(--ink-3); }
 </style>
 </head>
 <body>
 <main class="page">
 
-  <header class="head">
-    <div>
-      <h1 class="name">Jay Ho</h1>
-      <p class="role">Product &amp; interaction designer</p>
-    </div>
-    <ul class="contact">
-      <li>jayho.fyi</li>
-      <li>+1 778-751-5163</li>
-      <li>jayho5403@gmail.com</li>
-      <li>Vancouver, BC</li>
-    </ul>
+  <div class="folio"><span>Resume, 2026</span><span>Vancouver, BC</span></div>
+
+  <header class="mast">
+    <h1 class="name">Jay Ho</h1>
+    <p class="role">Product &amp; interaction<br>designer</p>
   </header>
 
-  <p class="summary">
-    Interaction design student at SFU designing mobile and service experiences from research
-    to tested prototype, shaped by years of frontline retail operations. Seeking a junior product
-    or UX design role or internship.
-  </p>
+  <div class="deck-row">
+    <p class="deck">
+      Interaction design student at SFU designing mobile and service experiences from
+      research to tested prototype, shaped by years of <em>frontline retail operations</em>.
+      Seeking a junior product or UX design role or internship.
+    </p>
+    <ul class="contact">
+      <li>jayho.fyi</li>
+      <li>jayho5403@gmail.com</li>
+      <li>+1 778-751-5163</li>
+      <li>Vancouver, BC</li>
+    </ul>
+  </div>
 
-  <section class="sec">
-    <h2 class="sec__label">Projects</h2>
+  <div class="spread">
     <div>
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">Costco CarePath &middot; Healthcare app</h3>
-          <span class="entry__date">2026</span>
-        </div>
-        <p class="entry__org">Concept for Costco Pharmacy &middot; 6-person team, SFU</p>
+      <h2 class="kicker">Selected projects</h2>
+
+      <article class="feature">
+        <p class="feature__meta"><b>Healthcare app</b><span>2026</span></p>
+        <h3 class="feature__title">Costco CarePath</h3>
+        <p class="feature__stand">A medication companion that keeps members on long-term prescriptions supported between visits, linking symptoms logged at home to their pharmacist.</p>
+        <p class="feature__org">Concept for Costco Pharmacy &middot; 6-person team, SFU</p>
         <ul class="points">
-          <li>Designed a medication companion that keeps members on long-term prescriptions supported between visits, linking symptoms logged at home to their pharmacist.</li>
           <li>Led the home dashboard and symptom-logging flow, and built the app&rsquo;s design system.</li>
           <li>Tested with 5 long-term medication users, Gen Z to 55+, and redesigned three flows from the findings.</li>
         </ul>
       </article>
 
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">MEC Connect &middot; Events app</h3>
-          <span class="entry__date">2025</span>
-        </div>
-        <p class="entry__org">Real client: Mountain Equipment Company &middot; 6-person team, SFU</p>
+      <article class="feature">
+        <p class="feature__meta"><b>Events app</b><span>2025</span></p>
+        <h3 class="feature__title">MEC Connect</h3>
+        <p class="feature__stand">An events app designed with MEC to rebuild community after five years of foreign ownership.</p>
+        <p class="feature__org">Real client: Mountain Equipment Company &middot; 6-person team, SFU</p>
         <ul class="points">
-          <li>Designed an events app with MEC to rebuild community after five years of foreign ownership.</li>
           <li>Turned interviews with MEC&rsquo;s product team, 6 staff and 2 customers into personas and journey maps.</li>
           <li>Helped run a co-design workshop with MEC staff that shaped the rewards and community features.</li>
         </ul>
       </article>
+
+      <section class="edu">
+        <h2 class="kicker">Education</h2>
+        <h3 class="edu__title">Bachelor of Arts, Interactive Arts &amp; Technology</h3>
+        <p class="edu__org">Simon Fraser University &middot; Concentration in Design Interactions &middot; <span class="nw">Sept 2021 to present</span></p>
+      </section>
+
+      <section class="edu">
+        <h2 class="kicker">Languages</h2>
+        <p class="edu__title">English, Cantonese, Mandarin</p>
+      </section>
     </div>
-  </section>
 
-  <section class="sec">
-    <h2 class="sec__label">Experience</h2>
-    <div>
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">Assistant Supervisor</h3>
-          <span class="entry__date">Sept 2023 &ndash; July 2025</span>
-        </div>
-        <p class="entry__org">World Duty Free Group &middot; Vancouver International Airport (YVR)</p>
-        <ul class="points">
-          <li>Led a team of 10+ serving thousands of international travellers a day; ran daily operations and scheduling.</li>
-          <li>Analyzed shopper behaviour and trends to inform merchandising and product decisions.</li>
-          <li>Trained associates and owned opening, closing and compliance routines to improve service and workflow.</li>
-        </ul>
-      </article>
+    <aside class="side">
+      <section class="block">
+        <h2 class="kicker">Experience</h2>
+        <article class="job">
+          <h3 class="job__title">Assistant Supervisor</h3>
+          <p class="job__org">World Duty Free Group, YVR</p>
+          <p class="job__when">Sept 2023 to July 2025</p>
+          <ul class="points">
+            <li>Led a team of 10+ serving thousands of international travellers a day; ran daily operations and scheduling.</li>
+            <li>Analyzed shopper behaviour and trends to inform merchandising and product decisions.</li>
+            <li>Trained associates and owned opening, closing and compliance routines to improve service and workflow.</li>
+          </ul>
+        </article>
+        <article class="job">
+          <h3 class="job__title">Sales Associate</h3>
+          <p class="job__org">World Duty Free Group, YVR</p>
+          <p class="job__when">Mar 2023 to Sept 2023</p>
+          <ul class="points">
+            <li>Learned what travellers needed and recommended products to match; kept cash handling and audits accurate.</li>
+            <li>Documented incidents and maintenance issues so staff and supervisors could resolve them.</li>
+          </ul>
+        </article>
+        <article class="job">
+          <h3 class="job__title">Floor Supervisor</h3>
+          <p class="job__org">Extreme Air Park, Richmond, BC</p>
+          <p class="job__when">Feb 2022 to Sept 2022</p>
+          <ul class="points">
+            <li>Managed 100+ reservations to keep weekly operations running; resolved customer issues, enforced safety and onboarded new staff.</li>
+          </ul>
+        </article>
+      </section>
 
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">Sales Associate</h3>
-          <span class="entry__date">Mar 2023 &ndash; Sept 2023</span>
-        </div>
-        <p class="entry__org">World Duty Free Group &middot; Vancouver International Airport (YVR)</p>
-        <ul class="points">
-          <li>Learned what travellers needed and recommended products to match; kept cash handling and audits accurate.</li>
-          <li>Documented incidents and maintenance issues so staff and supervisors could resolve them.</li>
-        </ul>
-      </article>
+      <section class="block">
+        <h2 class="kicker">Skills</h2>
+        <dl class="skills">
+          <div><dt>Design</dt><dd><span class="nw">Figma</span>, <span class="nw">Prototyping</span>, <span class="nw">UX research</span>, <span class="nw">Usability testing</span>, <span class="nw">Design systems</span>, <span class="nw">Journey mapping</span>, <span class="nw">Adobe Creative Suite</span>, <span class="nw">HTML / CSS / JS</span></dd></div>
+          <div><dt>Operations</dt><dd><span class="nw">Team leadership</span>, <span class="nw">Training</span>, <span class="nw">Workflow optimization</span>, <span class="nw">Customer insights</span>, <span class="nw">Compliance</span></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
 
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">Floor Supervisor</h3>
-          <span class="entry__date">Feb 2022 &ndash; Sept 2022</span>
-        </div>
-        <p class="entry__org">Extreme Air Park &middot; Richmond, BC</p>
-        <ul class="points">
-          <li>Managed 100+ reservations to keep weekly operations running; resolved customer issues, enforced safety and onboarded new staff.</li>
-        </ul>
-      </article>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2 class="sec__label">Education</h2>
-    <div>
-      <article class="entry">
-        <div class="entry__top">
-          <h3 class="entry__title">Bachelor of Arts, Interactive Arts &amp; Technology</h3>
-          <span class="entry__date">Sept 2021 &ndash; Present</span>
-        </div>
-        <p class="entry__org">Simon Fraser University &middot; Concentration in Design Interactions</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2 class="sec__label">Skills</h2>
-    <div class="skills">
-      <div class="skills__row">
-        <h4>Design</h4>
-        <p><span class="nw">Figma</span> &middot; <span class="nw">Prototyping</span> &middot; <span class="nw">UX research</span> &middot; <span class="nw">Usability testing</span> &middot; <span class="nw">Design systems</span> &middot; <span class="nw">Journey mapping</span> &middot; <span class="nw">Adobe Creative Suite</span> &middot; <span class="nw">HTML / CSS / JS</span></p>
-      </div>
-      <div class="skills__row">
-        <h4>Operations</h4>
-        <p><span class="nw">Team leadership</span> &middot; <span class="nw">Training</span> &middot; <span class="nw">Workflow optimization</span> &middot; <span class="nw">Customer insights</span> &middot; <span class="nw">Compliance</span></p>
-      </div>
-      <div class="skills__row">
-        <h4>Languages</h4>
-        <p><span class="nw">English</span> &middot; <span class="nw">Cantonese</span> &middot; <span class="nw">Mandarin</span></p>
-      </div>
-    </div>
-  </section>
 
 </main>
 </body>
