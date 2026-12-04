@@ -2865,8 +2865,11 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = 460;
-    let leaving = null;
+    const SHUT_MS = 460, MENU_MS = 480;
+    let leaving = null, menuWasOpen = false;
+    // whether the phone menu was open before this click (its own link-tap
+    // handler closes it before the click reaches the island)
+    island.addEventListener("click", () => { menuWasOpen = nav.classList.contains("is-open"); }, true);
     island.addEventListener("click", (e) => {
       const a = e.target.closest("a[href]");
       if (!a || reduce || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
@@ -2876,9 +2879,18 @@
       if (leaving) { leaving = url.href; return; }       // a second click just changes where it goes
       leaving = url.href;
       try { sessionStorage.navShut = String(Date.now()); } catch (err) {}
-      wasOpen = false;                                    // the phone menu closes inside this fold, not on its own
-      morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); });
-      setTimeout(() => { location.href = leaving; }, SHUT_MS);
+      // From the open phone menu it plays the menu's own close first (the
+      // card back to the pill), then the whole bar folds (3 Dec 2026, Jay:
+      // folding both at once squeezed the card into a tall stick).
+      const shut = () => {
+        wasOpen = false;
+        morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); });
+        setTimeout(() => { location.href = leaving; }, SHUT_MS);
+      };
+      if (menuWasOpen) {
+        nav.classList.remove("is-open");                  // already closing if its tap handler ran
+        setTimeout(shut, MENU_MS);
+      } else shut();
     });
     const comeOut = () => {
       if (!nav.classList.contains("is-shut")) return;
