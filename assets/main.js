@@ -2349,7 +2349,10 @@
       // spot it refills (Jay, 8 Nov 2026; it used to refill mid-flight).
       const dx = b.left + b.width / 2 - (a.left + a.width / 2);
       const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      const s = b.height / a.height, DUR = 1500, N = 90;
+      // Straight up when home is right above him (3 Dec 2026): then it's a
+      // jump, not a float (Jay: "looks like he's levitating").
+      const up = Math.abs(dx) < Math.abs(dy) * 0.15;
+      const s = b.height / a.height, DUR = up ? 1150 : 1500, N = 90;
       // cubic-bezier(x1, y1, x2, y2) as a function of time 0..1
       const bez = (x1, y1, x2, y2) => (t) => {
         let u = t;
@@ -2380,8 +2383,11 @@
       // Straight up when home is right above him (3 Dec 2026, Jay: since he
       // flies to the middle, "no need to sway"): no arc, no lean, no glance
       // or slosh to the side; just a calm rise that eases in and out.
-      const up = Math.abs(dx) < Math.abs(dy) * 0.15;
-      if (up) PATHS.up = (t) => { const q = lazy(t); return [q, q, 0]; };
+      // A jump (3 Dec 2026, Jay: the eased rise "looks like he's
+      // levitating"): he leaves the ground at full speed and gravity slows
+      // him into the slot, arriving at the top of the jump (constant
+      // deceleration, a touch stronger at the end so he settles in).
+      if (up) PATHS.up = (t) => { const q = 1 - Math.pow(1 - t, 2.2); return [q, q, 0]; };
       const path = up && !pick ? PATHS.up : PATHS[pick] || PATHS.swoop;
       const len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
       {
@@ -2402,7 +2408,14 @@
         transform: `translate(${x}px, ${y}px) rotate(${(lean * vx[i] / vmax).toFixed(2)}deg) scale(${Math.exp(Math.log(s) * q)})`,
       }));
       fig.svg.style.transformOrigin = "50% 50%";
-      fig.go({ look: up ? 0 : dx < 0 ? -0.5 : 0.5, wide: 0.2, perk: 0.3, lid: 0, straw: 0, sip: 0, squash: 0, lift: 0, tilt: 0 }, 260, E.inOut);
+      if (up) {
+        // the crouch: he sinks into his base, eyes up at where he's going
+        await fig.go({ look: 0, wide: 0.25, perk: 0.4, lid: 0, straw: 0, sip: 0, squash: 0.09, lift: 7, tilt: 0 }, 240, E.inOut);
+        fig.kick(-1.3);                                    // pushing off: the drink is pressed down
+        // off the ground: a brief spring out of the crouch, back to his own
+        // shape well before the top
+        fig.go({ squash: -0.03, lift: 0 }, 120, E.out).then(() => fig.go({ squash: 0 }, 300, E.inOut));
+      } else fig.go({ look: dx < 0 ? -0.5 : 0.5, wide: 0.2, perk: 0.3, lid: 0, straw: 0, sip: 0, squash: 0, lift: 0, tilt: 0 }, 260, E.inOut);
       if (!up) fig.kick(dx < 0 ? 0.6 : -0.6);                      // the drink feels the start
       // Its shadow stays on the floor. The figure's own ground shadows are
       // swapped (same frame, same place) for two on an invisible floor in the
