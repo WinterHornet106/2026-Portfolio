@@ -1543,12 +1543,18 @@
   // frosted cards catch it from above, brightest at the top, fading with
   // distance like a real light. Decorative, so hidden from screen readers.
   if (document.body.classList.contains("page-side")) {
+    // On the Playground the cord is longer, so the lamp hangs lower (3 Dec
+    // 2026, Jay: "make lamp hang lower in playground"): 90 extra units on
+    // the cord, about 54px on desktop and 38 on phones. The drawing, the
+    // swing physics (L1) and the beam all take it from here.
+    const DROP = document.body.hasAttribute("data-secret") ? 90 : 0;
     const room = document.createElement("div");
     room.className = "lamp-room";
+    room.style.setProperty("--lamp-drop", DROP);
     room.setAttribute("aria-hidden", "true");
     room.innerHTML = `
       <div class="lamp-light"></div>
-      <svg class="lamp" viewBox="0 0 200 250" width="200" height="250">
+      <svg class="lamp" viewBox="0 0 200 ${250 + DROP}" width="200" height="${250 + DROP}">
         <defs>
           <linearGradient id="lampShade" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stop-color="#3a3f48"/><stop offset=".28" stop-color="#6b727e"/>
@@ -1568,7 +1574,7 @@
             <stop offset=".4" stop-color="#ffcf8a" stop-opacity=".28"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
           </radialGradient>
         </defs>
-        <path class="lamp-cord" d="M100 0 L100 108" stroke="#2b2f36" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path class="lamp-cord" d="M100 0 L100 ${108 + DROP}" stroke="#2b2f36" stroke-width="2.4" fill="none" stroke-linecap="round"/>
         <circle class="lamp-arc" r="0" fill="url(#lampArc)"/>
         <g class="lamp-sparks" fill="none" stroke-linecap="round">
           <path stroke="#c2410c" stroke-width="1.5"/><path stroke="#ff8a2a" stroke-width="1.9"/>
@@ -1579,7 +1585,7 @@
           <line x1="99" y1="-12" x2="99" y2="0" stroke="#fff" stroke-opacity=".16" stroke-width="1.4"/>
           <circle cx="100" cy="0" r="5.5" fill="#4a505a"/><circle cx="98.6" cy="-1.4" r="1.8" fill="#fff" fill-opacity=".25"/>
         </g>
-        <g class="lamp-shade">
+        <g class="lamp-shade" transform="translate(0 ${DROP})">
         <rect x="93" y="104" width="14" height="16" rx="3" fill="#2f343c"/>
         <rect x="95" y="105" width="3" height="14" rx="1.5" fill="#fff" fill-opacity=".12"/>
         <path d="M100 118 C64 118 40 146 34 192 L166 192 C160 146 136 118 100 118 Z" fill="url(#lampShade)"/>
@@ -1660,7 +1666,8 @@
     const beam = room.querySelector(".lamp-light");
     const arc = room.querySelector(".lamp-arc");
     const sparkPaths = [...room.querySelectorAll(".lamp-sparks path")];
-    const L1 = 108, L2 = 52, M1 = 0.12, M2 = 1, I2 = 784, G = 2600;
+    const DROP = +getComputedStyle(room).getPropertyValue("--lamp-drop") || 0;
+    const L1 = 108 + DROP, L2 = 52, M1 = 0.12, M2 = 1, I2 = 784, G = 2600;
     const A = (M1 + M2) * L1 * L1, B = M2 * L1 * L2, C = M2 * L2 * L2 + I2;
     const PIVOT_DRAG = 9000, HOOK = 5000, AIR = 5e-5, JOINT_K = 90000, JOINT_D = 9000;
     const TAP = 345, HAND = 2600;           // impulse, and how fast a hand can hit
@@ -1669,7 +1676,7 @@
     let st = [0, 0, 0, 0];                  // cord angle, speed, shade angle, speed
     let rodY = 0, rodV = 0, raf = 0, last = 0, acc = 0;
     const STRENGTH = 12000, SNAP = 1.1;     // cord's safe pull, and seconds over it
-    const UP = -270, LOWER_W = 5.5;         // new lamp starts this far up; its spring
+    const UP = -270 - DROP, LOWER_W = 5.5;         // new lamp starts this far up; its spring
     let mode = "hang";                      // hang, gone (broken off), lower (new one)
     let strain = 0, turns = 0, pull = 0;    // wear on this cord
     let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
@@ -1890,7 +1897,7 @@
       rod.setAttribute("transform", `translate(0 ${rodY.toFixed(2)})`);
       rod.querySelectorAll("line").forEach((l) => l.setAttribute("y1", (-rodY - 12).toFixed(2)));
       const s = scale();
-      beam.style.transform = `translate(${((x + 84 * sx - 100) * s).toFixed(2)}px, ${((y + 84 * cx - 192) * s).toFixed(2)}px) rotate(${deg.toFixed(3)}deg)`;
+      beam.style.transform = `translate(${((x + 84 * sx - 100) * s).toFixed(2)}px, ${((y + 84 * cx - 192 - DROP) * s).toFixed(2)}px) rotate(${deg.toFixed(3)}deg)`;
     };
     const tick = (now) => {
       acc += Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
@@ -4792,7 +4799,10 @@
 (() => {
   const rowsHosts = [...document.querySelectorAll("[data-snap-rows]")];
   const singles = [...document.querySelectorAll("[data-snap]")];
-  if ((!rowsHosts.length && !singles.length) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Off on phones and touch screens (3 Dec 2026, Jay: "turn off auto
+  // snapping for mobile"): a swipe goes where you sent it.
+  if ((!rowsHosts.length && !singles.length) || matchMedia("(prefers-reduced-motion: reduce)").matches
+    || matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches) return;
   const nav = document.querySelector(".nav");
   const root = document.documentElement;
 

@@ -3249,7 +3249,7 @@ body.page-side { background-color: transparent; }
    a fade by distance they cut the beam out of the warm fill.
    --rim-y / --rim-r: the opening's height and half width (SVG 192 and 66,
    scaled by the lamp's width over 200). Before: styles-before-lamp-rim.css */
-.lamp-room { --rim-y: 115.2px; --rim-r: 39.6px; }
+.lamp-room { --lamp-drop: 0; --rim-y: calc((192 + var(--lamp-drop)) * 0.6px); --rim-r: 39.6px; }
 .lamp-light {
   position: absolute;
   top: var(--rim-y);
@@ -3298,7 +3298,7 @@ body.page-side { background-color: transparent; }
 }
 @media (max-width: 720px) {
   .lamp { width: 84px; }
-  .lamp-room { --rim-y: 80.6px; --rim-r: 27.7px; }
+  .lamp-room { --rim-y: calc((192 + var(--lamp-drop)) * 0.42px); --rim-r: 27.7px; }
 }
 /* Keyboard handle for swinging the lamp (main.js swingLamp); pointers are
    matched by position instead, so this never blocks the nav or text. */
