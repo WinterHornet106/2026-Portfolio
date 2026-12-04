@@ -6375,3 +6375,15 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now), .nav__island:is(.is-return, .is-returning) .nav__links::before { animation: none; }
 }
+
+/* ===== Phone island: no wrapping while it closes (3 Dec 2026, Jay: the menu
+   "is still buggy, it's off on mobile when it closes"). The island's resize
+   overshoots a touch, and on phones it could dip a few px narrower than
+   Hojicha, the name and the menu button need, so the button wrapped to a
+   second row mid-close (clipped, or showing under the name on a tall card).
+   While it resizes with the menu closed, its row never wraps. The leaving
+   fold also now starts only once the menu's own close has finished, so the
+   two resizes never overlap. ===== */
+@media (max-width: 720px) {
+  .nav.has-island:not(.is-open) .nav__island.is-morphing { flex-wrap: nowrap; }
+}
