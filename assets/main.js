@@ -2945,17 +2945,10 @@
       now.textContent = /Product & Interaction/.test(document.title) ? "Home" : t;
     }
     // Home stays open (data-open, 3 Dec 2026, Jay: "on home page everything
-    // should be open"). Clicking a nav link with a mouse leaves a short-lived
-    // note (sessionStorage.navHold); the next page's inline script after its
-    // nav opens it before the first paint (data-held), and it stays open until
-    // the pointer leaves the island.
+    // should be open").
+    // (A click no longer holds the next page open: 3 Dec 2026, Jay: the bar
+    // folds away, then the next page opens out to just its name.)
     const wide = matchMedia("(min-width: 721px)");
-    island.addEventListener("click", (e) => {
-      const a = e.target.closest("a[href]");
-      if (!a || !wide.matches || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || island._ptr !== "mouse") return;
-      if (new URL(a.href, location.href).pathname === location.pathname) return;
-      try { sessionStorage.navHold = String(Date.now()); } catch (err) {}
-    });
     island.addEventListener("pointerdown", (e) => { island._ptr = e.pointerType; }, true);
     // Home is open, except inside Selected work, where it folds to Hojicha
     // and "Work" like the other pages (3 Dec 2026, Jay: "when in work section
@@ -2971,12 +2964,10 @@
     const pinned = () => onHome && !inWork();
     if (onHome) now.textContent = "Work";
     {
-      const held = nav.hasAttribute("data-held");
-      try { sessionStorage.removeItem("navHold"); } catch (err) {}
-      nav.removeAttribute("data-held");
-      nav.classList.toggle("is-compact", !held && !pinned());
+      try { sessionStorage.removeItem("navHold"); } catch (err) {}   // a note left by the old hold-open click
+      nav.classList.toggle("is-compact", !pinned());
       if (onHome && inWork() && nav._setCurrent) nav._setCurrent(workLink);
-      let hover = held, touched = false, foldT = 0;
+      let hover = false, touched = false, foldT = 0;
       const folded = () => nav.classList.contains("is-compact") && !nav.classList.contains("is-seed");
       const set = (compact) => {
         clearTimeout(foldT);
@@ -2990,15 +2981,20 @@
         if (want && delay) foldT = setTimeout(() => set(true), delay);
         else set(want);
       };
-      island.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; update(); } });
-      island.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hover = false; update(380); } });
-      // held open after a click: the first move tells whether the pointer is
-      // still over the island (no enter event fires for a pointer already there)
-      if (held) document.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse") return;
-        hover = island.contains(e.target);
-        if (!hover) update(380);
+      // Arriving from a nav click (the island starts folded away), a mouse
+      // that happens to rest where the small island comes out doesn't open
+      // it: hover counts only once the pointer has been off the island
+      // (3 Dec 2026, Jay: the next page shows just its name).
+      let waitOut = nav.classList.contains("is-shut");
+      if (waitOut) document.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" && !island.contains(e.target)) waitOut = false;
       }, { once: true, passive: true });
+      island.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !waitOut) { hover = true; update(); } });
+      island.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse") return;
+        if (waitOut) { waitOut = false; return; }
+        hover = false; update(380);
+      });
       island.addEventListener("focusin", () => update());
       island.addEventListener("focusout", () => setTimeout(() => update(), 0));
       // touch on a wide screen (a tablet): a tap on the folded island opens it
