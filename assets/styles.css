@@ -6524,3 +6524,16 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   -webkit-backdrop-filter: blur(28px) saturate(150%);
   backdrop-filter: blur(28px) saturate(150%);
 }
+
+/* Squircle project cards (4 Dec 2026, Jay: "keeping the same corner radius of
+   all project cards, including playground, make it a squircle"). The home
+   cards and the Playground strip's cards keep the size of their corner but
+   the curve is continuous, as Apple draws them: a superellipse (exponent
+   2^1.5) whose curve starts 1.4x further along the edge and passes the same
+   distance from the corner as the old --r-3 arc (about 6.4px at 1440). The
+   CSS "squircle" keyword at the same radius drew a much tighter, sharper
+   corner. Browsers without corner-shape keep the plain --r-3 rounding.
+   Before: .verbose-backup/styles-before-card-squircle.css */
+@supports (corner-shape: squircle) {
+  .proj__img { corner-shape: superellipse(1.5); border-radius: calc(var(--r-3) * 1.4); }
+}
