@@ -6537,3 +6537,204 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 @supports (corner-shape: squircle) {
   .proj__img { corner-shape: superellipse(1.5); border-radius: calc(var(--r-3) * 1.4); }
 }
+
+/* DDA research board in HTML (4 Dec 2026, Jay: "rebuild this into the site
+   instead of image and make it less cluttered"). Replaces 06-research.png
+   (kept, unused). Three white cards on the grey tile, each just a label in
+   the project red, the number, one line, and a row of small marks with the
+   one that matters in red: the eight categories (Young Designer), the
+   fifteen Young Designer nominees as five years of three, the nine days
+   (awards night). Gone from the image: the icons, the second sentences
+   (the paragraph above says them), the nominee photos and the category
+   names. The marks pop in once the tile has risen in.
+   Before: .verbose-backup/dda-before-board-html.html, styles-before-board-html.css */
+.cs-tile.cs-board {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4); place-items: stretch;
+  --m: 9; /* the mark grid: nine columns in every card, so marks are one size */
+}
+.cs-board__card {
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 12px; padding: var(--s-5);
+  corner-shape: superellipse(1.5);
+}
+.cs-board p { margin: 0; }
+.cs-board__lab { font-size: 13px; font-weight: 500; color: var(--hl); }
+.cs-board__num {
+  margin-top: var(--s-4) !important;
+  font-family: var(--display); font-size: clamp(44px, 3.2vw + 20px, 60px);
+  font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: var(--ink);
+}
+.cs-board__line { margin-top: var(--s-3) !important; font-size: 14px; line-height: 1.4; color: var(--body-soft, var(--ink-2)); text-wrap: pretty; }
+.cs-board__marks {
+  margin-top: auto; padding-top: var(--s-6);
+  display: grid; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 4px;
+  max-width: 300px;
+}
+.cs-board__marks i {
+  aspect-ratio: 1; border-radius: 4px; background: oklch(93% 0.004 250);
+  display: grid; place-items: center;
+  font-style: normal; font-size: 10px; font-weight: 500; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.cs-board__marks i.is-hl { background: var(--hl); color: #fff; }
+.cs-board__marks--years { grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-template-columns: repeat(var(--m), minmax(0, 1fr)); }
+.cs-board__marks--years i { border-radius: 50%; scale: .62; }
+/* the eight categories fill their row, so the red one ends under its label */
+.cs-board__card:first-child { --m: 8; }
+.cs-board__key { margin-top: var(--s-2) !important; font-size: 12px; font-weight: 500; color: var(--hl); max-width: 300px; text-align: right; }
+.cs-board__marks--years + .cs-board__key { color: var(--ink-3); }
+/* 2019 under the first column, 2023 under the fifth */
+.cs-board__key--years { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 4px; text-align: left; }
+.cs-board__key--years span { grid-column: 1; justify-self: start; white-space: nowrap; }
+.cs-board__key--years span + span { grid-column: 5; justify-self: center; }
+/* marks pop in after the tile rises in (JS only; without it they just show) */
+.cs-board.mo .cs-board__marks i { opacity: 0; transform: scale(.6); transition: opacity .35s var(--ease-out), transform .45s cubic-bezier(.34,1.56,.64,1); }
+.cs-board.mo.is-in .cs-board__marks i { opacity: 1; transform: none; }
+.cs-board.mo.is-in .cs-board__marks i { transition-delay: calc(.35s + var(--c, 0) * .15s); }
+@supports (transition-delay: calc(sibling-index() * 1ms)) {
+  .cs-board.mo.is-in .cs-board__marks i { transition-delay: calc(.35s + var(--c, 0) * .15s + sibling-index() * 40ms); }
+}
+.cs-board__card:nth-child(2) { --c: 1; }
+.cs-board__card:nth-child(3) { --c: 2; }
+.cs-board.mo .cs-board__key { opacity: 0; transition: opacity .5s var(--ease-out) 1.2s; }
+.cs-board.mo.is-in .cs-board__key { opacity: 1; }
+@media (max-width: 900px) {
+  .cs-tile.cs-board { grid-template-columns: 1fr; gap: var(--s-3); }
+  .cs-board__card { padding: var(--s-5) var(--s-5) var(--s-4); }
+  .cs-board__num { font-size: 40px; margin-top: var(--s-2) !important; }
+  .cs-board__line { margin-top: var(--s-2) !important; }
+  .cs-board__marks { padding-top: var(--s-5); max-width: 260px; }
+  .cs-board__key { max-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-board.mo .cs-board__marks i, .cs-board.mo .cs-board__key { opacity: 1; transform: none; transition: none; }
+}
+
+/* A tester who didn't (4 Dec 2026, Jay: "Questioned the journal or Pal
+   Insights ... 4 of 5"): an empty dot, the same outline the unfilled dots
+   have before they play. */
+.dg .dots i.no, .dg.is-armed .dots i.no { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(31,79,168,.28); animation: none; }
+
+/* DDA's three principles as a diagram (4 Dec 2026, Jay: "create a animations
+   graph to show which 3 design principles"). In the Constraint section under
+   "One precedent, three rules.": three cards on the grey tile, each a small
+   red-and-mint piece in the microsite's own colours acting out one of Bruce
+   Mau's principles, then its name and one line. Breaking up an image: the
+   nominee photo (principles-photo.jpg, cut from 04-all-nominees.jpg) shows
+   whole, then splits into four strips that shift apart, the red ground
+   between them turning into shape. Visible grids: grid lines draw in, then a
+   photo, year labels, text and an INFO block pop into its cells. Image
+   around type: YOUNG DESIGNERS steps in as type, then photos slide into the
+   space around the letters. Plays once like the other diagrams (main.js
+   "Case-study diagrams"), with the replay button. Phones: one card per row,
+   the picture at 0.62 beside its text. */
+.dg--dda { --red: #8c1c1f; --mint: #9fe9e0; }
+.dg .pr { position: absolute; left: 44px; right: 44px; top: 118px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.dg .pr__item { background: var(--card); border-radius: 14px; padding: 11px 11px 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.06); }
+.dg .pr__art { position: relative; width: 228px; height: 200px; border-radius: 6px; background: var(--red); overflow: hidden; margin: 0 auto; }
+.dg .pr__item .h { margin: 14px 4px 3px; font-size: 14px; font-weight: 600; }
+.dg .pr__item p:not(.h) { margin: 0 4px; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+
+/* Breaking up an image */
+.dg .brk { position: absolute; left: 50px; top: 26px; width: 128px; height: 148px; }
+.dg .brk i {
+  position: absolute; top: 0; left: calc(var(--i) * 32px); width: 32px; height: 148px;
+  background: var(--photo) no-repeat; background-size: 128px 148px; background-position: calc(var(--i) * -32px) 0;
+  transition: transform 1s cubic-bezier(.65,0,.35,1) calc(1s + var(--i) * .09s);
+}
+.dg.is-in .brk i { transform: translate(var(--x), var(--y)); }
+
+/* Visible grids */
+.dg .grd { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dg .grd path { fill: none; stroke: var(--mint); stroke-opacity: .55; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dg .g-ph { position: absolute; left: 120px; top: 6px; width: 102px; height: 88px; background: var(--photo) center 30% / cover no-repeat; }
+.dg .g-tag { position: absolute; left: 6px; top: 6px; padding: 3px 7px; border: 1px solid var(--mint); color: var(--mint); font: 500 9px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .02em; }
+.dg .g-tag--b { left: 63px; top: 56px; }
+.dg .g-txt { position: absolute; left: 6px; top: 110px; width: 100px; display: grid; gap: 7px; }
+.dg .g-txt b { display: block; height: 4px; border-radius: 2px; background: var(--mint); opacity: .8; }
+.dg .g-txt b:nth-child(2) { width: 80%; }
+.dg .g-txt b:nth-child(3) { width: 55%; }
+.dg .g-info { position: absolute; left: 120px; top: 156px; width: 102px; height: 38px; background: var(--mint); color: var(--red); display: grid; place-items: center; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+
+/* Image around type */
+.dg .t-w { position: absolute; font-family: var(--display); font-size: 36px; font-weight: 800; line-height: 38px; letter-spacing: -.01em; color: var(--mint); white-space: nowrap; }
+.dg .t-ph { position: absolute; background: var(--photo) no-repeat; background-size: 228px auto; background-position: 50% var(--py, 50%); }
+
+/* Phones */
+.dg-narrow .dg .pr { position: static; margin-top: 20px; grid-template-columns: 1fr; gap: 12px; }
+.dg-narrow .dg .pr__item { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 10px 14px 10px 10px; }
+.dg-narrow .dg .pr__art { zoom: .62; grid-row: span 2; margin: 0; }
+.dg-narrow .dg .pr__item .h { margin: 0 0 2px; align-self: end; }
+.dg-narrow .dg .pr__item p:not(.h) { margin: 0; align-self: start; }
+.dg .pr__item p:not(.h) { text-wrap: pretty; }
+.dg .pr__item .nobr { white-space: nowrap; }
+
+/* DDA: eight categories, one spotlight (4 Dec 2026, Jay: the research board
+   under "A stage for the overlooked category." was "kind of basic").
+   Replaces the three-card board (.cs-board, its CSS kept unused) with one
+   diagram told in time, every fact from the old research board: the eight
+   award categories drop in; the spotlight falls on Young Designer (the
+   others dim, it fills red and sends out one ring) with the note that it is
+   entered with a whole portfolio and backed by a grant; a line draws to the
+   real microsite (00-load-in.jpg in a small browser) with "15 nominees,
+   2019 to 2023"; then the nine days of Dutch Design Week step in and a red
+   "Microsite live" bar runs across all of them to 29, awards night. About
+   3.1s, once, with the replay button. Phones (.dg-narrow) stack it. */
+.dg--spot .sp-cats { position: absolute; left: 44px; top: 128px; width: 360px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dg--spot .sp-cat {
+  height: 40px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px;
+  background: var(--card); font-size: 13px; font-weight: 500; color: var(--ink);
+  box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 16px rgba(16,24,40,.05);
+}
+.dg--spot .sp-cat.a { transition: opacity .7s cubic-bezier(.25,.1,.25,1) var(--d,0s), transform .7s cubic-bezier(0,0,.5,1) var(--d,0s); }
+.dg--spot.is-in .sp-cat:not(.sp-cat--yd) { animation: sp-dim .6s ease 1.1s forwards; }
+@keyframes sp-dim { from { opacity: 1; } to { opacity: .38; } }
+.dg--spot .sp-cat--yd { position: relative; }
+.dg--spot .sp-cat--yd.a { transition: opacity .7s cubic-bezier(.25,.1,.25,1) var(--d,0s), transform .7s cubic-bezier(0,0,.5,1) var(--d,0s), scale .55s cubic-bezier(.34,1.56,.64,1) 1.1s, background .45s ease 1.1s, color .45s ease 1.1s, box-shadow .45s ease 1.1s; }
+.dg--spot.is-in .sp-cat--yd { background: var(--red); color: #fff; scale: 1.04; box-shadow: 0 8px 22px rgba(140,28,31,.28); }
+.dg--spot .sp-cat--yd::after { content: ""; position: absolute; inset: -5px; border-radius: 14px; border: 2px solid var(--red); opacity: 0; }
+.dg--spot.is-in .sp-cat--yd::after { animation: dg-ring 1.2s ease-out 1.2s 1; }
+.dg--spot .sp-note { position: absolute; left: 44px; top: 326px; width: 330px; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.dg--spot .sp-note b { color: var(--red); font-weight: 600; }
+.dg--spot .sp-link { position: absolute; inset: 0; width: 880px; height: 495px; pointer-events: none; }
+.dg--spot .sp-link path { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 160; transition: stroke-dashoffset .5s cubic-bezier(.45,0,.2,1) 1.35s; }
+.dg--spot.is-in .sp-link path { stroke-dashoffset: 0; }
+.dg--spot .sp-site { position: absolute; right: 44px; top: 122px; width: 300px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 14px 34px rgba(16,24,40,.1); }
+.dg--spot .sp-site__bar { height: 20px; display: flex; gap: 5px; align-items: center; padding: 0 9px; }
+.dg--spot .sp-site__bar i { width: 7px; height: 7px; border-radius: 50%; background: #dfe2e6; }
+.dg--spot .sp-site__img { display: block; width: 100%; height: auto; max-width: none; }
+.dg--spot .sp-site__chip { position: absolute; left: 10px; top: 30px; padding: 5px 9px; border-radius: 999px; background: var(--mint); color: var(--red); font-size: 11px; font-weight: 600; transform-origin: left center; }
+.dg--spot .sp-week { position: absolute; left: 44px; top: 380px; font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.dg--spot .sp-days { position: absolute; left: 44px; right: 44px; top: 400px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+.dg--spot .sp-day { height: 38px; border-radius: 8px; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; transition: opacity .7s cubic-bezier(.25,.1,.25,1) var(--d,0s), transform .7s cubic-bezier(0,0,.5,1) var(--d,0s), background .4s ease 3.2s, color .4s ease 3.2s; }
+.dg--spot .sp-day b { font-size: 14px; font-weight: 600; }
+.dg--spot .sp-day i { font-style: normal; font-size: 10px; color: var(--ink-3); transition: color .4s ease 3.2s; }
+.dg--spot .sp-day--end { padding: 0 8px; }
+.dg--spot .sp-day--end i { font-size: 9px; line-height: 1.1; text-align: right; width: 40px; }
+.dg--spot.is-in .sp-day--end { background: var(--red); color: #fff; }
+.dg--spot.is-in .sp-day--end i { color: rgba(255,255,255,.85); }
+.dg--spot .sp-live { position: absolute; left: 44px; right: 44px; top: 445px; height: 16px; }
+.dg--spot .sp-live__bar {
+  display: block; height: 100%; border-radius: 999px; background: var(--red); color: #fff; font-size: 9.5px; font-weight: 600; letter-spacing: .02em;
+  padding-left: 9px; line-height: 16px; white-space: nowrap; overflow: hidden;
+  clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .9s cubic-bezier(.65,0,.35,1) 2.35s;
+}
+.dg--spot.is-in .sp-live__bar { clip-path: inset(0 0 0 0 round 999px); }
+
+/* Phones */
+.dg-narrow .dg--spot :is(.sp-cats, .sp-note, .sp-site, .sp-week, .sp-days, .sp-live) { position: static; width: auto; margin-top: 16px; }
+.dg-narrow .dg--spot .sp-link { display: none; }
+.dg-narrow .dg--spot .sp-cat { height: 36px; font-size: 12px; padding: 0 10px; }
+.dg-narrow .dg--spot .sp-site { position: relative; inset: auto; margin-top: 20px; }
+.dg-narrow .dg--spot .sp-week { margin-top: 20px; }
+.dg-narrow .dg--spot .sp-days { margin-top: 8px; gap: 3px; }
+.dg-narrow .dg--spot .sp-day { height: 40px; flex-direction: column; justify-content: center; padding: 0; gap: 1px; }
+.dg-narrow .dg--spot .sp-day b { font-size: 12px; }
+.dg-narrow .dg--spot .sp-day i { font-size: 8.5px; }
+.dg-narrow .dg--spot .sp-day--end i { width: auto; text-align: center; font-size: 7px; }
+.dg-narrow .dg--spot .sp-live { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .dg--spot .sp-live__bar { clip-path: none !important; }
+  .dg--spot .sp-link path { stroke-dashoffset: 0 !important; }
+}

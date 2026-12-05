@@ -5218,12 +5218,15 @@
       rows.forEach((r, k) => {
         const t = 2.1 + k * 0.85, dots = [...r.querySelectorAll(".dots i")], em = r.querySelector(".dots em");
         later(dg, t, () => r.classList.add("on"));
+        // a dot marked .no is a tester who didn't: it stays empty, their face
+        // doesn't bob and the count skips them (4 of 5)
         dots.forEach((dt, j) => later(dg, t + 0.3 + j * 0.11, () => {
-          dt.classList.add("on");
+          const yes = !dt.classList.contains("no");
+          if (yes) dt.classList.add("on");
           const f = faces[j];
-          if (f) { f.classList.remove("bob"); void f.offsetWidth; f.classList.add("bob"); }
+          if (f && yes) { f.classList.remove("bob"); void f.offsetWidth; f.classList.add("bob"); }
           if (em) {
-            em.textContent = `${j + 1} of ${dots.length}`;
+            em.textContent = `${dots.slice(0, j + 1).filter((d) => !d.classList.contains("no")).length} of ${dots.length}`;
             em.classList.add("on");
             if (j === dots.length - 1) em.classList.add("full");
           }
