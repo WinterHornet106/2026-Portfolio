@@ -6738,3 +6738,303 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   .dg--spot .sp-live__bar { clip-path: none !important; }
   .dg--spot .sp-link path { stroke-dashoffset: 0 !important; }
 }
+
+/* ---------- CarePath Highlights as live app components (4 Dec 2026, Jay:
+   "instead of images of the screens showcase isolated components or
+   sections of the screen just like in mec's solution"). Three 400px stages
+   on the app's own pale blue, each centred in its tile at up to 480px and
+   run by MEC's component code in main.js (armed, played when nearly all on
+   screen, looping every 10s). Values from the Portfolio Figma file's
+   "costco healthj" page (MAIN HOME 609:7406, its dose card Component 5 and
+   Today's doses card, the Reasons and Pain Level chips 606:6625/6626, the
+   medication card 606:6628) and from the Care Passport, Log Review and
+   refill screens. Vastago Grotesk (the app's heading face) isn't licensed
+   for the web, so headings use Manrope ExtraBold; body is Manrope, as in
+   the app (loaded on carepath.html only).
+   Home: the dose card, Taken is tapped, tablets left steps 4 to 3.
+   Logs: Side effect and Moderate are picked, the log arrives as a message,
+   Waiting turns to Replied, the pharmacist's reply rises in.
+   Refill: the form steps in, the note types itself, Send Request is tapped,
+   Got it! rises over the form. No JS or reduced motion: finished states. */
+.cs-tile--cp { padding: 0 !important; display: flex !important; justify-content: center; background: var(--tile) !important; }
+.ui--cp { max-width: 480px; flex: 1 1 auto;
+  --nv: #0032a0; --bl: #005bae; --md: #3071a9; --pale: #cfdeff;
+  --cph: "Vastago Grotesk", "Manrope", var(--sans); --cpb: "Manrope", var(--sans);
+  font-family: var(--cpb); color: var(--bl); }
+.ui--cp .cp-card { position: absolute; background: #fff; border: 1px solid var(--bl); border-radius: 20px; box-shadow: 0 8px 24px rgba(0,50,160,.08); }
+.ui--cp .cp-k { font: 500 11px/1.2 var(--cpb) !important; letter-spacing: .02em; }
+.ui--cp .cp-k--b { font-weight: 700 !important; font-size: 10px !important; }
+.ui--cp .cp-k--wide { font: 600 10.5px/1.2 var(--cpb) !important; letter-spacing: .1em; color: var(--md); }
+.ui--cp .cp-h { font: 800 20px/1.25 var(--cph) !important; letter-spacing: -.01em; margin-top: 3px !important; color: var(--bl); }
+.ui--cp .cp-h--sm { font-size: 19px !important; color: var(--nv); }
+.ui--cp .cp-label { position: absolute; left: 20px; font: 700 12px/1 var(--cpb) !important; letter-spacing: .06em; color: var(--nv); }
+
+/* Home */
+.cp-dose { left: 20px; top: 22px; width: 360px; padding: 18px 20px 20px; border-color: var(--nv); }
+.cp-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px !important; font: 500 14px/1 var(--cpb) !important; }
+.cp-dot { width: 15px; height: 15px; border-radius: 50%; background: var(--bl); flex: none; position: relative; }
+.cp-dot--pill::after { content: ""; position: absolute; left: 5px; top: 4px; width: 5px; height: 7px; border-radius: 1.5px; background: #fff; }
+.cp-dot--clock { width: 13px; height: 13px; margin-left: 12px; }
+.cp-dot--clock::after { content: ""; position: absolute; left: 6px; top: 3px; width: 3px; height: 4px; border-left: 1.2px solid #fff; border-bottom: 1.2px solid #fff; }
+.cp-meta .cp-dot--clock + * { font-size: 12px; }
+.cp-q { margin-top: 16px !important; font: 700 14px/1.2 var(--cpb) !important; color: var(--md); }
+.cp-btns { display: flex; gap: 14px; margin-top: 12px; }
+.cp-btn { flex: 1; height: 37px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; color: #fff; font: 600 13px/1 var(--cpb); }
+.cp-btn svg { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cp-btn--taken { background: #3bb19e; }
+.cp-btn--taken svg { width: 18px; height: 12px; }
+.cp-btn--remind { background: #ff5a6b; }
+.cp-btn--remind svg { width: 11px; height: 11px; }
+.ui--cp-home .cp-label { top: 232px; }
+.cp-med { left: 20px; top: 252px; width: 360px; height: 128px; padding: 18px 22px; border-radius: 25px; }
+.cp-sub { margin-top: 4px !important; font: 500 12px/1.3 var(--cpb) !important; }
+.cp-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 14px; border-radius: 13px; font: 700 10px/1 var(--cpb); letter-spacing: .02em; }
+.cp-pill--ready { position: absolute; left: 22px; bottom: 16px; background: #a2e4d9; color: #2e4d3d; }
+.cp-left { position: absolute; right: 24px; bottom: 14px; text-align: center; }
+.cp-left b { display: block; font: 800 44px/1 var(--cph); letter-spacing: -.02em; }
+.cp-left span { display: block; font: 700 10px/1 var(--cpb); margin-top: 2px; }
+.cp-left b.tick { animation: cp-tick .45s var(--ui-out); }
+@keyframes cp-tick { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+.ui--cp-home.is-armed .cp-dose, .ui--cp-home.is-armed .cp-med { opacity: 0; transform: translateY(24px); }
+.ui--cp-home.is-armed .cp-label { opacity: 0; }
+.ui--cp-home.is-armed .cp-pill--ready { opacity: 0; transform: scale(.85); }
+.ui--cp-home.is-on .cp-dose { opacity: 1; transform: none; transition: opacity .6s var(--ui-io), transform .7s var(--ui-out); }
+.ui--cp-home.is-on .cp-label { opacity: 1; transition: opacity .6s var(--ui-io) .3s; }
+.ui--cp-home.is-on .cp-med { opacity: 1; transform: none; transition: opacity .6s var(--ui-io) .35s, transform .7s var(--ui-out) .35s; }
+.ui--cp-home.is-on .cp-pill--ready { opacity: 1; transform: none; transition: opacity .3s var(--ui-io) .85s, transform .5s var(--ui-spring) .85s; }
+.ui--cp-home.is-on .cp-btn--taken { animation: ui-tap .5s 1.45s both; }
+.cp-btn--taken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; }
+.cp-btn--taken { position: relative; }
+.ui--cp-home.is-on .cp-btn--taken::after { animation: cp-flash .6s ease-out 1.5s both; }
+@keyframes cp-flash { 0% { opacity: 0; } 25% { opacity: .35; } 100% { opacity: 0; } }
+/* Taken, and still undoable (5 Dec 2026, Jay: "after it clicks taken, it
+   should change to a state where it shows taken, but also able to undo and
+   choose remind me"). The question gives way to "Marked as taken" (an Undo
+   beside it was removed the same day, Jay); Taken stays filled as the choice, Remind Me turns to an
+   outline, still there to pick. The base style is the finished state (no
+   JS, reduced motion); armed is before the tap, is-on plays it 0.3s after. */
+.ui--cp .cp-q { display: grid; align-items: center; min-height: 17px; }
+.cp-q__a, .cp-q__b { grid-area: 1 / 1; }
+.cp-q__a { opacity: 0; }
+.cp-q__b { display: inline-flex; align-items: center; gap: 7px; color: #23806f; }
+.cp-q__b svg { width: 13px; height: 9px; fill: none; stroke: #3bb19e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui--cp .cp-btn--remind { background: #fff; color: #ff5a6b; box-shadow: inset 0 0 0 1.5px #ff5a6b; }
+.ui--cp .cp-btn--remind svg { stroke: #ff5a6b; }
+.ui--cp-home.is-armed .cp-q__a { opacity: 1; }
+.ui--cp-home.is-armed .cp-q__b { opacity: 0; transform: translateY(5px); }
+.ui--cp-home.is-armed .cp-btn--remind { background: #ff5a6b; color: #fff; box-shadow: inset 0 0 0 1.5px #ff5a6b; }
+.ui--cp-home.is-armed .cp-btn--remind svg { stroke: #fff; }
+.ui--cp-home.is-on .cp-q__a { opacity: 0; transition: opacity .25s var(--ui-io) 1.75s; }
+.ui--cp-home.is-on .cp-q__b { opacity: 1; transform: none; transition: opacity .35s var(--ui-io) 1.85s, transform .45s var(--ui-out) 1.85s; }
+.ui--cp-home.is-on .cp-btn--remind { background: #fff; color: #ff5a6b; transition: background-color .4s var(--ui-io) 1.8s, color .4s var(--ui-io) 1.8s; }
+.ui--cp-home.is-on .cp-btn--remind svg { stroke: #ff5a6b; transition: stroke .4s var(--ui-io) 1.8s; }
+
+/* Logs */
+.cp-chips { position: absolute; top: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 7px; }
+.cp-chip { height: 38px; padding: 0 18px; border-radius: 19px; display: inline-flex; align-items: center; border: 1px solid var(--bl); background: #fff; font: 700 13.5px/1 var(--cph); color: var(--bl); }
+.cp-sev { position: absolute; top: 74px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+.cp-seg { width: 108px; height: 50px; border-radius: 16px; border: 1px solid var(--bl); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: 700 13.5px/1 var(--cph); color: var(--nv); }
+.cp-bars { display: flex; gap: 3px; }
+.cp-bars i { width: 8px; height: 3px; border-radius: 2px; background: var(--bl); }
+.cp-seg--1 .cp-bars i:nth-child(n+2), .cp-seg--2 .cp-bars i:nth-child(3) { background: rgba(0,91,174,.18); }
+.cp-chip--on, .cp-seg--on { background: var(--bl); color: #fff; }
+.cp-seg--on .cp-bars i { background: #fff; }
+.cp-seg--on .cp-bars i:nth-child(3) { background: rgba(255,255,255,.3); }
+.cp-msg { left: 24px; top: 142px; width: 352px; padding: 16px 18px 14px; border-radius: 18px; }
+.cp-date { font: 800 13px/1 var(--cph) !important; color: var(--nv); }
+.cp-st { position: absolute; right: 12px; top: 11px; height: 20px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; font: 600 9px/1 var(--cpb); letter-spacing: .06em; color: #2e3a3f; }
+.cp-st--wait { background: #ffe2a0; }
+.cp-st--done { background: #a2e4d9; }
+.cp-msg__t { margin-top: 9px !important; font: 400 13.5px/1.4 var(--cpb) !important; color: var(--md); }
+.cp-msg__f { display: flex; justify-content: space-between; align-items: center; margin-top: 10px !important; font: 500 13px/1 var(--cpb) !important; color: var(--nv); }
+.cp-med-tag { display: inline-flex; align-items: center; gap: 7px; }
+.cp-med-tag i { width: 13px; height: 13px; border-radius: 50%; background: #d6d9de; }
+.cp-lvl { display: inline-flex; align-items: center; gap: 7px; color: var(--bl); }
+.cp-dash { display: flex; gap: 3px; }
+.cp-dash i { width: 9px; height: 3.5px; border-radius: 2px; background: var(--bl); }
+.cp-dash i:nth-child(3) { background: none; box-shadow: inset 0 0 0 1px var(--bl); }
+.cp-reply { left: 24px; top: 278px; width: 352px; padding: 16px 18px; border-radius: 18px; border-color: var(--nv); }
+.cp-reply__n { font: 700 14px/1.2 var(--cpb) !important; color: var(--nv); }
+.cp-reply__t { margin-top: 5px !important; font: 400 13px/1.4 var(--cpb) !important; color: var(--bl); }
+
+.ui--cp-log.is-armed .cp-chip--on, .ui--cp-log.is-armed .cp-seg--on { background: #fff; color: var(--bl); }
+.ui--cp-log.is-armed .cp-seg--on { color: var(--nv); }
+.ui--cp-log.is-armed .cp-seg--on .cp-bars i:nth-child(-n+2) { background: var(--bl); }
+.ui--cp-log.is-armed .cp-seg--on .cp-bars i:nth-child(3) { background: rgba(0,91,174,.18); }
+.ui--cp-log.is-armed :is(.cp-chips, .cp-sev) { opacity: 0; }
+.ui--cp-log.is-armed :is(.cp-msg, .cp-reply) { opacity: 0; transform: translateY(24px); }
+.ui--cp-log.is-armed .cp-st--done { opacity: 0; }
+.ui--cp-log.is-on :is(.cp-chips, .cp-sev) { opacity: 1; transition: opacity .5s var(--ui-io); }
+.ui--cp-log.is-on :is(.cp-chip--on, .cp-seg--on) { animation: ui-tap .5s var(--d) both;
+  transition: background .25s var(--ui-io) calc(var(--d) + .12s), color .25s var(--ui-io) calc(var(--d) + .12s); }
+.ui--cp-log.is-on .cp-seg--on .cp-bars i { transition: background .25s var(--ui-io) calc(var(--d) + .12s); }
+.ui--cp-log.is-on .cp-msg { opacity: 1; transform: none; transition: opacity .6s var(--ui-io) 1.35s, transform .7s var(--ui-out) 1.35s; }
+.ui--cp-log.is-on .cp-st--wait { opacity: 0; transition: opacity .3s var(--ui-io) 2.35s; }
+.ui--cp-log.is-on .cp-st--done { opacity: 1; animation: ui-tap .5s 2.35s both; transition: opacity .3s var(--ui-io) 2.35s; }
+.ui--cp-log.is-on .cp-reply { opacity: 1; transform: none; transition: opacity .6s var(--ui-io) 2.65s, transform .7s var(--ui-out) 2.65s; }
+
+/* Refill */
+.cp-form { position: absolute; inset: 0; }
+.ui--cp .cp-title { position: absolute; left: 24px; top: 20px; font: 800 26px/1.1 var(--cph) !important; letter-spacing: -.015em; color: var(--bl); }
+.ui--cp .cp-title__s { position: absolute; left: 24px; top: 52px; font: 400 13px/1.2 var(--cpb) !important; color: var(--bl); }
+.cp-rx { left: 24px; top: 82px; width: 352px; padding: 12px 20px; border-radius: 20px; border-color: var(--md); }
+.ui--cp .cp-label--l { top: 160px; left: 30px; font-size: 10.5px !important; letter-spacing: .1em; color: var(--md); }
+.cp-loc { left: 24px; top: 176px; width: 352px; padding: 12px 20px; border-color: #cfe0f3; }
+.cp-loc__a { font: 700 13.5px/1.25 var(--cph) !important; color: var(--nv); }
+.cp-loc__s { margin-top: 3px !important; font: 400 11.5px/1.25 var(--cpb) !important; color: var(--md); }
+.ui--cp .cp-label--n { top: 250px; left: 30px; font-size: 10.5px !important; letter-spacing: .1em; color: var(--md); }
+.cp-note { position: absolute; left: 24px; top: 266px; width: 352px; height: 40px; border-radius: 20px; background: #fff; border: 1px solid #dfe5ec; display: flex; align-items: center; padding: 0 18px; font: 400 12.5px/1 var(--cpb); color: #555; }
+.cp-caret { width: 1.5px; height: 15px; background: var(--bl); margin-left: 2px; opacity: 0; }
+.cp-send { position: absolute; left: 24px; top: 322px; width: 352px; height: 48px; border-radius: 24px; background: var(--nv); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 15px/1 var(--cph); box-shadow: 0 6px 16px rgba(0,50,160,.25); }
+.cp-done { left: 24px; top: 150px; width: 352px; padding: 22px 24px 24px; border-color: var(--nv); box-shadow: 0 16px 40px rgba(0,50,160,.22); }
+.ui--cp .cp-title--done { position: static; font-size: 28px !important; }
+.cp-done__t { margin-top: 8px !important; font: 400 14px/1.4 var(--cpb) !important; color: var(--bl); }
+
+.ui--cp-refill.is-armed :is(.cp-title, .cp-title__s, .cp-label, .cp-rx, .cp-loc, .cp-note, .cp-send) { opacity: 0; transform: translateY(16px); }
+.ui--cp-refill.is-armed .cp-title--done { opacity: 1; transform: none; }
+.ui--cp-refill.is-armed .cp-type > span { font-size: 0; }
+.ui--cp-refill.is-armed .cp-done { opacity: 0; transform: translateY(30px) scale(.97); }
+.ui--cp-refill.is-on :is(.cp-title, .cp-title__s) { opacity: 1; transform: none; transition: opacity .5s var(--ui-io), transform .6s var(--ui-out); }
+.ui--cp-refill.is-on .cp-rx { opacity: 1; transform: none; transition: opacity .5s var(--ui-io) .12s, transform .6s var(--ui-out) .12s; }
+.ui--cp-refill.is-on .cp-label--l, .ui--cp-refill.is-on .cp-loc { opacity: 1; transform: none; transition: opacity .5s var(--ui-io) .24s, transform .6s var(--ui-out) .24s; }
+.ui--cp-refill.is-on .cp-label--n, .ui--cp-refill.is-on .cp-note { opacity: 1; transform: none; transition: opacity .5s var(--ui-io) .36s, transform .6s var(--ui-out) .36s; }
+.ui--cp-refill.is-on .cp-send { opacity: 1; transform: none; transition: opacity .5s var(--ui-io) .48s, transform .6s var(--ui-out) .48s; }
+/* Typed a letter at a time, so the caret follows the last letter (5 Dec
+   2026, Jay: "flashing typing indicator should follow when typing, like a
+   real indicator does"): each letter is a span with no size until its
+   moment (--d, a slightly uneven rhythm, a beat at each space). The caret
+   blinks while waiting, holds steady while typing, blinks again until Send
+   is tapped, then goes. */
+.ui--cp-refill.is-on .cp-type > span { font-size: 12.5px; transition: font-size 0s linear var(--d); }
+.ui--cp-refill.is-on .cp-caret { animation: cp-caret 2.3s steps(1, end) .45s; }
+@keyframes cp-caret { 0% { opacity: 1; } 13% { opacity: 0; } 24% { opacity: 1; } 83% { opacity: 0; } 94%, 100% { opacity: 1; } }
+.ui--cp-refill.is-on .cp-send { animation: ui-tap .5s 2.4s both; }
+.ui--cp-refill.is-on .cp-form { opacity: .3; transition: opacity .5s var(--ui-io) 2.75s; }
+.ui--cp-refill.is-on .cp-done { opacity: 1; transform: none; transition: opacity .5s var(--ui-io) 2.75s, transform .7s var(--ui-spring) 2.75s; }
+.ui--cp-log.is-on :is(.cp-chip--on, .cp-seg--on) { background: var(--bl); color: #fff; }
+.ui--cp-log.is-on .cp-seg--on .cp-bars i:nth-child(-n+2) { background: #fff; }
+.ui--cp-log.is-on .cp-seg--on .cp-bars i:nth-child(3) { background: rgba(255,255,255,.3); }
+
+/* CarePath components smaller, on a card (4 Dec 2026, Jay: "components are
+   too big and maybe add a background card for them"). Each component sits on
+   a frosted white card (the .ui itself, square, at most 360px) on the blue
+   tile, and its stage is drawn at 90% inside it, so there's room round the
+   pieces; on desktop they show at about 0.8x (were 1.2x). */
+.cs-tile--cp { padding: 56px 24px !important; align-items: center; }
+.ui--cp { max-width: 360px; border-radius: 28px; background: rgba(255,255,255,.62);
+  border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 14px 36px rgba(16,24,40,.08); }
+.ui--cp .ui__stage { transform: translate(calc(var(--ui-s) * 20px), calc(var(--ui-s) * 20px)) scale(calc(var(--ui-s) * .9)); }
+/* Nested corners (5 Dec 2026, Jay: "the outer corner radius and the inner
+   is even: inner radius = card radius - border - padding, and with a lot of
+   padding never go below half the card's radius"). The white card keeps
+   28px (22 on phones); the app cards inside sit about 35px in, more than
+   that, so they take half: 14px (11), set in stage units since the stage is
+   drawn at 0.9 x --ui-s (0.95 on phones). */
+.ui--cp { --card-r: 28px; border-radius: var(--card-r); }
+.ui--cp .cp-card { border-radius: calc(var(--card-r) / 2 / (var(--ui-s, .9) * .9)); }
+@media (max-width: 720px) {
+  .cs-tile--cp { padding: 16px !important; }
+  .ui--cp { --card-r: 22px; }
+  .ui--cp .cp-card { border-radius: calc(var(--card-r) / 2 / (var(--ui-s, .9) * .95)); }
+  .ui--cp .ui__stage { transform: translate(calc(var(--ui-s) * 10px), calc(var(--ui-s) * 10px)) scale(calc(var(--ui-s) * .95)); }
+}
+
+/* ---------- CarePath Outcomes: the old screen turns into the new one (5 Dec
+   2026, Jay: "make the whole of the old screen and the new screen pixel
+   perfect and animate it transforming from old to new"). Each Outcome is a
+   phone holding both whole screens, rebuilt in HTML at their Figma
+   coordinates (402 x 874, IAT 438 Final Project Design: Week 3 Profile
+   726:5969, booking 723:5758, home 660:3040; final My Medications, Care
+   Passport booked 2524:3998, MAIN HOME), status bars left out. The layers
+   are display: contents, so every piece of both screens shares one stacking
+   context: the new background sits under the old pieces, which sit under
+   the new ones. main.js ("CarePath Outcomes: old screen becomes new")
+   plays it: parts the two screens share (data-k) fly from where they were
+   to where they land while crossfading, a box that grows into a new part
+   (data-from) is drawn as a ghost that reshapes and recolours, the rest
+   fades out or rises in. No JS or reduced motion: the final screen. */
+.cs-tile--scr { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 24px 48px !important;
+  background: var(--tile) !important; }
+.scr-tag { position: relative; margin: 0; height: 26px; font: 600 12px/26px var(--sans); color: #005bae; }
+.scr-tag span { display: block; padding: 0 12px; border-radius: 13px; background: rgba(255,255,255,.7); white-space: nowrap; }
+.scr-tag__b { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: #707070; opacity: 0; }
+.scr { width: min(340px, 100%); }   /* no drop shadow (5 Dec 2026, Jay) */
+.scr__fit { position: relative; aspect-ratio: 402 / 874; overflow: hidden;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 402 874' preserveAspectRatio='none'%3E%3Cpath d='M322 0c28.003 0 42.004 0 52.7 5.45a50 50 0 0 1 21.851 21.851c5.45 10.696 5.45 24.697 5.45 52.7L402 794c0 28.003 0 42.004 -5.45 52.7a50 50 0 0 1 -21.851 21.851c-10.696 5.45 -24.697 5.45 -52.7 5.45L80 874c-28.003 0 -42.004 0 -52.7 -5.45a50 50 0 0 1 -21.851 -21.851c-5.45 -10.696 -5.45 -24.697 -5.45 -52.7L0 80c0 -28.003 0 -42.004 5.45 -52.7a50 50 0 0 1 21.851 -21.851c10.696 -5.45 24.697 -5.45 52.7 -5.45Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 402 874' preserveAspectRatio='none'%3E%3Cpath d='M322 0c28.003 0 42.004 0 52.7 5.45a50 50 0 0 1 21.851 21.851c5.45 10.696 5.45 24.697 5.45 52.7L402 794c0 28.003 0 42.004 -5.45 52.7a50 50 0 0 1 -21.851 21.851c-10.696 5.45 -24.697 5.45 -52.7 5.45L80 874c-28.003 0 -42.004 0 -52.7 -5.45a50 50 0 0 1 -21.851 -21.851c-5.45 -10.696 -5.45 -24.697 -5.45 -52.7L0 80c0 -28.003 0 -42.004 5.45 -52.7a50 50 0 0 1 21.851 -21.851c10.696 -5.45 24.697 -5.45 52.7 -5.45Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.scr__screen { position: absolute; left: 0; top: 0; width: 402px; height: 874px; overflow: hidden; background: #fff;
+  transform-origin: 0 0; transform: scale(var(--scr-s, .746)); --cph: "Vastago Grotesk", "Manrope", sans-serif; --cpb: "Manrope", sans-serif; }
+.scr .s-l { display: contents; }
+.scr .s-t, .scr .s-i, .scr .s-b, .scr .s-ghost { position: absolute; margin: 0; }
+.scr .s-t { white-space: nowrap; font-feature-settings: "lnum"; }
+.scr .s-i { display: block; max-width: none; }
+.scr .s-b .s-t, .scr .s-b .s-i, .scr .s-b .s-b { z-index: auto; }
+.scr .s-old > * { z-index: 1; }
+.scr .s-new > * { z-index: 2; }
+.scr .s-new > [data-bg] { z-index: 0; }
+.scr .s-ghost { z-index: 2; pointer-events: none; }
+.scr .s-ck path { stroke-dasharray: 1; }
+/* CarePath's pattern note, lit up once the final home has settled: the rest
+   of the screen dims round it, two phrases get a marker, two labels say what
+   they show. Set in the site's own type so they read as notes, not app UI. */
+.scr .s-new > .s-spot { z-index: 3; box-shadow: 0 0 0 1000px rgba(6, 22, 60, .42), 0 0 0 3px rgba(255, 255, 255, .9); }
+.scr .s-new > .s-lab { position: absolute; z-index: 4; margin: 0; padding: 7px 11px; border-radius: 999px; background: #1d1d1f; color: #fff;
+  font: 600 11.5px/1 var(--sans); letter-spacing: 0; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.scr .s-lab::after { content: ""; position: absolute; left: 18px; width: 8px; height: 8px; background: #1d1d1f; transform: rotate(45deg); }
+.scr .s-lab--dn::after { bottom: -3px; }
+.scr .s-lab--up::after { top: -3px; }
+.scr .s-mk { background: linear-gradient(#ffd84d, #ffd84d) 0 90% / 100% 40% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.scr .s-spin { z-index: 1; pointer-events: none; }
+/* The rebuild's wireframe (main.js, data-mode="rebuild"): outlined boxes and
+   text bars, drawn above the old pieces and under the new ones. */
+.scr .s-new > .s-sk { position: absolute; z-index: 2; box-sizing: border-box; pointer-events: none; }
+.scr .s-ok path { stroke-dasharray: 1; }
+/* Before / After on the rebuild phones (main.js): a small segmented pill in
+   the tag's place, the pressed one filled in CarePath blue. Shown once main.js
+   has wired it (.has-ba). Without the player, .is-before swaps the screens. */
+.scr-ba { display: none; position: relative; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .8);
+  box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .06); }
+.has-ba > .scr-ba { display: inline-grid; }
+/* A switch (Jay, 5 Dec 2026: "should be sliding pill like a switch"): one
+   blue thumb slides under the pressed side; the two sides are equal width. */
+.scr-ba::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc(50% - 4px); border-radius: 999px;
+  background: #005bae; box-shadow: 0 1px 2px rgba(0, 50, 120, .2), 0 2px 6px rgba(0, 50, 120, .15);
+  transition: transform .42s cubic-bezier(.3, 1.25, .5, 1); }
+.scr-ba:has([data-ba="after"][aria-pressed="true"])::before { transform: translateX(calc(100% + 2px)); }
+.scr-ba__b { position: relative; z-index: 1; height: 26px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  font: 600 12px/26px var(--sans); color: #005bae; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .3s var(--ease-standard); }
+.scr-ba__b[aria-pressed="true"] { color: #fff; }
+.scr-ba__b:active { opacity: .7; transition-duration: var(--duration-instant); }
+@media (pointer: coarse) { .scr-ba__b::after { content: ""; position: absolute; inset: -9px -2px; } }
+.scr.is-before .s-old > * { visibility: visible; }
+.scr.is-before .s-new > * { visibility: hidden; }
+/* Without the player (no JS, reduced motion): only the final screen. */
+.scr:not(.is-armed) .s-old > * { visibility: hidden; }
+.cs-tile--scr:not(:has(.scr.is-armed)) .scr-tag__b { opacity: 0; }
+/* Fit the window (5 Dec 2026, Jay: "I can't see the entire screen on my
+   laptop"): the phone's width follows the window's height, so the whole tile,
+   buttons and phone, fits under the nav: 240 to 320px wide (was a fixed 340,
+   879px tall in all), and the tile's padding is tighter. */
+@media (min-width: 721px) {
+  .cs-tile--scr { padding: 32px 24px !important; gap: 16px; }
+  .scr-card { --scr-w: clamp(240px, (100vh - 240px) * .46, 320px); --scr-w: clamp(240px, (100svh - 240px) * .46, 320px); }
+  .scr { width: var(--scr-w); }
+}
+/* The phone sits on the same frosted white card as the Highlights components
+   (5 Dec 2026, Jay: "add the same ... to the cards for the screens like the
+   ones did for the components"). */
+/* Nested corners (Jay, same day): the card keeps 28px (22 on phones) and the
+   screen inside takes card radius - 1px border - padding, never under half
+   the card's: 28 - 1 - 20 = 7, so 14px (11 on phones). The screens were
+   then put back to their iPhone squircle the same day; only the card keeps
+   this. */
+.scr-card { --card-r: 28px; }   /* no white card behind the phones (Jay, 5 Dec 2026: "no background card inside the card for the 3 screens"); the wrapper stays, plain */
+
+/* The screens keep their iPhone squircle mask (Jay, same day: "change only the screens back"); no stroke or border on them. */
+@media (max-width: 720px) {
+  .cs-tile--scr { padding: 24px 16px 28px !important; gap: 14px; }
+  .scr { width: min(62vw, 250px); }
+}

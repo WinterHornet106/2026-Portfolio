@@ -4969,10 +4969,13 @@
   // its finished state, fades out, resets unseen and plays again, every
   // CYCLE seconds, only while it's on screen. Off screen it stops on the
   // finished state; back on screen it picks up with a fresh run.
+  // A count starts at 0 and steps up (MEC's badges), or follows its own
+  // data-seq, first value at the start (CarePath's tablets left, 4 then 3).
+  const first = (n) => (n.dataset.seq ? n.dataset.seq.split(",")[0] : "0");
   const CYCLE = 10000, FADE = 450;                 // 10s a cycle (was 6s; 4 Dec 2026, Jay: more time between replays)
   const counts = (u) => u.querySelectorAll("[data-count]").forEach((n) => {
     n.dataset.at.split(",").map(Number).forEach((t, i) => u._t.push(setTimeout(() => {
-      n.textContent = i + 1;
+      n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[i + 1] : i + 1;
       const unit = n.parentElement.querySelector(".ui-rw__u");
       if (unit) unit.textContent = i === 0 ? "Badge" : "Badges";
       n.classList.remove("tick"); void n.offsetWidth; n.classList.add("tick");
@@ -4991,7 +4994,7 @@
   const restart = (u) => {
     u.classList.add("no-t");
     u.classList.remove("is-on");
-    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = "0"; n.classList.remove("tick"); });
+    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = first(n); n.classList.remove("tick"); });
     u.querySelectorAll(".ui-rw__u").forEach((x) => { x.textContent = "Badges"; });
     void u.offsetWidth;
     u.classList.remove("no-t", "is-fading");
@@ -5006,7 +5009,7 @@
   uis.forEach((u) => {
     u._t = [];
     u.classList.add("is-armed");
-    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = "0"; });
+    u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = first(n); });
   });
   const pending = new Set(uis);
   const check = () => {
@@ -5255,5 +5258,401 @@
     const mo = new MutationObserver(go);
     mo.observe(dg, { attributes: true, attributeFilter: ["class"] });
     go();
+  });
+})();
+
+
+/* ---------- CarePath Outcomes: old screen becomes new (5 Dec 2026, Jay:
+   "make the whole of the old screen and the new screen pixel perfect and
+   animate it transforming from old to new") ----------
+   Each [data-scr] phone holds the Week 3 screen and the final one, rebuilt
+   in HTML at Figma's coordinates (CSS block of the same name at the end of
+   styles.css). Built once fonts are in, then played like the other live
+   components: when the tile is nearly all on screen, looping every CYCLE
+   while it stays there. A run: the old screen for HOLD (a time is picked,
+   a button pressed), then over MORPH the parts both screens share (data-k)
+   fly to where they land while crossfading, boxes that grow into new parts
+   (data-from "x,y,w,h,radius,colour") are drawn as ghosts that reshape and
+   recolour, the old rest fades and the new rest rises in (data-in, data-d
+   seconds later, data-dy px). Reduced motion or no JS: the final screen. */
+(() => {
+  const scrs = [...document.querySelectorAll("[data-scr]")];
+  if (!scrs.length) return;
+  const fit = (sc) => sc.style.setProperty("--scr-s", (sc.clientWidth / 402).toFixed(4));
+  scrs.forEach(fit);
+  const ro = new ResizeObserver((es) => es.forEach((e) => fit(e.target)));
+  scrs.forEach((sc) => ro.observe(sc));
+  // Before / After buttons on the rebuild phones (5 Dec 2026, Jay: "add a
+  // before and after button for those two"). While it plays by itself the
+  // pressed button follows the screen; a click takes over: Before goes back
+  // to the Week 3 screen, After plays the rebuild (skipping the hold) and
+  // stays on the final screen, and the loop stops. Without the player
+  // (reduced motion) they just switch screens.
+  const setBA = (sc, which) => {
+    sc._state = which;
+    sc.closest("figure").querySelectorAll("[data-ba]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ba === which)));
+  };
+  scrs.forEach((sc) => {
+    const btns = sc.closest("figure").querySelectorAll("[data-ba]");
+    if (!btns.length) return;
+    sc._ba = true;
+    sc.closest("figure").classList.add("has-ba");
+    setBA(sc, "after");
+    btns.forEach((b) => b.addEventListener("click", () => {
+      if (sc._go) sc._go(b.dataset.ba);
+      else { sc.classList.toggle("is-before", b.dataset.ba === "before"); setBA(sc, b.dataset.ba); }
+    }));
+  });
+  if (!Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const HOLD = 1600, MORPH = 1100, CYCLE = 10000, FADE = 450;
+  const EASE = "cubic-bezier(.65,0,.35,1)", OUT = "cubic-bezier(.22,1,.36,1)";
+  const rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+
+  // Rebuild (5 Dec 2026, Jay: "make it a rebuild animation", for the
+  // medications and Pal pairs, data-mode="rebuild"): the old screen is
+  // stripped back to a wireframe (outlined boxes for anything with a fill,
+  // border or picture, bars for each line of text, wiped in top to bottom
+  // as the real pieces fade), then the wireframe is rebuilt: boxes the two
+  // screens share (data-k, or a data-from box) slide and reshape into their
+  // new place, the rest drop away, the new screen's own wireframe draws in
+  // on its background, and finally each new piece fills in over its frame,
+  // top to bottom. Times after the hold, in ms:
+  const REB = { strip: 0, move: 900, fill: 1900 };
+  const SK_BOX = "border:1.5px solid rgba(0,50,160,.4);background:rgba(0,91,174,.06)";
+  const SK_BAR = "background:rgba(0,50,160,.2)";
+  const rebuild = (sc, old, neu, add, M) => {
+    const scr = sc.querySelector(".scr__screen"), S = scr.getBoundingClientRect(), k = S.width / 402 || 1;
+    const box = (r) => ({ x: (r.left - S.left) / k, y: (r.top - S.top) / k, w: r.width / k, h: r.height / k });
+    const shown = (cs) => cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || parseFloat(cs.borderTopWidth) > 0;
+    // The wireframe of one piece: its own box (own: true) if it has one, then its children's, two levels down.
+    const parts = (el, depth = 0, out = []) => {
+      const r = box(el.getBoundingClientRect());
+      if (r.w < 2 || r.h < 2 || r.y > 874 || r.y + r.h < 0) return out;
+      if (el.matches("p, span")) {
+        const rg = document.createRange();
+        rg.selectNodeContents(el);
+        const lines = [];
+        [...rg.getClientRects()].map(box).forEach((q) => {
+          if (q.w < 2) return;
+          const l = lines.find((m) => Math.abs(m.y + m.h / 2 - (q.y + q.h / 2)) < 4);
+          if (l) { const x2 = Math.max(l.x + l.w, q.x + q.w); l.x = Math.min(l.x, q.x); l.w = x2 - l.x; }
+          else lines.push({ ...q });
+        });
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        lines.forEach((l, i) => {
+          const h = Math.max(4, Math.min(l.h * 0.62, fs * 0.72));
+          out.push({ x: l.x, y: l.y + (l.h - h) / 2, w: l.w, h, bar: true, own: depth === 0 && i === 0 });
+        });
+        return out;
+      }
+      const cs = getComputedStyle(el);
+      // A box drawn with only some of its edges (the Week 3 tab bar's top
+      // line) keeps just those edges in its wireframe too (Jay, 5 Dec 2026).
+      const ed = ["Top", "Right", "Bottom", "Left"].map((k) => parseFloat(cs["border" + k + "Width"]) > 0);
+      const bw = ed.some(Boolean) && !ed.every(Boolean) ? ed.map((e) => (e ? "1.5px" : "0")).join(" ") : "1.5px";
+      if (el.tagName === "IMG" || shown(cs)) out.push({ ...r, rad: parseFloat(cs.borderTopLeftRadius) || 4, bw, own: depth === 0 });
+      if (depth < 2) [...el.children].forEach((c) => parts(c, depth + 1, out));
+      return out;
+    };
+    const geo = (p) => ({ left: p.x + "px", top: p.y + "px", width: p.w + "px", height: p.h + "px",
+      borderRadius: (p.bar ? Math.min(p.h / 2, 4) : p.rad) + "px", ...(p.bar ? {} : { borderWidth: p.bw || "1.5px" }) });
+    const first = [...neu.children].find((c) => !c.hasAttribute("data-bg"));
+    const mk = (p) => {
+      const d = document.createElement("div");
+      d.className = "s-sk";
+      d.style.cssText = p.bar ? SK_BAR : SK_BOX;
+      Object.assign(d.style, geo(p));
+      neu.insertBefore(d, first);
+      return d;
+    };
+    const stag = (y, span) => Math.max(0, Math.min(1, y / 874)) * span;
+    const WIPE = [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }];
+    const oldTop = [...old.children].filter((el) => !el.hasAttribute("data-bg"));
+    const newTop = [...neu.children].filter((el) => !el.hasAttribute("data-bg") && !el.hasAttribute("data-show"));
+
+    // Which old piece becomes which new one: a shared key, or the box a data-from names.
+    const pairs = new Map();
+    newTop.forEach((b) => {
+      let a = b.dataset.k && oldTop.find((o) => o.dataset.k === b.dataset.k);
+      if (!a && b.dataset.from) {
+        const [x, y, w, h] = b.dataset.from.split(",").map(Number);
+        a = oldTop.find((o) => { const r = box(o.getBoundingClientRect());
+          return Math.abs(r.x - x) < 3 && Math.abs(r.y - y) < 3 && Math.abs(r.w - w) < 3 && Math.abs(r.h - h) < 3; });
+      }
+      if (a && !pairs.has(a)) pairs.set(a, b);
+    });
+    const newParts = new Map(newTop.map((b) => [b, parts(b)]));
+    const frames = new Map(newTop.map((b) => [b, []]));   // each new piece's frames, faded as it fills in
+
+    // 1. Strip the old screen to its wireframe.
+    const T1 = M + REB.strip, T2 = M + REB.move, T3 = M + REB.fill;
+    oldTop.forEach((a) => {
+      const ps = parts(a), r0 = box(a.getBoundingClientRect());
+      add(a, [{ opacity: 1 }, { opacity: 0 }], T1 + stag(r0.y, 420) + 140, 300, "ease");
+      const b = pairs.get(a), own = b && ps.find((p) => p.own);
+      ps.forEach((p) => {
+        const d = mk(p);
+        add(d, WIPE, T1 + stag(p.y, 420), 340, OUT);
+        if (p === own) {
+          // 2a. A shared box slides and reshapes into its new place.
+          const t = newParts.get(b).find((q) => q.own) || { ...box(b.getBoundingClientRect()), rad: p.rad, bw: "1.5px" };
+          if (!t.bar) t.rad = t.rad > 4 ? t.rad : Math.max(p.rad, 12);
+          d.style.cssText = (t.bar ? SK_BAR : SK_BOX);
+          Object.assign(d.style, geo(p));
+          add(d, [geo(p), geo(t)], T2 + stag(t.y, 200), 700, EASE);
+          t.taken = true;
+          frames.get(b).push(d);
+        } else {
+          // 2b. Everything else drops away.
+          add(d, [{ opacity: 1, translate: "0 0", scale: "1" }, { opacity: 0, translate: "0 18px", scale: ".96" }],
+            T2 + stag(p.y, 260), 380, EASE);
+        }
+      });
+    });
+
+    // 2c. The new background comes in and the new screen's own wireframe draws in on it.
+    neu.querySelectorAll(":scope > [data-bg]").forEach((el) => add(el, [{ opacity: 0 }, { opacity: 1 }], T2, 700, "ease"));
+    newTop.forEach((b) => newParts.get(b).forEach((p) => {
+      if (p.taken) return;
+      const d = mk(p);
+      add(d, WIPE, T2 + 250 + stag(p.y, 450), 340, OUT);
+      frames.get(b).push(d);
+    }));
+
+    // 3. Each new piece fills in over its frame, top to bottom.
+    newTop.forEach((b) => {
+      const f = T3 + stag(box(b.getBoundingClientRect()).y, 520);
+      add(b, [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], f, 460, OUT);
+      frames.get(b).forEach((d) => add(d, [{ opacity: 1 }, { opacity: 0 }], f + 80, 380, "ease"));
+    });
+  };
+  const build = (sc) => {
+    const M = +sc.dataset.hold || HOLD;   // the booking screen holds longer: a day, a time, then Confirm
+    const old = sc.querySelector(".s-old"), neu = sc.querySelector(".s-new");
+    const fig = sc.closest("figure");
+    const A = [];
+    const add = (el, kf, delay, duration, easing = EASE, fill = "both") =>
+      A.push(el.animate(kf, { delay, duration, easing, fill }));
+
+    // The label above the phone swaps with the morph.
+    const tb = fig.querySelector(".scr-tag__b"), ta = fig.querySelector(".scr-tag__a");
+    if (tb && ta) {
+      const at = sc.dataset.mode === "rebuild" ? M + REB.fill : M + 100;
+      add(tb, [{ opacity: 1 }, { opacity: 0 }], at, 300, "ease");
+      add(ta, [{ opacity: 0 }, { opacity: 1 }], at + 200, 400, "ease");
+    }
+
+    // The old screen: a day and a time get picked, a button pressed, then it goes.
+    const pickAt = old.querySelector("[data-pickday]") ? 1150 : 450;
+    old.querySelectorAll("[data-unpick]").forEach((el) => {
+      add(el, [{ backgroundColor: "#0032a0" }, { backgroundColor: "rgba(0,50,160,0)" }], 500, 260, "ease");
+      el.querySelectorAll(".s-d").forEach((t) => add(t, [{ color: "#f2f8fc" }, { color: "#0f2552" }], 500, 260, "ease"));
+    });
+    old.querySelectorAll("[data-pickday]").forEach((el) => {
+      el.style.transformOrigin = "50% 50%";
+      add(el, [{ backgroundColor: "rgba(0,50,160,0)", transform: "none" }, { transform: "scale(1.15)", offset: 0.45 }, { backgroundColor: "#0032a0", transform: "none" }], 500, 360, "ease");
+      el.querySelectorAll(".s-d").forEach((t) => add(t, [{ color: "#0f2552" }, { color: "#f2f8fc" }], 500, 260, "ease"));
+    });
+    old.querySelectorAll("[data-pick]").forEach((el) => {
+      add(el, [{ backgroundColor: "#fff", borderColor: "#e0e0e0" }, { backgroundColor: "#0032a0", borderColor: "#0032a0" }], pickAt, 260, "ease");
+      el.querySelectorAll(".s-t").forEach((t) => add(t, [{ color: "#212121" }, { color: "#fff" }], pickAt, 260, "ease"));
+    });
+    old.querySelectorAll("[data-tap]").forEach((el) => {
+      el.style.transformOrigin = "50% 50%";
+      add(el, [{ transform: "none" }, { transform: "scale(.96)", offset: 0.35 }, { transform: "none" }], M - 550, 360, "ease", "none");
+    });
+    if (sc.dataset.mode === "rebuild") rebuild(sc, old, neu, add, M); else {
+    const keys = new Set([...neu.children].map((b) => b.dataset.k).filter(Boolean));
+    // The booking pair is a confirmation, as apps do it (5 Dec 2026, Jay: "use
+    // a commonly used app confirmation animation"; a slide to the left came
+    // first): Confirm booking is pressed, the button shrinks to a circle with
+    // a spinner, turns green with a check, then the booking screen fades and
+    // the Booked card pops up with a slight overshoot and its check draws.
+    // The tab bar and background stay put.
+    if (sc.dataset.mode === "confirm") {
+      const btn = old.querySelector("[data-tap]"), spin = old.querySelector("[data-spin]");
+      const label = btn.querySelector(".s-t"), ring = spin.querySelector(".s-ring"), ok = spin.querySelector(".s-ok path");
+      const R = M + 1850, POP = "cubic-bezier(.34,1.45,.64,1)";
+      add(label, [{ opacity: 1 }, { opacity: 0 }], M, 140, "ease");
+      add(btn, [{ left: "25px", width: "354px", backgroundColor: "#0032a0" }, { left: "175px", width: "54px", backgroundColor: "#0032a0", offset: 0.38 },
+        { left: "175px", width: "54px", backgroundColor: "#0032a0", offset: 0.85 }, { left: "175px", width: "54px", backgroundColor: "#1f9d55" }], M, 1250, "cubic-bezier(.4,0,.2,1)");
+      add(btn, [{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }], M + 1080, 380, "ease", "none");
+      const SD = R + 280 - (M + 320);
+      add(spin, [{ opacity: 0 }, { opacity: 1, offset: 160 / SD }, { opacity: 1, offset: 1 - 280 / SD }, { opacity: 0 }], M + 320, SD, "ease");
+      add(ring, [{ transform: "rotate(0deg)", opacity: 1 }, { transform: "rotate(560deg)", opacity: 1, offset: 0.92 }, { transform: "rotate(600deg)", opacity: 0 }], M + 320, 820, "linear");
+      ring.style.transformOrigin = "27px 27px";
+      add(ok, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], M + 1150, 360, OUT);
+      [...old.children].filter((el) => !keys.has(el.dataset.k) && el !== spin).forEach((el) => add(el, [{ opacity: 1 }, { opacity: 0 }], R, 280, "ease"));
+      const okeys = new Set([...old.children].map((o) => o.dataset.k).filter(Boolean));
+      [...neu.children].filter((el) => !el.hasAttribute("data-bg") && !okeys.has(el.dataset.k)).forEach((el) => {
+        el.style.transformOrigin = "50% 50%";
+        add(el, [{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], R + 230, 560, POP);
+        el.querySelectorAll("[data-pop]").forEach((x) =>
+          add(x, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], R + 480, 480, POP));
+        el.querySelectorAll(".s-ck path").forEach((p) =>
+          add(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], R + 720, 420, OUT));
+      });
+    } else
+    [...old.children].filter((el) => !keys.has(el.dataset.k)).forEach((el) => {
+      if (!el.style.transformOrigin) el.style.transformOrigin = "50% 50%";
+      add(el, [{ opacity: 1 }, { opacity: 0 }], M, 460, "ease");
+    });
+
+    // Shared parts fly from the old place to the new one, crossfading.
+    [...neu.children].filter((b) => b.dataset.k).forEach((b) => {
+      const a = [...old.children].find((o) => o.dataset.k === b.dataset.k);
+      if (!a) return;
+      const ra = rect(a), rb = rect(b);
+      // A part that stays put (the booking screens' nav) is left alone, so it never dims.
+      if (Math.abs(ra.x - rb.x) < 1 && Math.abs(ra.y - rb.y) < 1 && Math.abs(ra.w - rb.w) < 1 && Math.abs(ra.h - rb.h) < 1) return;
+      const sy = rb.h / ra.h, sx = b.hasAttribute("data-stretch") ? rb.w / ra.w : sy;
+      a.style.transformOrigin = b.style.transformOrigin = "0 0";
+      add(a, [{ transform: "none", opacity: 1 }, { opacity: 0, offset: 0.55 },
+        { transform: `translate(${rb.x - ra.x}px,${rb.y - ra.y}px) scale(${sx},${sy})`, opacity: 0 }], M, MORPH);
+      add(b, [{ transform: `translate(${ra.x - rb.x}px,${ra.y - rb.y}px) scale(${1 / sx},${1 / sy})`, opacity: 0 },
+        { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { transform: "none", opacity: 1 }], M, MORPH);
+    });
+
+    // A box grows into a new part: a ghost reshapes and recolours, then the
+    // part fades in over it and its own contents rise in.
+    [...neu.children].filter((b) => b.dataset.from).forEach((b) => {
+      const [x, y, w, h, r, bg] = b.dataset.from.split(",");
+      const rb = rect(b), cs = getComputedStyle(b);
+      const g = document.createElement("div");
+      g.className = "s-ghost";
+      neu.insertBefore(g, b);
+      const D = MORPH + 700, at = (MORPH * 0.85) / D;
+      const from = { left: x + "px", top: y + "px", width: w + "px", height: h + "px", borderRadius: r + "px", backgroundColor: bg };
+      const to = { left: rb.x + "px", top: rb.y + "px", width: rb.w + "px", height: rb.h + "px",
+        borderRadius: cs.borderTopLeftRadius, backgroundColor: cs.backgroundColor === "rgba(0, 0, 0, 0)" ? bg : cs.backgroundColor };
+      add(g, [{ ...from, opacity: 0 }, { ...from, opacity: 1, offset: 0.1 },
+        { ...to, opacity: 1, offset: at }, { ...to, opacity: 1, offset: 0.9 }, { ...to, opacity: 0 }], M, D);
+      add(b, [{ opacity: 0 }, { opacity: 1 }], M + MORPH * 0.82, 380, "ease");
+      b.querySelectorAll("[data-in]").forEach((el) => {
+        const dy = +(el.dataset.dy || 0);
+        const kf = el.hasAttribute("data-pop")
+          ? [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }]
+          : [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "none" }];
+        add(el, kf, M + MORPH * 0.86 + (+el.dataset.d || 0) * 1000, 520, OUT);
+      });
+      b.querySelectorAll(".s-ck path").forEach((p) =>
+        add(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], M + MORPH * 0.86 + 260, 420, OUT));
+    });
+
+    // The new background washes in; the rest of the new screen rises in.
+    [...neu.children].filter((el) => el.hasAttribute("data-in")).forEach((el) => {
+      if (el.hasAttribute("data-bg")) { add(el, [{ opacity: 0 }, { opacity: 1 }], M, MORPH * 0.8); return; }
+      const dy = +(el.dataset.dy || 0);
+      add(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "none" }],
+        M + MORPH * 0.3 + (+el.dataset.d || 0) * 1000, 600, OUT);
+    });
+
+    }
+
+    // Once the new screen has settled, point at what matters (CarePath's
+    // pattern note): a spotlight and labels fade in at data-show ms, marker
+    // highlights sweep across their words at data-mark ms.
+    neu.querySelectorAll("[data-show]").forEach((el) =>
+      add(el, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], +el.dataset.show, 500, OUT));
+    neu.querySelectorAll("[data-mark]").forEach((el) =>
+      add(el, [{ backgroundSize: "0% 40%" }, { backgroundSize: "100% 40%" }], +el.dataset.mark, 650, EASE));
+
+    A.forEach((a) => a.pause());
+    sc._A = A;
+    sc._M = M;
+    if (sc._ba) {
+      sc.classList.remove("is-before");
+      setBA(sc, "before");
+      // Before plays the whole thing backwards (5 Dec 2026, Jay: "when
+      // switching back to the before the animation should be reversed"), at
+      // twice the speed; After plays it forwards from wherever it is. Every
+      // animation is padded (endDelay, its last frame held) to end at the same
+      // moment, so they all share one clock: otherwise one that ended early
+      // would start its reverse at once (play() in reverse clamps a later time
+      // back to the animation's own end, and Chrome's compositor kept that
+      // clamped time, so old text came back mid-wireframe).
+      const end = (a) => a.effect.getComputedTiming().endTime;
+      const T = Math.max(...A.map(end));
+      A.forEach((a) => a.effect.updateTiming({ endDelay: T - end(a) }));
+      const last = A[0];
+      const run = (rate, time) => A.forEach((a) => { a.pause(); a.playbackRate = rate; a.currentTime = time; a.play(); });
+      sc._go = (which) => {
+        const was = sc._state;
+        if (which === was && (sc._man || which === "after")) return;   // already there
+        sc._man = true;
+        sc._idle = false;
+        clearTimeout(sc._t);
+        clearTimeout(sc._bt);
+        setBA(sc, which);
+        sc.querySelector(".scr__fit").getAnimations().forEach((x) => x.cancel());   // a loop's fade-out in progress
+        const now = +last.currentTime || 0;
+        // From the Week 3 screen After starts the rebuild at once, skipping the hold.
+        if (which === "after") run(1, Math.max(now, M));
+        else run(-2, now);
+      };
+    }
+    sc._fit = sc.querySelector(".scr__fit");
+    sc.classList.add("is-armed");
+  };
+
+  const rewind = (sc) => sc._A.forEach((a) => { a.pause(); a.playbackRate = 1; a.currentTime = 0; });
+  const cycle = (sc) => {
+    if (sc._man) return;
+    clearTimeout(sc._t);
+    if (sc._ba) {
+      clearTimeout(sc._bt);
+      setBA(sc, "before");
+      sc._bt = setTimeout(() => setBA(sc, "after"), sc._M + REB.fill);
+    }
+    sc._A.forEach((a) => { a.currentTime = 0; a.play(); });
+    // The Before / After phones play once and stay on the final screen
+    // (5 Dec 2026, Jay: "after it turns into after screens don't switch
+    // back"); Before brings the Week 3 screen back.
+    if (sc._ba) return;
+    sc._t = setTimeout(() => {
+      if (!sc._seen) { sc._idle = true; return; }
+      again(sc);
+    }, CYCLE - FADE);
+  };
+  const again = (sc) => {
+    const out = sc._fit.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: "ease", fill: "forwards" });
+    out.onfinish = () => {
+      out.cancel();
+      if (sc._man) return;
+      rewind(sc);
+      sc._fit.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease" });
+      sc._t = setTimeout(() => cycle(sc), 350);
+    };
+  };
+  const seen = new IntersectionObserver((es) => es.forEach((e) => {
+    const sc = e.target;
+    sc._seen = e.isIntersecting;
+    if (sc._seen && sc._idle && !sc._man) { sc._idle = false; again(sc); }
+  }));
+
+  document.fonts.ready.then(() => {
+    scrs.forEach(build);
+    const pending = new Set(scrs);
+    let queued = false;
+    const check = () => {
+      queued = false;
+      const vh = innerHeight;
+      pending.forEach((sc) => {
+        const r = sc.getBoundingClientRect();
+        const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        if (r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) {
+          pending.delete(sc);
+          sc._seen = true;
+          seen.observe(sc);
+          setTimeout(() => cycle(sc), 250);
+        }
+      });
+      if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    onScroll();
   });
 })();
