@@ -1356,6 +1356,18 @@
     let L = 0, R = 0, vL = 0, vR = 0, alpha = 0, want = 0, dk = 0;   // dk: how much of the pressed-in look
     const dkWant = () => (current && target === current ? 1 : 0);
     let target = null, cx = null, side = 1, raf = 0, last = 0, gather = false;
+    // Held back while the bar opens (4 Dec 2026, Jay: "the highlighted link
+    // is too sudden, make it ease in after the nav bar expands on hover"):
+    // hold(delay, dur) hides the drop, then eases it in (ease-out cubic)
+    // once the island has finished growing. It still moves meanwhile, so
+    // it fades in wherever the pointer has taken it.
+    let gateAt = 0, gateDur = 0;
+    const gate = () => {
+      if (!gateDur) return 1;
+      const u = (performance.now() - gateAt) / gateDur;
+      if (u >= 1) { gateDur = 0; return 1; }
+      return u <= 0 ? 0 : 1 - (1 - u) ** 3;
+    };
     const goal = () => {
       if (!target) return null;
       let l = target.offsetLeft, w = target.offsetWidth;
@@ -1421,7 +1433,7 @@
       dSpec.setAttribute("rx", (sw / 2).toFixed(2));
       dSpec.setAttribute("ry", (h * 0.045).toFixed(2));
       dSpec.style.opacity = (glass * Math.min(1, 0.45 + Math.abs(vc) / 1100)).toFixed(3);
-      drop.style.opacity = alpha.toFixed(3);
+      drop.style.opacity = (alpha * gate()).toFixed(3);
     };
     const tick = (now) => {
       const dtAll = Math.min(0.05, (now - last) / 1000 || 0.016);
@@ -1452,7 +1464,7 @@
       dk += (dt2 * near - dk) * (1 - Math.exp(-(dt2 > dk ? 7 : 12) * dtAll));
       draw();
       const still = !g || (Math.abs(vL) < 2 && Math.abs(vR) < 2 && Math.abs(g[0] - L) < 0.3 && Math.abs(g[1] - R) < 0.3);
-      if (still && Math.abs(want - alpha) < 0.005 && Math.abs(dkWant() - dk) < 0.005) {
+      if (still && !gateDur && Math.abs(want - alpha) < 0.005 && Math.abs(dkWant() - dk) < 0.005) {
         if (g) { L = g[0]; R = g[1]; vL = vR = 0; }
         alpha = want; dk = dkWant(); draw(); raf = 0;
         if (!want) { target = null; gather = false; }
@@ -1533,7 +1545,12 @@
       run();
     };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf && target === current) { target = null; home(); } });
-    return { setCurrent, home: () => { measure(); home(); } };
+    const hold = (delay, dur) => {
+      if (!motion) return;
+      gateAt = performance.now() + delay; gateDur = dur;
+      draw(); run();
+    };
+    return { setCurrent, hold, home: () => { measure(); home(); } };
   }
 
   // ---------- Side projects: the lamp (16 Nov 2026, Jay) ----------
@@ -2751,6 +2768,7 @@
     });
     // Home moves its "current" to Work while you're in Selected work (below)
     nav._setCurrent = dropApi.setCurrent;
+    nav._holdDrop = dropApi.hold;
 
     // Adapts to what's behind it, as iOS glass does (3 Dec 2026, Jay: the
     // clear glass lost its links over the dark MEC video). On scroll it
@@ -2992,6 +3010,8 @@
         clearTimeout(foldT);
         if (nav.classList.contains("is-seed") || nav.classList.contains("is-compact") === compact) return;
         if (nav.classList.contains("is-shut")) { nav.classList.toggle("is-compact", compact); return; }   // folded away: just set it for when it comes out
+        // opening, the highlight waits for the glass to grow, then eases in
+        if (!compact && nav._holdDrop) nav._holdDrop(SOFT_MS * 0.58, 460);
         morph(() => nav.classList.toggle("is-compact", compact), SOFT_MS, "is-soft");   // hover, focus, tap: the gentle timing
       };
       const update = (delay) => {
