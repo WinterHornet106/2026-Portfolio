@@ -3582,7 +3582,7 @@
     if (!opener || !phonePdf.matches) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261203g";
+    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261205b";
   }, true);
   bindModal("pdf-modal", "[data-pdf-open]", "[data-pdf-close]");
   bindModal("poster-modal", "[data-poster-open]", "[data-poster-close]");
