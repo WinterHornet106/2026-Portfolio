@@ -184,8 +184,8 @@ a { color: inherit; text-decoration: none; }
 .sky.is-on .sky__canvas { opacity: 1; }
 .sky--static {
   background:
-    radial-gradient(60% 60% at 20% 20%, color-mix(in oklch, #def5fc 80%, transparent), transparent 70%),
-    radial-gradient(50% 50% at 80% 25%, color-mix(in oklch, #63c4e7 20%, transparent), transparent 70%);
+    radial-gradient(60% 60% at 20% 20%, color-mix(in oklch, #cdeefa 80%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 80% 25%, color-mix(in oklch, #4bb6e0 20%, transparent), transparent 70%);
 }
 
 /* ---------- Type ---------- */

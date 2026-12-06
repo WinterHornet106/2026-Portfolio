@@ -89,9 +89,10 @@
         // Ramune blue, the soda bottle's glass (8 Nov 2026, Jay; navy before:
         // #97A8C8, #465F90, #132652; the hojicha browns #EBD6B4, #D6AE83, #9A6A3C)
         // lighter (Jay, 8 Nov 2026; was #CDEFFA, #7FD3EE, #2FA8D8)
-        vec3 sky1 = vec3(0.871, 0.961, 0.988);   // #DEF5FC glassy pale aqua
-        vec3 cyan = vec3(0.663, 0.890, 0.961);   // #A9E3F5 light Ramune blue
-        vec3 sky2 = vec3(0.388, 0.769, 0.906);   // #63C4E7 Ramune blue
+        // a touch darker (Jay, 5 Dec 2026; was #DEF5FC, #A9E3F5, #63C4E7)
+        vec3 sky1 = vec3(0.804, 0.933, 0.980);   // #CDEEFA glassy pale aqua
+        vec3 cyan = vec3(0.576, 0.851, 0.945);   // #93D9F1 light Ramune blue
+        vec3 sky2 = vec3(0.294, 0.714, 0.878);   // #4BB6E0 Ramune blue
         vec4 o = vec4(0.0);
         float a = smoothstep(0.45 - L, 0.85 - L, fl.x) * 0.85;
         o = vec4(sky1 * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a));
@@ -213,7 +214,8 @@
     // MILK: how much the milk swirls show (0.5 on; 0 off, Jay, 8 Nov 2026,
     // hardly visible on Ramune). At 0 the milk isn't simulated at all.
     const MILK = 0;
-    const MAX_DARK = "0.2";   // 0.2 with the browns, 0.35 for navy; Ramune is light, so a touch over the browns keeps it bright
+    const MAX_DARK = "0.24";   // 0.2 until the blues went a touch darker (5 Dec 2026)
+    // (0.2 with the browns, 0.35 for navy; Ramune is light, so a touch over the browns keeps it bright)
     // The soft blur happens here, on the small render (9 taps about 4 CSS px
     // apart), instead of a CSS filter re-blurring the full-size canvas every
     // frame, which was heavy on PC graphics (12 Nov 2026).
@@ -2376,7 +2378,7 @@
       // Straight up when home is right above him (3 Dec 2026): then it's a
       // jump, not a float (Jay: "looks like he's levitating").
       const up = Math.abs(dx) < Math.abs(dy) * 0.15;
-      const s = b.height / a.height, DUR = up ? 1150 : 1500, N = 90;
+      const s = b.height / a.height, DUR = up ? 1350 : 1500, N = 90;
       // cubic-bezier(x1, y1, x2, y2) as a function of time 0..1
       const bez = (x1, y1, x2, y2) => (t) => {
         let u = t;
@@ -2411,7 +2413,26 @@
       // levitating"): he leaves the ground at full speed and gravity slows
       // him into the slot, arriving at the top of the jump (constant
       // deceleration, a touch stronger at the end so he settles in).
-      if (up) PATHS.up = (t) => { const q = 1 - Math.pow(1 - t, 2.2); return [q, q, 0]; };
+      // Real projectile motion (5 Dec 2026, Jay: "the big jump should be
+      // fastest in the beginning and lose kinetic energy"): all the speeding
+      // up happens on the ground, in the push-off below. Once he's in the
+      // air only gravity acts, so his speed is highest at take-off and falls
+      // by the same amount every instant (v = v0 - g t) to zero at the slot,
+      // the top of his jump; height is the parabola v0 t - g t^2 / 2, which
+      // over the flight is 1 - (1 - t)^2, and his kinetic energy (v^2) runs
+      // out into height. (A same-day try sped him up in the air first, and
+      // before that the end was a touch steeper, 1 - (1 - t)^2.2.)
+      // With air resistance too (same day, Jay: "not enough initial
+      // velocity ... faster in the beginning and slow down near the end"):
+      // drag grows with the square of speed, so it brakes him hard while
+      // he's fast and hardly at all near the top, where gravity alone eases
+      // him in. The exact solution for a throw upwards with quadratic drag:
+      // speed v = vt tan(TH (1 - t)), height ln(cos(TH (1 - t)) / cos TH),
+      // normalised; TH = atan(v0 / vt) sets how much drag there is: 1.25
+      // starts him about 1.6x faster than gravity alone (TH near 0).
+      const TH = 1.25, lnSec = Math.log(1 / Math.cos(TH));
+      const dragSpeed = (t) => Math.tan(TH * (1 - t)) / Math.tan(TH);   // speed as a share of take-off
+      if (up) PATHS.up = (t) => { const q = 1 - Math.log(1 / Math.cos(TH * (1 - t))) / lnSec; return [q, q, 0]; };
       const path = up && !pick ? PATHS.up : PATHS[pick] || PATHS.swoop;
       const len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
       {
@@ -2433,12 +2454,24 @@
       }));
       fig.svg.style.transformOrigin = "50% 50%";
       if (up) {
-        // the crouch: he sinks into his base, eyes up at where he's going
-        await fig.go({ look: 0, wide: 0.25, perk: 0.4, lid: 0, straw: 0, sip: 0, squash: 0.09, lift: 7, tilt: 0 }, 240, E.inOut);
-        fig.kick(-1.3);                                    // pushing off: the drink is pressed down
-        // off the ground: a brief spring out of the crouch, back to his own
-        // shape well before the top
-        fig.go({ squash: -0.03, lift: 0 }, 120, E.out).then(() => fig.go({ squash: 0 }, 300, E.inOut));
+        // The wind-up (5 Dec 2026, Jay: more build-up for a big jump; it
+        // was one 240ms crouch): he looks up at the slot and draws himself
+        // up a touch, sinks slowly and deeply into his base, eyes narrowing
+        // on the target, holds there coiled while he sinks a little more,
+        // then pushes off. About 0.85s before he leaves the ground.
+        await fig.go({ look: 0, wide: 0.3, perk: 0.5, lid: 0, straw: 0, sip: 0, squash: -0.035, lift: -10, tilt: 0 }, 260, E.inOut);   // draws himself up
+        fig.kick(-0.5);                                    // the drink settles as he sinks
+        await fig.go({ squash: 0.15, lift: 13, lid: 0.3, wide: 0, perk: 0.55, straw: -3 }, 420, E.inOut);
+        await fig.go({ squash: 0.17, lift: 15 }, 170, E.out);   // coiled
+        // The push-off, still on the ground: his legs drive him up out of
+        // the crouch, speeding up all the way (ease-in), so he leaves the
+        // floor at his fastest, already stretched; the flight starts the
+        // moment it ends.
+        fig.kick(-1.6);                                    // the drink is pressed down
+        await fig.go({ squash: -0.07, lift: 0, lid: 0, wide: 0.35, straw: 3 }, 80, E.in);
+        // In the air the stretch goes with his speed: largest at take-off,
+        // easing off in step as gravity slows him, his own shape at the top.
+        fig.go({ squash: 0, straw: 0 }, DUR, (t) => 1 - dragSpeed(t));
       } else fig.go({ look: dx < 0 ? -0.5 : 0.5, wide: 0.2, perk: 0.3, lid: 0, straw: 0, sip: 0, squash: 0, lift: 0, tilt: 0 }, 260, E.inOut);
       if (!up) fig.kick(dx < 0 ? 0.6 : -0.6);                      // the drink feels the start
       // Its shadow stays on the floor. The figure's own ground shadows are
@@ -2722,6 +2755,14 @@
     // transitions only once the page has settled, so loading never animates the island
     const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add("is-ready")));
     if (document.readyState === "complete") ready(); else addEventListener("load", ready, { once: true });
+    // ...but the moment someone reaches for the nav, its motion is on, so a
+    // menu opened or closed while the page is still loading animates exactly
+    // as it does afterwards (5 Dec 2026, Jay: opened and closed before the
+    // content loaded, it snapped instead; a hover did the same on desktop).
+    // Pointer over, pointer down and key down come before the hover or
+    // click that opens it, so the class is there in time.
+    const readyNow = () => nav.classList.add("is-ready");
+    ["pointerover", "pointerdown", "touchstart", "keydown", "focusin"].forEach((t) => nav.addEventListener(t, readyNow, { capture: true, passive: true, once: true }));
     const name = island.querySelector(".nav__name");     // the handwritten "Hojicha" hangs under the island
     if (name) nav.appendChild(name);
     if (brand && name) {
@@ -2853,9 +2894,17 @@
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const DUR = 520;
     let clearT = 0;
-    let preT = 0;
+    let preT = 0, lastCls = "";
     const morph = (change, dur, cls) => {
       if (reduce) { change(); return; }
+      // A resize of another kind takes over from one still running: the
+      // old one's classes go now (5 Dec 2026), or a menu opened just after a
+      // page arrived kept the arrival's "no fade" rules and its links popped
+      // in instead of fading like every other time.
+      if (lastCls && lastCls !== cls) {
+        island.classList.remove(lastCls, `${lastCls}ing`);
+        clearTimeout(preT);
+      }
       // The intro's unfurl: its fade-in classes go on before the change, so
       // the menu button and links are never laid out visible for a frame
       // before their animation starts (they flickered on as they came out).
@@ -2864,14 +2913,19 @@
         clearTimeout(preT);
         preT = setTimeout(() => island.classList.remove(`${cls}ing`), (dur || DUR) + 1200);
       }
-      const a = island.getBoundingClientRect();
+      const a = island.getBoundingClientRect();           // where it is now, mid-resize or not
+      // Transitions off before the old size is cleared and the new one
+      // measured (5 Dec 2026): mid-resize, clearing the inline height started
+      // a fresh height transition, so the new size read back as the old
+      // height and a menu closed while still opening shrank to a tall stick.
+      island.style.transition = "none";
+      lastCls = cls || "";
       island.style.width = island.style.height = "";
       change();
       const b = island.getBoundingClientRect();
-      if (Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5) return;
+      if (Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5) { island.style.transition = ""; return; }
       if (cls !== "is-unfurl") document.dispatchEvent(new Event("nav:morph"));   // Hojicha plays a move (not after the intro, he's just landed)
       island.classList.add("is-morphing");
-      island.style.transition = "none";
       island.style.width = `${a.width}px`; island.style.height = `${a.height}px`;
       void island.offsetWidth;
       if (cls) island.classList.add(cls);                 // after the snap back, so only the growth uses it
