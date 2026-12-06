@@ -1511,8 +1511,13 @@
       L = current.offsetLeft; R = L + current.offsetWidth; vL = vR = 0;
       draw();
     };
+    // whether a real mouse is over the bar: phones keep a tapped spot
+    // ":hover", so that can't be the test (5 Dec 2026, Jay: tapping a sound
+    // left the highlight on the old one)
+    let mouseIn = false;
     links.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
+      mouseIn = true;
       const r = links.getBoundingClientRect();
       cx = (e.clientX - r.left) * (links.offsetWidth / (r.width || 1));
       // in the bar's edges and gaps (not over a segment) it goes with the segment under that x
@@ -1527,19 +1532,19 @@
     const keyed = () => { const a = document.activeElement; return a && links.contains(a) && a.matches(":focus-visible") ? a : null; };
     links.addEventListener("pointerleave", (e) => {
       if (e.pointerType !== "mouse") return;
-      cx = null;
+      mouseIn = false; cx = null;
       const k = keyed();
       if (k) show(k); else hide();                         // back to the keyboard's link, if there is one
     });
     linkEls.forEach((l) => l.addEventListener("focus", () => { if (l.matches(":focus-visible")) { cx = null; show(l); } }));
-    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement) && !links.matches(":hover")) hide(); }, 0));
+    links.addEventListener("focusout", () => setTimeout(() => { if (!links.contains(document.activeElement) && !mouseIn) hide(); }, 0));
     addEventListener("resize", () => { measure(); if (target && !raf) { const g = goal(); if (g) { [L, R] = g; draw(); } } else home(); });
     dWide.addEventListener("change", home);
     home();
     const setCurrent = (l) => {
       if (l === current) return;
       current = l; if (opts.onCurrent) opts.onCurrent(l);
-      if (links.matches(":hover") || keyed()) return;   // the pointer's own move takes it there
+      if (mouseIn || keyed()) return;                       // the mouse's own move takes it there
       if (!current) { hide(); return; }
       if (alpha < 0.05 && !raf) { target = null; home(); return; }
       target = current; want = 1; gather = false; cx = null;
@@ -2046,12 +2051,12 @@
     hojiStage.querySelector(".hoji-stage__fig").replaceChildren(fig.svg);
     const buttons = [...document.querySelectorAll("[data-move]")];
     const names = buttons.map((b) => b.dataset.move);
-    // the nav's liquid glass drop over the moves: follows the pointer and
-    // rests on the move that's playing (3 Dec 2026, Jay)
-    const moveRow = document.querySelector(".hoji-moves");
-    const moveDrop = moveRow && buttons.length ? makeLiquidDrop(moveRow, buttons, {
-      id: "md", sel: "[data-move]", measure: true, cls: "ctl-drop",
-    }) : null;
+    // Separate pill buttons, one per emote (5 Dec 2026, Jay: "instead of nav
+    // bar ... make it individual pill buttons"): no liquid glass drop over
+    // them any more (it joined them into one bar, 3 Dec 2026; before:
+    // .verbose-backup/main-before-hoji-pills.js). Each pill lights with a
+    // hojicha-brown ring while its move plays (.is-on).
+    const moveDrop = null;
     const mark = (name) => {
       buttons.forEach((b) => b.classList.toggle("is-on", b.dataset.move === name));
       if (moveDrop) moveDrop.setCurrent(buttons.find((b) => b.dataset.move === name) || null);
