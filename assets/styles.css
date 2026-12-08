@@ -7287,3 +7287,6 @@ body.page-side main section > .side-grid + .sec-head { margin-top: var(--s-8) !i
    takes the home headline's 550; it had been 450 everywhere else.
    Before: .verbose-backup/styles-before-title-weight.css */
 main h1, .hero__lead, body.has-toc .hero__lead, .cs-hero__title, .contact-big { font-weight: 550 !important; }
+/* Case studies keep their own lighter title (same day, Jay: "main projects
+   headers don't have to be the same as the home page"). */
+body.has-toc main h1, body.has-toc .hero__lead, body.has-toc .cs-hero__title { font-weight: 450 !important; }
