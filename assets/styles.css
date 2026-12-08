@@ -7222,3 +7222,26 @@ html body.has-toc main .cs-story-pair > .cs-story:not(.cs-story--close) > .cs-st
 html body.has-toc main .cs-story-pair > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 + p {
   display: block !important; margin-top: var(--s-1) !important;
 }
+
+/* ---------- About spacing (7 Dec 2026, Jay: "fix up spacing for this for
+   better readability"). Measured: every gap was about the same (section to
+   section 51 to 83px, heading to text 36, paragraph to paragraph 30,
+   principle to principle 51), so nothing grouped. Now each section is a
+   tight group and sections stand apart, as on the case studies: heading to
+   text 12px (20 above the principles, whose first line is a title),
+   paragraphs 12px, a principle's title 4px over its line, principles 28px
+   apart when stacked (48 across), and 64px above and below each section
+   (48 on phones). body.page-about only. Before:
+   .verbose-backup/styles-before-about-spacing.css, about-before-spacing.html */
+body.page-about main > section:not(.cs-toc):not(.section-divider) {
+  padding-top: 64px !important; padding-bottom: 64px !important;
+}
+body.page-about .sec-head { margin-bottom: var(--s-3) !important; }
+body.page-about .copy-block { gap: var(--s-3); }
+body.page-about .principles--three { row-gap: 28px; }
+body.page-about .principle { gap: var(--s-1); }
+body.page-about .sec-head + .principles { margin-top: 20px !important; }   /* 20px under the heading, since the first thing there is a title */
+@media (max-width: 720px) {
+  body.page-about main > section:not(.cs-toc):not(.section-divider) { padding-top: 48px !important; padding-bottom: 48px !important; }
+  body.page-about .principles--three { row-gap: var(--s-5); }
+}
