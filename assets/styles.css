@@ -7207,3 +7207,18 @@ body.has-toc .cs-story--intro + .cs-story:has(> .cs-story__text > h3:first-child
   body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 { font-size: 15px; }
   body.has-toc .cs-story--intro + .cs-story:has(> .cs-story__text > h3:first-child) { margin-top: var(--s-3) !important; }
 }
+
+/* ---------- Titles in side-by-side pairs (7 Dec 2026, Jay, on MEC's four
+   Solution features: "the titles could be bold but shorten the body and make
+   them consistent line length"). In a .cs-story-pair the h3 is a title again,
+   on its own line in ink at 600, the text 4px under it; the four MEC lines
+   were cut to 52 to 55 characters so they wrap alike. DDA's two hover clips
+   share the pattern. Before: .verbose-backup/styles-before-pair-titles.css,
+   mec-before-feature-trim.html */
+html body.has-toc main .cs-story-pair > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 {
+  display: block !important; color: var(--ink) !important; font-weight: 600 !important;
+}
+html body.has-toc main .cs-story-pair > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3::after { content: none !important; }
+html body.has-toc main .cs-story-pair > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 + p {
+  display: block !important; margin-top: var(--s-1) !important;
+}
