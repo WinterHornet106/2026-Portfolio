@@ -7245,3 +7245,45 @@ body.page-about .sec-head + .principles { margin-top: 20px !important; }   /* 20
   body.page-about main > section:not(.cs-toc):not(.section-divider) { padding-top: 48px !important; padding-bottom: 48px !important; }
   body.page-about .principles--three { row-gap: var(--s-5); }
 }
+
+/* ---------- One spacing rhythm on every page (7 Dec 2026, Jay: "fix up
+   spacing on the whole site"). The same fix as the case studies and About:
+   measured, sections everywhere were 80px apart while things inside them
+   were 32 to 96 apart, so nothing grouped. Now, on every page but the case
+   studies (their own rhythm) and About (its own block above):
+   - sections 128px apart from 1024 wide, 96 from 721, 80 on phones;
+   - a page title's block (the hero) sits 96 from what follows (72, 64);
+   - a section heading 16px over its content (was 32);
+   - inside a side project's section, the text and its picture or quotes
+     32 apart (were 64), and a second heading 64 down (was 96).
+   The page's opening (nav to first block), the back link to the title and
+   the last block to the footer are unchanged.
+   Before: .verbose-backup/styles-before-site-spacing.css */
+body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider) {
+  --gap-y: 64px;
+  padding-top: var(--gap-y) !important; padding-bottom: var(--gap-y) !important;
+}
+@media (max-width: 1023px) {
+  body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider) { --gap-y: 48px; }
+}
+@media (max-width: 720px) {
+  body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider) { --gap-y: 40px; }
+}
+body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider):not(:has(> .back)):first-child,
+body:not(.has-toc):not(.page-about) main > .hero:not(.cs-toc):not(.section-divider) { padding-top: var(--section-y) !important; }
+body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider):last-child,
+body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider):has(+ .hero) { padding-bottom: 0 !important; }
+body:not(.has-toc):not(.page-about) main > :not(.cs-toc):not(.section-divider):has(> .back):first-child { padding-top: var(--s-7) !important; }
+body:not(.has-toc):not(.page-about) main > .hero:not(:has(.role-swap)):not(:last-child) {
+  padding-bottom: calc(var(--gap-y) / 2) !important;
+}
+body:not(.has-toc):not(.page-about) .sec-head { margin-bottom: var(--s-4) !important; }
+body.page-side main section > :is(.spec, .side-quotes) + :is(.side-fig, .side-grid, .side-quotes, .cs-image, .side__shot) { margin-top: var(--s-6) !important; }
+body.page-side main section > .side-grid + .sec-head { margin-top: var(--s-8) !important; }
+
+/* ---------- One title weight (7 Dec 2026, Jay: "make sure home page header
+   and all other pages have the same font weight"). Every page's main title
+   (the hero h1 on every page, the case-study titles, Contact's email) now
+   takes the home headline's 550; it had been 450 everywhere else.
+   Before: .verbose-backup/styles-before-title-weight.css */
+main h1, .hero__lead, body.has-toc .hero__lead, .cs-hero__title, .contact-big { font-weight: 550 !important; }
