@@ -7038,3 +7038,127 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   .cs-tile--scr { padding: 24px 16px 28px !important; gap: 14px; }
   .scr { width: min(62vw, 250px); }
 }
+
+/* ---------- Tighter inside a section, wider between sections (7 Dec 2026,
+   Jay: "reduce spacing between info within the sections and increase
+   spacing between the sections"). Units inside a section were as far apart
+   as the sections themselves (128 on desktop), so Problem, Research and the
+   rest didn't read as separate chapters. Now: units 80 (64 below 1024, 48
+   on phones), an intro 32 (24 on phones) above what follows, and sections
+   192 apart (160 below 1024, 128 on phones).
+   Before: .verbose-backup/styles-before-section-rhythm.css */
+body.has-toc main > section.cs-flow { padding-top: 96px !important; padding-bottom: 96px !important; }
+body.has-toc .cs-story + .cs-story,
+body.has-toc .cs-story + .cs-story-pair,
+body.has-toc .cs-story-pair + .cs-story,
+body.has-toc .cs-story-pair + .cs-story-pair { margin-top: 80px; }
+body.has-toc .cs-story--intro + .cs-story,
+body.has-toc .cs-story--intro + .cs-story-pair { margin-top: var(--s-6); }
+@media (max-width: 1023px) {
+  body.has-toc main > section.cs-flow { padding-top: 80px !important; padding-bottom: 80px !important; }
+  body.has-toc .cs-story + .cs-story,
+  body.has-toc .cs-story + .cs-story-pair,
+  body.has-toc .cs-story-pair + .cs-story,
+  body.has-toc .cs-story-pair + .cs-story-pair { margin-top: 64px; }
+  body.has-toc .cs-story--intro + .cs-story,
+  body.has-toc .cs-story--intro + .cs-story-pair { margin-top: var(--s-6); }
+}
+@media (max-width: 720px) {
+  body.has-toc main > section.cs-flow { padding-top: 64px !important; padding-bottom: 64px !important; }
+  body.has-toc .cs-story + .cs-story,
+  body.has-toc .cs-story + .cs-story-pair,
+  body.has-toc .cs-story-pair + .cs-story,
+  body.has-toc .cs-story-pair + .cs-story-pair { margin-top: 48px; }
+  body.has-toc .cs-story-pair { row-gap: 48px; }
+  body.has-toc .cs-story--intro + .cs-story,
+  body.has-toc .cs-story--intro + .cs-story-pair { margin-top: var(--s-5); }
+}
+body.has-toc .cs-story-pair > .cs-story + .cs-story { margin-top: 0; }
+
+/* ---------- Secondary units (7 Dec 2026, Jay: "if a section has more than
+   one header + info, turn the second one into a secondary info layout").
+   A section's first unit (h2) stays the big stacked claim; every later unit
+   (h3) is a quieter row: a smaller ink heading on the left, its text on the
+   right, the visual full width below. Side-by-side pairs are too narrow for
+   a row, so there only the heading steps down. Looking back keeps its own
+   layout. Phones stack the row. Before: .verbose-backup/styles-before-secondary-units.css */
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 {
+  font-size: 16px; line-height: 1.4; max-width: none; letter-spacing: 0;
+}
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 + p { margin-top: 6px; }
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > p:not(.cs-kicker):not(.cs-why) { font-size: 15px; line-height: 1.55; }
+@media (min-width: 721px) {
+  body.has-toc :not(.cs-story-pair) > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--s-6); align-items: start;
+  }
+  body.has-toc :not(.cs-story-pair) > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 {
+    grid-column: 1; grid-row: 1 / span 9;
+  }
+  body.has-toc :not(.cs-story-pair) > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > :not(h3) {
+    grid-column: 2; max-width: none;
+  }
+  body.has-toc :not(.cs-story-pair) > .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 + * { margin-top: 0; }
+}
+
+/* ---------- Colour and weight by level (7 Dec 2026, Jay: "tweak colour and
+   font weight for better info hierarchy"). Five steps, each a little
+   quieter than the one before:
+   section label  13px 500, project colour
+   claim (h2)     600, ink            (Looking back's heading too)
+   secondary (h3) 500, soft ink 32%
+   body           400, grey 53%; key phrases 500 ink
+   Why            13px 400, grey 54%; "Why" 500 in the project colour
+   Also fixes the secondary-units rule, which had grown the section label
+   and Why lines to 15px. Before: .verbose-backup/styles-before-type-hierarchy.css */
+body.has-toc .cs-story__text > h2,
+body.has-toc .cs-story--close .cs-story__text > h3 { font-weight: 600 !important; color: var(--ink); letter-spacing: -0.01em; }
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 {
+  font-weight: 500; color: oklch(32% 0.012 250);
+}
+body.has-toc .cs-story__text > p:not(.cs-kicker):not(.cs-why) { font-weight: 400; color: var(--body-soft); }
+body.has-toc .cs-story__text > p strong { font-weight: 500; color: var(--ink); }
+body.has-toc .cs-story__text > p.cs-why { font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--ink-3); }
+body.has-toc .cs-story__text > p.cs-why > span { font-weight: 500; color: var(--hl); }
+body.has-toc .cs-story__text > p.cs-kicker { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--hl); }
+@media (max-width: 720px) {
+  body.has-toc .cs-story__text > p.cs-kicker { font-size: 12px; }
+  body.has-toc .cs-story__text > p.cs-why { font-size: 12.5px; }
+}
+
+/* ---------- Lighter headings everywhere (7 Dec 2026, Jay: "all headers
+   across the whole site font weight too heavy"). Every heading steps down
+   one weight: 500 to 400 (page titles, section heads, card and project
+   titles, side project rows, the next-project link), 600 to 500 (the home
+   headline, case-study claims and Looking back, diagram titles). The case
+   studies keep their order: claim 500 ink, secondary 400 soft ink, body 400
+   grey. Small label headings (12 to 13px: the footer's Contact, Contact's
+   column heads, the résumé's skill rows) stay 500, since at that size they
+   read as labels and 400 goes faint.
+   Then halfway back (same day, Jay: "add back some font weight but not as
+   much as before"): 450 and 550, SF Pro and Inter are both variable fonts.
+   Before: .verbose-backup/styles-before-lighter-headings.css */
+:is(h1, h2, h3, h4),
+.hero__lead, .display, .proj__title, .cs-next .title, .side-cat__head h2,
+.spec__group h3, .cs-insight h3, .cs-sublabel { font-weight: 450 !important; }
+.hero__lead:has(.role-swap) { font-weight: 550 !important; }
+body.has-toc .cs-story__text > h2,
+body.has-toc .cs-story--close .cs-story__text > h3 { font-weight: 550 !important; }
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 { font-weight: 450 !important; }
+.dg .dg__title { font-weight: 550 !important; }
+:is(h2.foot__h, h3.eyebrow, .contact-cols h2) { font-weight: 500 !important; }
+
+/* ---------- Tighter heading leading (7 Dec 2026, Jay: "for headings reduce
+   the line height with taste"). Leading tightens as type grows, as on
+   apple.com: page titles (40 to 30px) 1.18 to 1.1; section heads, case-study
+   claims and diagram titles (18 to 20px) 1.3 to 1.45 down to 1.22; small
+   heads, card and project titles (15 to 17px) 1.35 to 1.65 down to 1.3.
+   Label-size heads (12 to 13px) keep theirs. Body text is untouched.
+   Before: .verbose-backup/styles-before-heading-leading.css */
+main h1, .hero__lead, body.has-toc .hero__lead, .cs-hero__title, .contact-big { line-height: 1.1 !important; }
+main h2:not(.foot__h):not(.contact-cols h2):not(.proj__title),
+body.has-toc .cs-story--close .cs-story__text > h3,
+body.has-toc .cs-story__text > h2 { line-height: 1.22 !important; }
+.dg .dg__title { line-height: 1.22 !important; }
+main h3:not(.eyebrow), main h4, .proj__title, .cs-next .title,
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 { line-height: 1.3 !important; }
