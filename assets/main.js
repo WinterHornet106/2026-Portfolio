@@ -715,6 +715,24 @@
       <rect x="40" y="150" width="7" height="400" rx="3.5" fill="url(#lg-shine)"/>
       <ellipse cx="281.782" cy="116.963" rx="232" ry="14.6" stroke="#DAF9FC" stroke-width="5.6" mask="url(#lg-rimfront)"/>
       <g data-eyes>${eyeMarkup(0)}${eyeMarkup(1)}</g>
+      <g data-horn transform="translate(196 528) scale(-1 1) rotate(-9)" style="display:none"><g data-horn-pop>
+        <path data-horn-tube stroke="#FF6B5B" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+        <path data-horn-tube stroke="#FFC83D" stroke-width="52" stroke-dasharray="34 38" stroke-linejoin="round"/>
+        <path d="M-6 -30L64 -24L64 24L-6 30Z" fill="#FFF3D1"/>
+        <path d="M48 -25L64 -24L64 24L48 25Z" fill="#F2B53A"/>
+      </g></g>
+      <g data-straw><g data-hat transform="translate(473 122) rotate(19.6) scale(.9)" style="display:none"><g data-hat-pop>
+        <clipPath id="lg-hatclip"><path d="M-108 0L0 -240L108 0Q0 24 -108 0Z"/></clipPath>
+        <path d="M-108 0L0 -240L108 0Q0 24 -108 0Z" fill="#5AA9FF"/>
+        <g clip-path="url(#lg-hatclip)">
+          <circle cx="-38" cy="-40" r="17" fill="#FFC83D"/><circle cx="40" cy="-58" r="17" fill="#FFC83D"/>
+          <circle cx="-4" cy="-118" r="15" fill="#FFC83D"/><circle cx="20" cy="-178" r="11" fill="#FFC83D"/>
+          <circle cx="-70" cy="2" r="13" fill="#FFC83D"/><circle cx="78" cy="4" r="13" fill="#FFC83D"/>
+          <path d="M0 -240L108 0Q60 14 0 12Z" fill="#0B2B55" fill-opacity=".16"/>
+        </g>
+        <path d="M-116 -4Q-104 -22 -90 -6Q-76 -24 -60 -4Q-44 -20 -30 0Q-14 -18 0 2Q14 -18 30 0Q44 -20 60 -4Q76 -24 90 -6Q104 -22 116 -4Q118 14 100 16Q50 30 0 28Q-50 30 -100 16Q-118 14 -116 -4Z" fill="#FFF3D1"/>
+        <circle cx="0" cy="-246" r="30" fill="#FF6B5B"/><circle cx="-9" cy="-255" r="9" fill="#FFFFFF" fill-opacity=".55"/>
+      </g></g></g>
     </g>`.replace(/\blg-/g, `${id}-`);
     const $ = (sel) => svg.querySelector(sel);
     const $$ = (sel) => [...svg.querySelectorAll(sel)];
@@ -1066,7 +1084,117 @@
     const go = (props, ms, ease) => key(props, ms, ease, true);
     // the ground shadow off while the glass flies (it has no ground), back on after
     const ground = (on, instant) => { el.ground.style.transition = instant ? "none" : "opacity .25s ease"; el.ground.style.opacity = on ? 1 : 0; };
-    return { svg, ...base, key, go, set, halt, kick, run, stop, ground };
+    // Party horn (8 Dec 2026, Jay): a paper blower held in his mouth, just
+    // under his eyes (Jay moved it there from the straw the same day), and
+    // pointing out the way he faces. Its tube is drawn along a centreline:
+    // a straight run out of the mouthpiece, then the rest rolled up in a coil
+    // that tightens towards its end, the way the paper sits when it's
+    // rolled. u is how far it's blown out (0 rolled, 1 straight with a curl
+    // at the tip); wob makes the curl flutter while it's held out.
+    const hornEl = $("[data-horn]"), hornPop = $("[data-horn-pop]"), hornTubes = $$("[data-horn-tube]");
+    const hornD = (u, wob = 0) => {
+      const LT = 640, EL = 110, LC = 110, BEND = 0, R0 = 40 * (1 + wob);
+      const straight = clamp(u, 0, 1) * (LT - EL - LC), R = LT - EL - straight, ds = 3;
+      let x = 44, y = 0, a = 0, d = "M44 0";
+      for (let s = 0; s < LT; s += ds) {
+        let k = 0;
+        if (s < EL) k = BEND / EL;
+        else if (s > EL + straight) k = 1 / (R0 * (1 - 0.85 * (s - EL - straight) / R));
+        a += k * ds; x += Math.cos(a) * ds; y += Math.sin(a) * ds;
+        d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+      return d;
+    };
+    // Party hat (8 Dec 2026, Jay: "add party hat?"): a dotted cone worn over
+    // the straw (Jay, same day), tilted along it and swinging with it. dy lifts it (negative is
+    // up), tip tilts it, pop scales it in from its base.
+    const hatEl = $("[data-hat]"), hatPop = $("[data-hat-pop]");
+    const hat = (show, dy = 0, tip = 0, pop = 1) => {
+      hatEl.style.display = show ? "" : "none";
+      if (!show) return;
+      hatPop.setAttribute("transform", `translate(0 ${dy.toFixed(1)}) rotate(${tip.toFixed(2)}) scale(${pop.toFixed(3)})`);
+      hatPop.setAttribute("opacity", Math.min(1, pop * 1.6).toFixed(3));
+    };
+    const horn = (u, wob, show, pop = 1) => {
+      hornEl.style.display = show ? "" : "none";
+      if (!show) return;
+      const d = hornD(u, wob);
+      hornTubes.forEach((p) => p.setAttribute("d", d));
+      hornPop.setAttribute("transform", `scale(${pop})`);
+      hornPop.setAttribute("opacity", Math.min(1, pop * 1.6).toFixed(3));
+    };
+
+    return { svg, ...base, key, go, set, halt, kick, run, stop, ground, horn, hat };
+  };
+
+  // Confetti (8 Dec 2026, Jay): a burst of paper bits from (x, y) on the
+  // screen, drawn on one canvas over the page that goes away when they've
+  // fallen. Each bit flies out fast, then the air catches it: its drag
+  // rises over the first half second until it flutters down at its own
+  // slow speed, swaying side to side and flipping over (its width follows
+  // the cosine of the flip, and its back is a shade darker).
+  const confetti = (x0, y0) => {
+    const cv = document.createElement("canvas");
+    cv.className = "confetti";
+    cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const fit = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+    fit();
+    addEventListener("resize", fit);
+    const COLS = ["#FFC83D", "#FF6B5B", "#5AA9FF", "#7ED9A8", "#FFFFFF", "#E7C39E", "#FF9F43"];
+    const N = innerWidth < 720 ? 70 : 120, G = 1400;
+    const bits = Array.from({ length: N }, () => {
+      // all round, but most go down and out: he's at the top of the screen
+      const ang = Math.random() < 0.7 ? Math.PI * (-0.08 + 1.16 * Math.random()) : -Math.PI * Math.random();
+      const sp = 320 + Math.random() * 820;
+      const kind = Math.random();
+      return {
+        x: x0 + (Math.random() - 0.5) * 8, y: y0 + (Math.random() - 0.5) * 6,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        w: kind < 0.55 ? 7 + Math.random() * 4 : kind < 0.85 ? 3.5 : 5.5,
+        h: kind < 0.55 ? 4 + Math.random() * 2.5 : kind < 0.85 ? 10 + Math.random() * 5 : 5.5,
+        round: kind >= 0.85,
+        rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 9,
+        flip: Math.random() * Math.PI * 2, vf: 5 + Math.random() * 9,
+        sway: Math.random() * Math.PI * 2, vs: 2 + Math.random() * 2.5, amp: 25 + Math.random() * 35,
+        kEnd: 0.035 + Math.random() * 0.04,        // terminal fall about 135 to 200 px/s
+        col: COLS[(Math.random() * COLS.length) | 0],
+      };
+    });
+    const t0 = performance.now(), LIFE = 4600;
+    let last = t0;
+    const frame = (now) => {
+      const dt = Math.min(0.033, (now - last) / 1000), age = now - t0;
+      last = now;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      const air = clamp(age / 550, 0, 1);
+      let alive = 0;
+      for (const b of bits) {
+        const k = 0.0018 + (b.kEnd - 0.0018) * air * air;
+        const sp = Math.hypot(b.vx, b.vy);
+        b.vx += (-k * sp * b.vx) * dt;
+        b.vy += (G - k * sp * b.vy) * dt;
+        b.sway += b.vs * dt; b.rot += b.vr * dt; b.flip += b.vf * dt;
+        b.x += (b.vx + Math.cos(b.sway) * b.amp * air) * dt;
+        b.y += b.vy * dt;
+        if (b.y > innerHeight + 20) continue;
+        alive++;
+        const c = Math.cos(b.flip);
+        ctx.globalAlpha = clamp((LIFE - age) / 700, 0, 1) * (c < 0 ? 0.78 : 1);
+        ctx.fillStyle = b.col;
+        ctx.save();
+        ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(1, Math.max(0.08, Math.abs(c)));
+        if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.w / 2, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+        ctx.restore();
+      }
+      if (alive && age < LIFE) requestAnimationFrame(frame);
+      else { removeEventListener("resize", fit); cv.remove(); }
+    };
+    requestAnimationFrame(frame);
   };
 
   // His handwritten name on hover was removed (3 Dec 2026, Jay); the code
@@ -1161,6 +1289,68 @@
         await wait(leaving ? 1800 : 220);
         if (me === jumpTok) land(me);
       };
+      // Party (8 Dec 2026, Jay: "when clicked onto playground create an emote
+      // for hojicha where he has a blow tube thing at birthday parties and he
+      // blows it and confetti burst out of him when the site loads up"): a
+      // paper horn on his straw, a short toot, then a long one that blows it
+      // all the way out, and confetti bursts out of him. Grounded like his
+      // other nav moves: only his eyes, the drink and a little lean react.
+      const party = async () => {
+        const me = ++jumpTok;
+        jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
+        const r = fig.svg.getBoundingClientRect();
+        const ease = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+        const inOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+        // the horn's own timeline (ms): pops on, toot, big blow, held, rolls back, gone
+        const hornAt = (t) => {
+          const pop = t < 260 ? E.back(t / 260) : t > 2380 ? 1 - ease((t - 2380) / 220) : 1;
+          let u = 0, wob = 0;
+          if (t >= 560 && t < 760) u = 0.5 * ease((t - 560) / 200);            // a short toot
+          else if (t >= 760 && t < 960) u = 0.5 * (1 - inOut((t - 760) / 200));
+          else if (t >= 1180 && t < 1380) u = ease((t - 1180) / 200);           // the big blow
+          else if (t >= 1380 && t < 2060) { u = 1; wob = 0.18 * Math.sin((t - 1380) / 38) * (1 - (t - 1380) / 680); }
+          else if (t >= 2060 && t < 2380) u = 1 - inOut((t - 2060) / 320);
+          return [u, wob, t < 2600, Math.max(0.001, pop)];
+        };
+        const t0 = performance.now();
+        const step = (now) => {
+          if (me !== jumpTok) { fig.horn(0, 0, false); fig.hat(false); return; }
+          const t = now - t0, [u, wob, show, pop] = hornAt(t);
+          fig.horn(u, wob, show, pop);
+          // the hat drops on first, hops when the confetti goes, pops off last
+          const hOn = t < 2700;
+          let dy = 0, tip = 0, hp = 1;
+          if (t < 380) { const q = t / 380; dy = -170 * (1 - E.back(q)); hp = Math.min(1, q * 2.2); tip = 10 * (1 - q); }
+          if (t >= 1480 && t < 1880) { const q = (t - 1480) / 400; dy = -70 * Math.sin(Math.PI * q) * (1 - q * 0.3); tip = 9 * Math.sin(Math.PI * 2 * q) * (1 - q); }
+          if (t >= 2460) { const q = clamp((t - 2460) / 240, 0, 1); dy = -60 * ease(q); hp = Math.max(0.001, 1 - ease(q)); }
+          fig.hat(hOn, dy, tip, hp);
+          if (show || hOn) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        const ok = () => me === jumpTok;
+        fig.key({ look: 0, perk: 0.1, wide: 0.25, lid: 0, tilt: 0, straw: 0 }, 220, E.out);     // eyes on the horn
+        await wait(380); if (!ok()) return;
+        fig.key({ wide: 0.4, perk: 0.55 }, 160, E.out);                                         // a breath in
+        await wait(180); if (!ok()) return;
+        fig.key({ lid: 0.5, wide: 0, perk: 0.2 }, 120, E.out); fig.kick(-0.5);                  // toot
+        await wait(300); if (!ok()) return;
+        fig.key({ lid: 0, wide: 0.35, perk: 0.5 }, 180, E.out);
+        await wait(420); if (!ok()) return;
+        fig.key({ lid: 0.62, wide: 0, perk: 0.15, tilt: 2.5 }, 140, E.out); fig.kick(-0.9);   // the big blow
+        await wait(200); if (!ok()) return;
+        const r2 = fig.svg.getBoundingClientRect();
+        confetti(r2.left + r2.width * 0.5, r2.top + r2.height * 0.3);                            // out of him
+        fig.kick(1.2);
+        fig.key({ lid: 0, wide: 0.5, perk: 0.5, tilt: -1.6 }, 160, E.out);
+        await wait(160); if (!ok()) return;
+        await fig.key({ tilt: 0 }, 520, E.spring); if (!ok()) return;
+        await wait(700); if (!ok()) return;
+        await fig.key({ look: 0, wide: 0, perk: 0 }, 420, E.inOut); if (!ok()) return;
+        await fig.run("blink", true);
+        if (ok()) jumping = false;
+        void r;
+      };
+      const PARTY = ".nav__link--toy";
       if (navEl) {
         navEl.addEventListener("click", (e) => {
           const a = e.target.closest("a[href]");
@@ -1169,9 +1359,13 @@
           const url = new URL(a.href, location.href);
           const leaving = url.origin === location.origin && url.pathname !== location.pathname;
           if (leaving) {
-            try { sessionStorage.hojiJump = JSON.stringify({ t: Date.now(), look }); } catch (err) {}
+            try {
+              sessionStorage.hojiJump = JSON.stringify({ t: Date.now(), look });
+              if (a.matches(PARTY)) sessionStorage.hojiParty = String(Date.now());
+            } catch (err) {}
           }
-          jump(look, leaving);
+          if (!leaving && a.matches(PARTY)) { e.preventDefault(); party(); }   // already on the Playground: party here, no reload
+          else jump(look, leaving);
         });
         // Arriving from a click on the last page: start in the air, land.
         try {
@@ -1184,7 +1378,21 @@
             requestAnimationFrame(() => requestAnimationFrame(() => land(me)));
           }
         } catch (err) {}
-        addEventListener("pageshow", (e) => { if (e.persisted) { jumpTok++; jumping = false; fig.key({ ...AIR, squash: 0, lift: 0, sip: 0, wide: 0, perk: 0, look: 0 }, 200, E.out); } });
+        // Arriving on the Playground from its nav button: once the page has
+        // loaded and the island has opened back out, the party.
+        try {
+          const p = +sessionStorage.hojiParty || 0;
+          sessionStorage.removeItem("hojiParty");
+          if (Date.now() - p < 5000 && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
+            const isl = navEl.querySelector(".nav__island"), t0 = performance.now();
+            const ready = () => {
+              const busy = document.readyState !== "complete" || navEl.classList.contains("is-shut") || (isl && isl.classList.contains("is-morphing"));
+              if (!busy || performance.now() - t0 > 4000) setTimeout(party, 120); else setTimeout(ready, 80);
+            };
+            ready();
+          }
+        } catch (err) {}
+        addEventListener("pageshow", (e) => { if (e.persisted) { jumpTok++; jumping = false; fig.horn(0, 0, false); fig.hat(false); fig.key({ ...AIR, squash: 0, lift: 0, sip: 0, wide: 0, perk: 0, look: 0 }, 200, E.out); } });
       }
       if (brand && !coarse) {
         brand.addEventListener("mouseenter", play);
