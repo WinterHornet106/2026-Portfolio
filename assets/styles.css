@@ -7175,3 +7175,35 @@ body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 { line-heigh
    under it, so its words sit about 17px below the text. */
 .sec-head:has(+ .approach) { margin-bottom: 0 !important; padding-bottom: 0 !important; }
 .sec-head:has(+ .approach) + .approach { margin-top: var(--s-3) !important; }
+
+/* ---------- Secondary units as body paragraphs (7 Dec 2026, Jay: "I don't
+   know how I feel about the layout of the secondary paragraph, what if you
+   make them into a body paragraph after the first one"). The side-by-side
+   row is gone: a secondary heading (h3) now runs into its text as an ink
+   lead-in, like Looking back's, so the unit reads as one more paragraph;
+   the Why line stays its own line. Right after an intro (MEC Problem and
+   Research, CarePath Highlights and Outcomes) it sits a paragraph's gap
+   (16px) under the intro's text. The h3 stays an h3 for screen readers.
+   Then plain (same day, Jay: "no need to highlight secondary paragraph
+   headers"): the lead-in takes the body's weight and grey, so only the
+   key phrases stand out. Before: .verbose-backup/styles-before-lead-ins.css,
+   styles-before-plain-lead-ins.css (ink lead-ins) */
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) {
+  display: block !important; max-width: 36em;
+}
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 {
+  display: inline; font-size: 15px; line-height: 1.55 !important;
+  font-weight: 400 !important; color: var(--body-soft); letter-spacing: 0;
+}
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3::after { content: " "; }
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 + p {
+  display: inline; margin: 0;
+}
+body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > p.cs-why {
+  display: block; margin-top: var(--s-3);
+}
+body.has-toc .cs-story--intro + .cs-story:has(> .cs-story__text > h3:first-child) { margin-top: var(--s-4) !important; }
+@media (max-width: 720px) {
+  body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3 { font-size: 15px; }
+  body.has-toc .cs-story--intro + .cs-story:has(> .cs-story__text > h3:first-child) { margin-top: var(--s-3) !important; }
+}
