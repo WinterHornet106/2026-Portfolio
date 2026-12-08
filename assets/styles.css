@@ -7162,3 +7162,16 @@ body.has-toc .cs-story__text > h2 { line-height: 1.22 !important; }
 .dg .dg__title { line-height: 1.22 !important; }
 main h3:not(.eyebrow), main h4, .proj__title, .cs-next .title,
 body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h3 { line-height: 1.3 !important; }
+
+/* ---------- Home closer (7 Dec 2026, Jay agreed the approach block felt
+   random). One line on how the work starts, then the next step: About and
+   Contact as the site's quiet text links, 24px under the line and 32px apart.
+   The World Duty Free line moved out (About and the résumé carry it).
+   Before: .verbose-backup/index-before-closer.html */
+.approach .row { margin-top: var(--s-1); column-gap: var(--s-6); row-gap: 0; }
+.approach .row .btn { margin-top: 0; }
+/* Closer reads as one group (same day, Jay: "spacing between the info is too
+   much"): heading 12px to the line, the link's 44px hit area starting 4px
+   under it, so its words sit about 17px below the text. */
+.sec-head:has(+ .approach) { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+.sec-head:has(+ .approach) + .approach { margin-top: var(--s-3) !important; }
