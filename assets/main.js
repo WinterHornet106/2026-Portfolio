@@ -5203,6 +5203,35 @@
   if ("onscrollend" in window) addEventListener("scrollend", () => { if (!gliding) settle(); });
 })();
 
+/* ---------- Play / pause on the looping animations (8 Dec 2026, Jay: "for all
+   the automatic replay animations reduce time that it takes to replay but also
+   add play pause round button, style of button should be the same as the nav
+   but lighter grey"). A round glass button in the tile's top-right corner;
+   pause freezes the animation where it is and stops the loop, play starts it
+   again from the top. Made by the two loop engines below. */
+const loopToggle = (host, onPause, onPlay) => {
+  if (!host || host.querySelector(":scope > .loop-btn")) return null;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "loop-btn";
+  const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10" rx="1"/><rect x="9.4" y="3" width="2.6" height="10" rx="1"/></svg>';
+  const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6a.8.8 0 0 0 1.2.7l7.6-4.8a.8.8 0 0 0 0-1.4L6.2 2.5A.8.8 0 0 0 5 3.2z"/></svg>';
+  const show = (paused) => {
+    b.innerHTML = paused ? PLAY : PAUSE;
+    b.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
+    b.classList.toggle("is-paused", paused);
+  };
+  show(false);
+  b.addEventListener("click", () => {
+    const paused = !b.classList.contains("is-paused");
+    show(paused);
+    (paused ? onPause : onPlay)();
+  });
+  host.append(b);
+  requestAnimationFrame(() => b.classList.add("is-shown"));
+  return b;
+};
+
 /* ---------- MEC Solution tiles as live app components (1 Dec 2026, Jay) ----------
    Four .ui stages rebuilt from the Figma components (see the matching block
    at the end of styles.css). Each is a 400px square scaled to its tile; it is
@@ -5239,7 +5268,7 @@
   // A count starts at 0 and steps up (MEC's badges), or follows its own
   // data-seq, first value at the start (CarePath's tablets left, 4 then 3).
   const first = (n) => (n.dataset.seq ? n.dataset.seq.split(",")[0] : "0");
-  const CYCLE = 10000, FADE = 450;                 // 10s a cycle (was 6s; 4 Dec 2026, Jay: more time between replays)
+  const CYCLE = 7000, FADE = 450;                  // 7s a cycle (8 Dec 2026, Jay: quicker replays; was 10s, before that 6s)
   const counts = (u) => u.querySelectorAll("[data-count]").forEach((n) => {
     n.dataset.at.split(",").map(Number).forEach((t, i) => u._t.push(setTimeout(() => {
       n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[i + 1] : i + 1;
@@ -5253,6 +5282,7 @@
     u.classList.add("is-on");
     counts(u);
     u._t.push(setTimeout(() => {
+      if (u._paused) return;
       if (!u._seen) { u._idle = true; return; }
       u.classList.add("is-fading");
       u._t.push(setTimeout(() => restart(u), FADE));
@@ -5270,9 +5300,36 @@
   const seen = new IntersectionObserver((es) => es.forEach((e) => {
     const u = e.target;
     u._seen = e.isIntersecting;
-    if (u._seen && u._idle) { u._idle = false; u.classList.add("is-fading"); u._t.push(setTimeout(() => restart(u), FADE)); }
+    if (u._seen && u._idle && !u._paused) { u._idle = false; u.classList.add("is-fading"); u._t.push(setTimeout(() => restart(u), FADE)); }
   }));
-  const play = (u) => { seen.observe(u); run(u); };
+  const play = (u) => {
+    seen.observe(u);
+    run(u);
+    loopToggle(u.closest("figure"), () => {
+      u._paused = true;
+      u._t.forEach(clearTimeout); u._t = [];
+      if (!u.classList.contains("is-on")) {
+        // Paused in the beat between two runs: show the finished state, not the blank start.
+        u.classList.add("no-t", "is-on");
+        u.querySelectorAll("[data-count]").forEach((n) => {
+          const k = n.dataset.at.split(",").length;
+          n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[k] : k;
+        });
+        void u.offsetWidth;
+        u.classList.remove("no-t");
+        u.getAnimations({ subtree: true }).forEach((a) => {
+          if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+        });
+      }
+      u.getAnimations({ subtree: true }).forEach((a) => a.pause());
+      u.classList.remove("is-fading");   // paused mid-fade: come back to the finished state, not half faded
+    }, () => {
+      u._paused = false; u._idle = false;
+      u.getAnimations({ subtree: true }).forEach((a) => a.play());
+      u.classList.add("is-fading");
+      u._t.push(setTimeout(() => restart(u), FADE));
+    });
+  };
   uis.forEach((u) => {
     u._t = [];
     u.classList.add("is-armed");
@@ -5572,7 +5629,8 @@
   });
   if (!Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const HOLD = 1600, MORPH = 1100, CYCLE = 10000, FADE = 450;
+  const HOLD = 1600, MORPH = 1100, CYCLE = 7500, FADE = 800, FADE_IN = 750;   // 7.5s a loop (8 Dec 2026, was 10s); gentler fades between loops (8 Dec 2026, Jay; were 450 out, 350 in)
+  const SOFT = "cubic-bezier(.45,0,.55,1)";   // ease in-out sine: the screen eases out and eases back in
   const EASE = "cubic-bezier(.65,0,.35,1)", OUT = "cubic-bezier(.22,1,.36,1)";
   const rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
 
@@ -5825,6 +5883,30 @@
     neu.querySelectorAll("[data-mark]").forEach((el) =>
       add(el, [{ backgroundSize: "0% 40%" }, { backgroundSize: "100% 40%" }], +el.dataset.mark, 650, EASE));
 
+    // The spotlit card pops out of the phone so it can be read (8 Dec 2026,
+    // Jay: "this component should zoom out / pop out so its easier to read").
+    // The card and its labels move into a layer over the phone that the
+    // screen's squircle mask doesn't clip, drawn exactly where they were, and
+    // that layer grows about the card's centre as the spotlight comes on.
+    const spot = neu.querySelector(".s-spot[data-pop]");
+    const card = spot && [...neu.children].find((el) => el !== spot && el.classList.contains("s-b")
+      && el.style.left === spot.style.left && el.style.top === spot.style.top);
+    if (card) {
+      const pop = document.createElement("div"), inner = document.createElement("div"), g = document.createElement("div");
+      pop.className = "scr__pop";
+      inner.className = "scr__pop-in";
+      g.className = "scr__pop-g s-new";
+      inner.append(g);
+      pop.append(inner);
+      sc.append(pop);
+      g.append(card, ...neu.querySelectorAll(":scope > .s-lab"));
+      const L = parseFloat(spot.style.left), T = parseFloat(spot.style.top);
+      g.style.transformOrigin = `${L + parseFloat(spot.style.width) / 2}px ${T + parseFloat(spot.style.height) / 2}px`;
+      const S = +spot.dataset.pop || 1.3, at = +spot.dataset.show;
+      add(g, [{ scale: "1" }, { scale: String(S) }], at, 700, "cubic-bezier(.34,1.3,.64,1)");
+      add(card, [{ boxShadow: "0 0 0 rgba(6,22,60,0)" }, { boxShadow: "0 18px 40px rgba(6,22,60,.35)" }], at, 700, OUT);
+    }
+
     A.forEach((a) => a.pause());
     sc._A = A;
     sc._M = M;
@@ -5865,7 +5947,7 @@
 
   const rewind = (sc) => sc._A.forEach((a) => { a.pause(); a.playbackRate = 1; a.currentTime = 0; });
   const cycle = (sc) => {
-    if (sc._man) return;
+    if (sc._man || sc._paused) return;
     clearTimeout(sc._t);
     if (sc._ba) {
       clearTimeout(sc._bt);
@@ -5878,24 +5960,26 @@
     // back"); Before brings the Week 3 screen back.
     if (sc._ba) return;
     sc._t = setTimeout(() => {
+      if (sc._paused) return;
       if (!sc._seen) { sc._idle = true; return; }
       again(sc);
     }, CYCLE - FADE);
   };
   const again = (sc) => {
-    const out = sc._fit.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: "ease", fill: "forwards" });
+    const out = sc._fit.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: ".985" }], { duration: FADE, easing: SOFT, fill: "forwards" });
     out.onfinish = () => {
-      out.cancel();
-      if (sc._man) return;
+      if (sc._man || sc._paused) { out.cancel(); return; }
       rewind(sc);
-      sc._fit.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease" });
-      sc._t = setTimeout(() => cycle(sc), 350);
+      out.cancel();
+      // a short empty beat, then the first screen eases back in
+      sc._fit.animate([{ opacity: 0, scale: ".985" }, { opacity: 0, scale: ".985", offset: 0.12 }, { opacity: 1, scale: "1" }], { duration: FADE_IN, easing: SOFT });
+      sc._t = setTimeout(() => cycle(sc), FADE_IN * 0.5);
     };
   };
   const seen = new IntersectionObserver((es) => es.forEach((e) => {
     const sc = e.target;
     sc._seen = e.isIntersecting;
-    if (sc._seen && sc._idle && !sc._man) { sc._idle = false; again(sc); }
+    if (sc._seen && sc._idle && !sc._man && !sc._paused) { sc._idle = false; again(sc); }
   }));
 
   document.fonts.ready.then(() => {
@@ -5913,6 +5997,16 @@
           sc._seen = true;
           seen.observe(sc);
           setTimeout(() => cycle(sc), 250);
+          // Only the phones that loop get play / pause (Before / After ones play once).
+          if (!sc._ba) loopToggle(sc.closest("figure"), () => {
+            sc._paused = true;
+            clearTimeout(sc._t);
+            sc._A.forEach((a) => a.pause());
+            sc._fit.getAnimations().forEach((a) => a.cancel());   // paused mid-fade: back to full view
+          }, () => {
+            sc._paused = false; sc._idle = false;
+            again(sc);
+          });
         }
       });
       if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }

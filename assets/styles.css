@@ -7361,3 +7361,58 @@ main .stack > .cv-row + .cv-row { margin-top: 40px; }
 /* 404: the links sat 40px under the title; the Résumé's sit 24 under its intro. */
 main > .hero > .hero__lead + .hero__sub:not(:has(.hero__tag)) { margin-top: var(--s-5) !important; }
 main > .hero > .hero__lead + .hero__sub:not(:has(.hero__tag)) > .row { margin-top: 0 !important; }
+
+/* CarePath's pattern note pops out of the phone (8 Dec 2026, Jay: "this component
+   should zoom out / pop out so its easier to read"). main.js moves the card and
+   its two labels into this layer over the phone, outside the screen's squircle
+   mask, drawn at the screen's own scale, and grows it 1.35x about the card's
+   centre as the spotlight comes on. */
+.scr { position: relative; }
+.scr__pop { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.scr__pop-in { position: absolute; left: 0; top: 0; width: 402px; height: 874px; transform-origin: 0 0; transform: scale(var(--scr-s, .746));
+  --cph: "Vastago Grotesk", "Manrope", sans-serif; --cpb: "Manrope", sans-serif; }
+.scr__pop-g { position: absolute; inset: 0; }
+
+/* ---------- Play / pause on the looping animations (8 Dec 2026, Jay: "add play
+   pause round button, style of button should be the same as the nav but lighter
+   grey"). The nav island's glass (fill lit from below, the curved rim on top,
+   inner light, soft drop) in a lighter grey, 32px round, white icon, in the
+   tile's top-right corner like the diagrams' replay button; 36 on touch with a
+   44px hit area. Made by main.js (loopToggle) once the animation starts. */
+figure:has(> .loop-btn) { position: relative; }
+.loop-btn {
+  position: absolute; top: 12px; right: 12px; z-index: 5;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; cursor: pointer;
+  background: linear-gradient(180deg, rgba(118,124,133,.62) 0%, rgba(128,134,143,.58) 66%, rgba(158,165,174,.5) 100%) border-box;
+  -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
+  box-shadow: inset 0 -6px 9px -6px rgba(240,246,252,.3), inset 0 1px 0 rgba(255,255,255,.1),
+    0 0 0 .5px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.1), 0 8px 18px -8px rgba(0,0,0,.3);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-standard), transform var(--duration-instant) var(--ease-out), filter var(--duration-standard) var(--ease-standard);
+}
+.loop-btn.is-shown { opacity: 1; }
+.loop-btn::after {
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--glass-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.loop-btn::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.loop-btn svg { position: relative; z-index: 1; width: 14px; height: 14px; fill: currentColor; }
+.loop-btn:hover { filter: brightness(1.08); }
+.loop-btn:active { transform: scale(.94); }
+@media (pointer: coarse) { .loop-btn { width: 36px; height: 36px; } .loop-btn::before { inset: -4px; } }
+/* With a mouse the play / pause button only shows while the tile is hovered
+   (8 Dec 2026, Jay: "for desktop the pause play button should only show on
+   hover"); keyboard focus still shows it. Touch screens keep it showing. */
+@media (hover: hover) and (pointer: fine) {
+  .loop-btn.is-shown { opacity: 0; }
+  figure:hover > .loop-btn.is-shown, .loop-btn.is-shown:focus-visible { opacity: 1; }
+}
+/* A tad bigger (8 Dec 2026, Jay): 36px (was 32), icon 16 (was 14); 40 on touch. */
+.loop-btn { width: 36px; height: 36px; }
+.loop-btn svg { width: 16px; height: 16px; }
+@media (pointer: coarse) { .loop-btn { width: 40px; height: 40px; } .loop-btn::before { inset: -2px; } }
