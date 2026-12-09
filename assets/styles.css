@@ -7297,3 +7297,67 @@ body.has-toc main h1, body.has-toc .hero__lead, body.has-toc .cs-hero__title { f
    logo sits above the page name while his horn is out. */
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 78; }
 .nav__brand { position: relative; z-index: 1; }
+
+/* ---------- CarePath Highlights titled like MEC's Solution (8 Dec 2026, Jay:
+   "remove all the why statements in highlight section and apply the same
+   header style as in MEC's solutions"). Each of the three units carries
+   .cs-story--titled: its h3 is a title on its own line in ink at 600, the
+   text 4px under it, as in the .cs-story-pair rule above. Before:
+   .verbose-backup/styles-before-titled-highlights.css,
+   carepath-before-titled-highlights.html */
+html body.has-toc main section.cs-flow .cs-story.cs-story--titled:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3:first-child {
+  display: block !important; color: var(--ink) !important; font-weight: 600 !important;
+}
+html body.has-toc main section.cs-flow .cs-story.cs-story--titled:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3:first-child::after { content: none !important; }
+html body.has-toc main section.cs-flow .cs-story.cs-story--titled:not(.cs-story--close) > .cs-story__text:has(> h3:first-child) > h3:first-child + p {
+  display: block !important; margin-top: var(--s-1) !important;
+}
+/* A titled unit right after its section's intro sits as far under it as MEC's
+   Solution features do (32px, 24 on phones), not a paragraph's 16 (8 Dec 2026,
+   Jay: "increase spacing between these two sections"). */
+html body.has-toc main .cs-story--intro + .cs-story.cs-story--titled:has(> .cs-story__text > h3:first-child) { margin-top: var(--s-6) !important; }
+@media (max-width: 720px) {
+  html body.has-toc main .cs-story--intro + .cs-story.cs-story--titled:has(> .cs-story__text > h3:first-child) { margin-top: var(--s-5) !important; }
+}
+
+/* ---------- Spacing audit (8 Dec 2026, Jay pasted a spacing and grouping brief).
+   Every gap measured on all 16 pages at 1440, 768 and 390. The system held
+   (label 8 < heading to text 12 to 16 < paragraphs 16 < text to its visual 32 <
+   units 80 < sections 128 to 192); these are the places that broke it. */
+
+/* Case-study hero: the facts belong to the title, the lead picture is the next
+   thing, so facts sit closer to the intro (32) and further from the picture (64);
+   they were 48 and 48 and floated between. Phones: 24 and 48. */
+body.has-toc .hero.cs-intro .cs-facts { margin-top: var(--s-6) !important; }
+body.has-toc main > #overview.section--first { padding-top: var(--s-8) !important; }
+@media (max-width: 720px) {
+  body.has-toc .hero.cs-intro .cs-facts { margin-top: var(--s-5) !important; }
+  body.has-toc main > #overview.section--first { padding-top: var(--s-7) !important; }
+}
+
+/* Case studies on phones: a claim sat 8px over its text, as close as the section
+   label sat over the claim, so label, claim and text read as one block. Now
+   label 6, claim to text 12, as on desktop. */
+@media (max-width: 720px) {
+  body.has-toc .cs-story:not(.cs-story--close) > .cs-story__text > h2 + p { margin-top: var(--s-3) !important; }
+}
+
+/* Looking back: its heading sat 16px over its first note while every other claim
+   is 12 over its text. */
+body.has-toc .cs-story--close .cs-story__text > h3 + p { margin-top: var(--s-3); }
+
+/* Résumé: the heading sat 32px over its first entry and entries were 56 apart, so
+   on phones (sections 80 apart) entries and sections looked alike. Heading to its
+   first entry 16, entries 40 apart: 16 < 40 < the section gap. */
+main .stack > .cv-row, main .stack > .cv-row:first-child { padding: 0; }
+main .stack > .cv-row + .cv-row { margin-top: 40px; }
+
+/* Contact: the title stood 144px over the two columns (96 gap plus 48 of old
+   divider padding), half again any other page's title to its content. Now 96,
+   64 on phones. */
+.contact-cols { padding-top: 0 !important; }
+@media (max-width: 720px) { .contact-wrap { gap: var(--s-8); } }
+
+/* 404: the links sat 40px under the title; the Résumé's sit 24 under its intro. */
+main > .hero > .hero__lead + .hero__sub:not(:has(.hero__tag)) { margin-top: var(--s-5) !important; }
+main > .hero > .hero__lead + .hero__sub:not(:has(.hero__tag)) > .row { margin-top: 0 !important; }
