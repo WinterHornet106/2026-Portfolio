@@ -5269,24 +5269,37 @@ const loopToggle = (host, onPause, onPlay) => {
   // data-seq, first value at the start (CarePath's tablets left, 4 then 3).
   const first = (n) => (n.dataset.seq ? n.dataset.seq.split(",")[0] : "0");
   const CYCLE = 7000, FADE = 450;                  // 7s a cycle (8 Dec 2026, Jay: quicker replays; was 10s, before that 6s)
+  // Timers that can be frozen and picked up again where they were (the
+  // carousel's pause button freezes a run mid-way and play resumes it).
+  const later = (u, fn, ms) => {
+    const o = { fn, due: performance.now() + ms };
+    o.id = setTimeout(() => { u._t = u._t.filter((x) => x !== o); fn(); }, ms);
+    u._t.push(o);
+  };
+  const clearAll = (u) => { u._t.forEach((o) => clearTimeout(o.id)); u._t = []; };
+  // run, held (played once in a paused carousel), idle (off screen), frozen
+  const state = (u, st) => { u._state = st; u.dispatchEvent(new CustomEvent("ui:state", { bubbles: true })); };
   const counts = (u) => u.querySelectorAll("[data-count]").forEach((n) => {
-    n.dataset.at.split(",").map(Number).forEach((t, i) => u._t.push(setTimeout(() => {
+    n.dataset.at.split(",").map(Number).forEach((t, i) => later(u, () => {
       n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[i + 1] : i + 1;
       const unit = n.parentElement.querySelector(".ui-rw__u");
       if (unit) unit.textContent = i === 0 ? "Badge" : "Badges";
       n.classList.remove("tick"); void n.offsetWidth; n.classList.add("tick");
-    }, t * 1000)));
+    }, t * 1000));
   });
   const run = (u) => {
-    u._t.forEach(clearTimeout); u._t = [];
+    clearAll(u);
     u.classList.add("is-on");
     counts(u);
-    u._t.push(setTimeout(() => {
+    state(u, "run");
+    later(u, () => {
       if (u._paused) return;
-      if (!u._seen) { u._idle = true; return; }
+      if (!u._seen) { u._idle = true; state(u, "idle"); return; }
+      // In a paused carousel a slide plays once and holds (8 Dec 2026, Jay).
+      if (u.closest(".cs-carousel.is-paused")) { u._held = true; state(u, "held"); return; }
       u.classList.add("is-fading");
-      u._t.push(setTimeout(() => restart(u), FADE));
-    }, CYCLE - FADE));
+      later(u, () => restart(u), FADE);
+    }, CYCLE - FADE);
   };
   const restart = (u) => {
     u.classList.add("no-t");
@@ -5295,19 +5308,48 @@ const loopToggle = (host, onPause, onPlay) => {
     u.querySelectorAll(".ui-rw__u").forEach((x) => { x.textContent = "Badges"; });
     void u.offsetWidth;
     u.classList.remove("no-t", "is-fading");
-    u._t.push(setTimeout(() => run(u), 350));
+    later(u, () => run(u), 350);
   };
   const seen = new IntersectionObserver((es) => es.forEach((e) => {
     const u = e.target;
     u._seen = e.isIntersecting;
-    if (u._seen && u._idle && !u._paused) { u._idle = false; u.classList.add("is-fading"); u._t.push(setTimeout(() => restart(u), FADE)); }
+    if (u._seen && (u._idle || u._held) && !u._paused && !u._frozen) { u._idle = u._held = false; state(u, "run"); u.classList.add("is-fading"); later(u, () => restart(u), FADE); }
   }));
+  // The carousel's play button: a slide holding after its one run plays again and loops.
+  uis.forEach((u) => u.addEventListener("ui:resume", () => {
+    if (!u._held || u._paused || u._frozen) return;
+    u._held = false;
+    state(u, "run");
+    u.classList.add("is-fading");
+    later(u, () => restart(u), FADE);
+  }));
+  // Freeze a run where it is (every transition and timer), and thaw it to
+  // carry on from that exact point.
+  uis.forEach((u) => {
+    u.addEventListener("ui:freeze", () => {
+      if (u._frozen || !u._t) return;
+      const now = performance.now();
+      u._frozen = u._t.map((o) => ({ fn: o.fn, left: Math.max(0, o.due - now) }));
+      clearAll(u);
+      u.getAnimations({ subtree: true }).forEach((a) => a.pause());
+      u._was = u._state;
+      state(u, "frozen");
+    });
+    u.addEventListener("ui:thaw", () => {
+      if (!u._frozen) return;
+      const f = u._frozen;
+      u._frozen = null;
+      u.getAnimations({ subtree: true }).forEach((a) => a.play());
+      f.forEach((o) => later(u, o.fn, o.left));
+      state(u, u._was === "frozen" ? "run" : (u._was || "run"));
+    });
+  });
   const play = (u) => {
     seen.observe(u);
     run(u);
     loopToggle(u.closest("figure"), () => {
       u._paused = true;
-      u._t.forEach(clearTimeout); u._t = [];
+      clearAll(u);
       if (!u.classList.contains("is-on")) {
         // Paused in the beat between two runs: show the finished state, not the blank start.
         u.classList.add("no-t", "is-on");
@@ -5327,7 +5369,7 @@ const loopToggle = (host, onPause, onPlay) => {
       u._paused = false; u._idle = false;
       u.getAnimations({ subtree: true }).forEach((a) => a.play());
       u.classList.add("is-fading");
-      u._t.push(setTimeout(() => restart(u), FADE));
+      later(u, () => restart(u), FADE);
     });
   };
   uis.forEach((u) => {
@@ -5342,10 +5384,11 @@ const loopToggle = (host, onPause, onPlay) => {
     pending.forEach((u) => {
       const r = u.getBoundingClientRect();
       const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      if (u.closest(".cs-carousel__slide.is-off")) return;   // a carousel slide out of view waits its turn
       if (r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) {
         pending.delete(u);
         u._seen = true;
-        setTimeout(() => play(u), 250);
+        setTimeout(() => play(u), u.closest(".cs-carousel__slide") ? 0 : 250);   // a carousel slide plays as soon as it lands
       }
     });
     if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }
@@ -6015,5 +6058,369 @@ const loopToggle = (host, onPause, onPlay) => {
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll);
     onScroll();
+  });
+})();
+
+/* ---------- CarePath Highlights as a carousel (8 Dec 2026, Jay: "make these 3 a
+   carousel") ----------
+   The three Highlights (each one grey card: title, line, live component) sit
+   in one row that scrolls sideways a slide at a time (native scroll
+   snapping, so touch and trackpad swipes work). Slides out of view are
+   .is-off: their components wait (the component engine skips them) and pause
+   their loop (its IntersectionObserver sees them clipped), then play from the
+   top when shown. Controls, by data-nav on the carousel (or ?cnav= to try
+   one; Jay asked for options without arrows, 8 Dec 2026):
+     arrows  dots in a capsule, arrow pair on the right (the first version)
+     dots    the dot capsule alone, centred
+     tabs    a segmented control of the three short names above the cards
+     bars    story-style progress bars under the cards that fill while a slide
+             plays and move on by themselves; hover holds them
+     peek    the next card peeks in at the side, a click on it moves on; dots
+   No JS: the row still scrolls, without controls. */
+(() => {
+  const want = new URLSearchParams(location.search).get("cnav");
+  document.querySelectorAll("[data-carousel]").forEach((c) => {
+    const track = c.querySelector(".cs-carousel__track");
+    const slides = [...track.children];
+    if (slides.length < 2) return;
+    const mode = ["arrows", "dots", "story", "tabs", "bars", "peek"].includes(want) ? want : (c.dataset.nav || "arrows");
+    c.dataset.nav = mode;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const title = (sl, i) => { const h = sl.querySelector("h3"); return h ? h.textContent.replace(/\.$/, "") : "slide " + (i + 1); };
+    const btn = (cls, label) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; if (label) b.setAttribute("aria-label", label); return b; };
+    const nav = document.createElement("div");
+    nav.className = "cs-carousel__nav";
+    let prev, next, marks = [], bars = [];
+    let playBtn = null, fills = [];
+
+    if (mode === "tabs") {
+      const tabs = document.createElement("div");
+      tabs.className = "cs-carousel__tabs";
+      const thumb = document.createElement("span");
+      thumb.className = "cs-carousel__thumb";
+      tabs.append(thumb);
+      marks = slides.map((sl, i) => {
+        const b = btn("cs-carousel__tab");
+        b.textContent = sl.dataset.tab || title(sl, i);
+        b.addEventListener("click", () => go(i));
+        tabs.append(b);
+        return b;
+      });
+      nav.append(tabs);
+      nav.classList.add("cs-carousel__nav--top");
+      c.insertBefore(nav, track);
+      c._thumb = thumb;
+    } else if (mode === "bars") {
+      const row = document.createElement("div");
+      row.className = "cs-carousel__bars";
+      marks = slides.map((sl, i) => {
+        const b = btn("cs-carousel__bar", `Show ${title(sl, i)}`);
+        const fill = document.createElement("i");
+        b.append(fill);
+        bars.push(fill);
+        b.addEventListener("click", () => go(i));
+        row.append(b);
+        return b;
+      });
+      nav.append(row);
+      c.append(nav);
+    } else {
+      const dots = document.createElement("div");
+      dots.className = "cs-carousel__dots";
+      marks = slides.map((sl, i) => {
+        const d = btn("cs-carousel__dot", `Show ${title(sl, i)}`);
+        d.addEventListener("click", () => go(i));
+        dots.append(d);
+        return d;
+      });
+      nav.append(dots);
+      if (mode === "story") {
+        // Apple's highlights gallery: each dot holds a track and a fill; the
+        // current one stretches into a pill that fills while its slide plays.
+        marks.forEach((d) => {
+          const tr = document.createElement("i");
+          tr.className = "cs-carousel__track-pill";
+          const f = document.createElement("b");
+          f.className = "cs-carousel__fill";
+          tr.append(f);
+          d.append(tr);
+          fills.push(f);
+        });
+        if (!reduce) {
+          playBtn = btn("cs-carousel__play");
+          playBtn.addEventListener("click", () => (playBtn._running ? freeze() : start()));
+          nav.append(playBtn);
+        }
+      }
+      if (mode === "arrows") {
+        const ARROW = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        prev = btn("cs-carousel__arrow", "Previous highlight");
+        next = btn("cs-carousel__arrow", "Next highlight");
+        prev.innerHTML = ARROW("M9.5 4 5.5 8l4 4");
+        next.innerHTML = ARROW("M6.5 4l4 4-4 4");
+        prev.addEventListener("click", () => go(cur - 1));
+        next.addEventListener("click", () => go(cur + 1));
+        const arrows = document.createElement("div");
+        arrows.className = "cs-carousel__arrows";
+        arrows.append(prev, next);
+        nav.append(arrows);
+      }
+      c.append(nav);
+    }
+    c.classList.add("is-ready");
+
+    // Peek: a click on the card peeking in at the side moves to it.
+    if (mode === "peek") {
+      slides.forEach((sl, k) => sl.addEventListener("click", (e) => {
+        if (k !== cur) { e.preventDefault(); e.stopPropagation(); go(k); }
+      }, true));
+    }
+
+    // Bars: the current bar fills while its slide plays, then the next slide comes in.
+    const SLIDE_MS = 7000;
+    let fillAnim = null;
+    const runBar = () => {
+      if (mode !== "bars") return;
+      if (fillAnim) fillAnim.cancel();
+      bars.forEach((f, k) => { f.style.transform = k < cur ? "scaleX(1)" : "scaleX(0)"; });
+      if (reduce) { bars[cur].style.transform = "scaleX(1)"; return; }
+      fillAnim = bars[cur].animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SLIDE_MS, easing: "linear", fill: "forwards" });
+      if (c.matches(":hover")) fillAnim.pause();
+      fillAnim.onfinish = () => go(cur === slides.length - 1 ? 0 : cur + 1);
+    };
+    if (mode === "bars") {
+      c.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && fillAnim) fillAnim.pause(); });
+      c.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && fillAnim && fillAnim.playState === "paused") fillAnim.play(); });
+      // Only start once the carousel is on screen.
+      c._barsOn = false;
+      new IntersectionObserver((es) => es.forEach((e) => {
+        if (!fillAnim) { if (e.isIntersecting && e.intersectionRatio > 0.6) runBar(); return; }
+        if (!e.isIntersecting) fillAnim.pause(); else if (!c.matches(":hover")) fillAnim.play();
+      }), { threshold: [0, 0.6] }).observe(c);
+    }
+
+    /* Two steps to a slide change: mark() moves the dots at once (cheap, so it
+       can follow a swipe or drag live), commit() switches the slides
+       themselves (inert, components, the story fill), only once the strip has
+       come to rest on one. A move the page makes itself (a dot, autoplay, a
+       released drag) is committed straight away and the strip ignores the
+       slides it glides past on the way, so nothing in between flickers. */
+    let cur = -1, shown = -1;
+    const mark = (i) => {
+      if (i === shown) return;
+      shown = i;
+      marks.forEach((d, k) => d.setAttribute("aria-current", k === i ? "true" : "false"));
+      if (prev) { prev.disabled = i === 0; next.disabled = i === slides.length - 1; }
+      if (c._thumb) {
+        const t = marks[i];
+        c._thumb.style.width = t.offsetWidth + "px";
+        c._thumb.style.transform = `translateX(${t.offsetLeft}px)`;
+      }
+    };
+    const set = (i) => {
+      mark(i);
+      if (i === cur) return;
+      cur = i;
+      slides.forEach((sl, k) => {
+        const off = k !== i;
+        sl.classList.toggle("is-off", off);
+        if (mode !== "peek") sl.inert = off;
+      });
+      if (fillAnim) runBar();
+      if (mode === "story") {
+        // A slide left frozen carries on off screen (and replays when it's back).
+        slides.forEach((sl, k) => { if (k !== i) sl.querySelectorAll(".ui").forEach((u) => { if (u._frozen) u.dispatchEvent(new Event("ui:thaw")); }); });
+        if (sAnim || !auto) startFill();
+        showBtn();
+      }
+      dispatchEvent(new Event("scroll"));   // let the component engine start the slide now in view
+    };
+    /* Story mode: plays through the slides by itself (SLIDE_MS each, round
+       again after the last) while the carousel is on screen. The round button
+       pauses and plays it; a swipe,
+       a trackpad flick or an arrow key pauses it too (the person has taken
+       over), a dot click jumps and keeps going. Reduced motion: no autoplay. */
+    const STORY_MS = 7000;
+    const EMPTY = "inset(0 100% 0 0 round 4px)", FULL = "inset(0 0 0 0 round 4px)";
+    let auto = mode === "story" && !reduce, sAnim = null, sVisible = false;
+    const PAUSE_I = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="3.8" width="3.6" height="12.4" rx="1.4"/><rect x="11.4" y="3.8" width="3.6" height="12.4" rx="1.4"/></svg>';
+    const PLAY_I = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.4 4.6v10.8c0 .9 1 1.5 1.8 1l8.5-5.4c.7-.5.7-1.5 0-2L8.2 3.6c-.8-.5-1.8.1-1.8 1z"/></svg>';
+    /* The button follows what's on screen (8 Dec 2026, Jay: "make it
+       dynamic"): pause while anything plays (autoplay, or a slide running its
+       one pass after a swipe), play once it has stopped or holds. Pause
+       freezes the slide's animation and the fill exactly where they are;
+       play picks both up from there (or replays a slide that has finished)
+       and autoplay carries on. */
+    const curUi = () => (slides[cur] ? slides[cur].querySelector(".ui") : null);
+    const showBtn = () => {
+      if (!playBtn) return;
+      const u = curUi();
+      const running = auto || !!(u && u._state === "run");
+      if (playBtn._running === running) return;
+      playBtn._running = running;
+      playBtn.innerHTML = running ? PAUSE_I : PLAY_I;
+      playBtn.setAttribute("aria-label", running ? "Pause highlights" : "Play highlights");
+    };
+    const startFill = () => {
+      if (mode !== "story") return;
+      if (sAnim) { sAnim.onfinish = null; sAnim.cancel(); sAnim = null; }
+      fills.forEach((f) => { f.style.clipPath = EMPTY; });
+      if (!auto) return;
+      sAnim = fills[cur].animate([{ clipPath: EMPTY }, { clipPath: FULL }], { duration: STORY_MS, easing: "linear", fill: "forwards" });
+      if (!sVisible) sAnim.pause();
+      sAnim.onfinish = () => { if (auto) go(cur === slides.length - 1 ? 0 : cur + 1); };
+    };
+    // Paused (the button, a swipe, a drag or a key), each slide's component
+    // plays once when it comes in and holds; play loops them again.
+    function stop() {
+      if (!auto) return;
+      auto = false;
+      if (sAnim) sAnim.pause();
+      c.classList.add("is-paused");   // the fill only shows while it plays
+      showBtn();
+    }
+    function freeze() {
+      stop();
+      const u = curUi();
+      if (u) u.dispatchEvent(new Event("ui:freeze"));
+      showBtn();
+    }
+    function start() {
+      auto = true;
+      c.classList.remove("is-paused");
+      const u = curUi();
+      if (u && u._frozen) u.dispatchEvent(new Event("ui:thaw"));
+      if (u && u._held) u.dispatchEvent(new Event("ui:resume"));
+      if (sAnim && sAnim.playState === "paused") { if (sVisible) sAnim.play(); }
+      else startFill();
+      showBtn();
+    }
+    if (mode === "story") {
+      showBtn();
+      c.classList.toggle("is-paused", !auto);
+      c.addEventListener("ui:state", showBtn);
+      // The person takes over: a touch on the strip, a sideways trackpad flick.
+      track.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") stop(); }, { passive: true });
+      track.addEventListener("touchstart", () => stop(), { passive: true });
+      track.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) stop(); }, { passive: true });
+      new IntersectionObserver((es) => es.forEach((e) => {
+        sVisible = e.isIntersecting && e.intersectionRatio >= 0.5;
+        if (!sAnim) { if (sVisible && auto) startFill(); return; }
+        if (sVisible && auto) sAnim.play(); else sAnim.pause();
+      }), { threshold: [0, 0.5] }).observe(c);
+    }
+
+    const maxX = () => track.scrollWidth - track.clientWidth;
+    const nearest = () => {
+      const x = Math.min(track.scrollLeft, maxX()), max = maxX();
+      let best = 0;
+      slides.forEach((sl, k) => {
+        if (Math.abs(Math.min(sl.offsetLeft, max) - x) < Math.abs(Math.min(slides[best].offsetLeft, max) - x)) best = k;
+      });
+      return best;
+    };
+    let gliding = false, glideT = 0, settleT = 0, glideX = 0;
+    const settled = (force) => {
+      if (drag) return;
+      if (gliding && force !== true && Math.abs(track.scrollLeft - glideX) > 2) return;   // a stray end before the glide got there
+      clearTimeout(settleT);
+      clearTimeout(glideT);
+      gliding = false;
+      c.classList.remove("no-snap");
+      const k = nearest();
+      set(k);
+    };
+    const go = (i) => {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      const x = Math.min(slides[i].offsetLeft, maxX());
+      set(i);
+      if (Math.abs(track.scrollLeft - x) < 1) { c.classList.remove("no-snap"); return; }
+      gliding = true;
+      clearTimeout(glideT);
+      glideX = x;
+      glideT = setTimeout(() => settled(true), 1400);   // in case no scrollend comes
+      track.scrollTo({ left: x, behavior: reduce ? "auto" : "smooth" });
+    };
+    c.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); if (mode === "story") stop(); go(cur - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); if (mode === "story") stop(); go(cur + 1); }
+    });
+    const hasEnd = "onscrollend" in window;
+    let raf = 0;
+    track.addEventListener("scroll", () => {
+      if (!hasEnd) { clearTimeout(settleT); settleT = setTimeout(() => settled(), 140); }
+      if (gliding || raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (gliding) return;
+        const k = nearest();
+        mark(k);
+        // A swipe that has all but landed on a slide commits it now, without
+        // waiting for the snap to finish, so its animation starts sooner.
+        if (!drag && k !== cur && Math.abs(track.scrollLeft - Math.min(slides[k].offsetLeft, maxX())) < track.clientWidth * 0.12) set(k);
+      });
+    }, { passive: true });
+    if (hasEnd) track.addEventListener("scrollend", () => settled());
+
+    /* Click, hold and drag with a mouse (no trackpad on most PCs): the strip
+       follows the pointer 1:1 with snapping off, a little resistance past
+       the ends; on release a flick or a drag past a fifth of a slide moves
+       on one (or more for a hard throw), else it glides back. A drag
+       pauses autoplay and swallows the click that ends it. */
+    let drag = null, swallow = false;
+    track.addEventListener("dragstart", (e) => e.preventDefault());
+    // A mouse press on the strip doesn't start selecting the card's words.
+    track.addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button, a, input, textarea")) e.preventDefault(); });
+    track.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { id: e.pointerId, x0: e.clientX, l0: track.scrollLeft, moved: false, from: cur, v: 0, lx: e.clientX, lt: e.timeStamp };
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x0;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 5) return;
+        drag.moved = true;
+        try { track.setPointerCapture(drag.id); } catch (_) {}
+        clearTimeout(glideT);
+        gliding = false;
+        track.scrollTo({ left: track.scrollLeft, behavior: "auto" });   // stop any glide where it is
+        drag.l0 = track.scrollLeft + dx;
+        drag.from = nearest();   // measured from where the strip is, not where a glide was headed
+        c.classList.add("no-snap", "is-dragging");
+        if (mode === "story") stop();
+      }
+      const dt = Math.max(1, e.timeStamp - drag.lt);
+      drag.v = 0.7 * ((e.clientX - drag.lx) / dt) + 0.3 * drag.v;   // px/ms, smoothed
+      drag.lx = e.clientX; drag.lt = e.timeStamp;
+      let x = drag.l0 - dx;
+      const max = maxX();
+      if (x < 0) x = -Math.pow(-x, 0.7);            // resistance past the ends
+      else if (x > max) x = max + Math.pow(x - max, 0.7);
+      track.scrollLeft = Math.max(0, Math.min(max, x));
+      mark(nearest());
+    });
+    const release = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      if (!d.moved) return;
+      swallow = true;
+      setTimeout(() => { swallow = false; }, 0);
+      c.classList.remove("is-dragging");
+      const w = slides[1].offsetLeft - slides[0].offsetLeft;
+      const moved = (track.scrollLeft - Math.min(slides[d.from].offsetLeft, maxX())) / w;   // slides moved, + is forward
+      const v = (e.timeStamp - d.lt > 80) ? 0 : -d.v;   // px/ms forward; a held stop is no flick
+      let to = d.from;
+      if (Math.abs(v) > 0.35) to = d.from + Math.sign(v) * Math.max(1, Math.round(Math.abs(moved) + Math.abs(v) * 0.6 - 0.4));
+      else if (Math.abs(moved) > 0.2) to = d.from + Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved)));
+      cur = -2;   // let go() recommit even if it lands on the same slide
+      go(to);
+    };
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", release);
+    track.addEventListener("click", (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); } }, true);
+    if (c._thumb) new ResizeObserver(() => { const k = cur; cur = -1; set(k); }).observe(nav);
+    set(0);
   });
 })();

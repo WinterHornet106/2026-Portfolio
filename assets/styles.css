@@ -7416,3 +7416,181 @@ figure:has(> .loop-btn) { position: relative; }
 .loop-btn { width: 36px; height: 36px; }
 .loop-btn svg { width: 16px; height: 16px; }
 @media (pointer: coarse) { .loop-btn { width: 40px; height: 40px; } .loop-btn::before { inset: -2px; } }
+
+/* ---------- CarePath Highlights as a carousel (8 Dec 2026, Jay: "make these 3 a
+   carousel"). One slide (title, line, live component) at a time, swiped or
+   stepped with the arrows; the arrows are the play / pause button's light glass,
+   the dots grey with the current one a CarePath-blue pill. Built by main.js. */
+.cs-carousel { position: relative; }
+html body.has-toc main .cs-story--intro + .cs-carousel { margin-top: var(--s-6); }
+.cs-carousel__track {
+  position: relative;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%; column-gap: 32px; align-items: start;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.cs-carousel__track::-webkit-scrollbar { display: none; }
+html body.has-toc main .cs-carousel__track > .cs-carousel__slide { margin: 0 !important; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
+.cs-carousel__slide.is-off { pointer-events: none; }
+.cs-carousel__nav { display: none; }
+.cs-carousel.is-ready .cs-carousel__nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: var(--s-5); }
+.cs-carousel__arrow.loop-btn { position: relative; top: auto; right: auto; opacity: 1; flex: none; }
+.cs-carousel__arrow.loop-btn svg { width: 16px; height: 16px; fill: none; }
+.cs-carousel__arrow.loop-btn:disabled { opacity: .35; cursor: default; filter: none; transform: none; }
+.cs-carousel__dots { display: flex; align-items: center; gap: 4px; }
+.cs-carousel__dot {
+  position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.cs-carousel__dot::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px;
+  background: rgba(29,29,31,.22); transform: translate(-50%, -50%);
+  transition: width var(--duration-standard) var(--ease-out), background-color var(--duration-standard) var(--ease-standard);
+}
+.cs-carousel__dot:hover::after { background: rgba(29,29,31,.4); }
+.cs-carousel__dot[aria-current="true"] { width: 36px; }
+.cs-carousel__dot[aria-current="true"]::after { width: 22px; background: var(--hl, #005bae); }
+@media (max-width: 720px) {
+  .cs-carousel__track { column-gap: 16px; }
+  html body.has-toc main .cs-story--intro + .cs-carousel { margin-top: var(--s-5); }
+  .cs-carousel.is-ready .cs-carousel__nav { margin-top: var(--s-4); }
+}
+@media (prefers-reduced-motion: reduce) { .cs-carousel__dot::after { transition: none; } }
+/* Carousel controls, more modern (8 Dec 2026, Jay: "make this more modern design
+   esque"): Apple's gallery pattern. The dots sit in a soft grey capsule in the
+   middle (6px dots, the current one a 22px dark pill that stretches across);
+   the arrows are a flat pair of light grey circles at the right edge, dark
+   chevrons, a touch darker on hover, the chevron greyed at the ends. No glass,
+   no shadows. */
+.cs-carousel.is-ready .cs-carousel__nav {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+}
+.cs-carousel__dots {
+  grid-column: 2; display: flex; align-items: center; gap: 0;
+  padding: 0 6px; height: 32px; border-radius: 999px; background: rgba(120,120,128,.1);
+}
+.cs-carousel__dot { width: 18px; height: 32px; }
+.cs-carousel__dot::after { width: 6px; height: 6px; border-radius: 3px; background: rgba(29,29,31,.24);
+  transition: width .45s cubic-bezier(.32,.72,0,1), background-color var(--duration-standard) var(--ease-standard); }
+.cs-carousel__dot:hover::after { background: rgba(29,29,31,.45); }
+.cs-carousel__dot[aria-current="true"] { width: 34px; }
+.cs-carousel__dot[aria-current="true"]::after { width: 22px; background: rgba(29,29,31,.82); }
+.cs-carousel__arrows { grid-column: 3; justify-self: end; display: flex; gap: 10px; }
+.cs-carousel__arrow {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: #1d1d1f; background: rgba(120,120,128,.12);
+  transition: background-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-out);
+}
+.cs-carousel__arrow svg { width: 16px; height: 16px; }
+.cs-carousel__arrow:hover:not(:disabled) { background: rgba(120,120,128,.2); }
+.cs-carousel__arrow:active:not(:disabled) { transform: scale(.94); }
+.cs-carousel__arrow:disabled { color: rgba(29,29,31,.25); cursor: default; }
+@media (pointer: coarse) { .cs-carousel__arrow { width: 40px; height: 40px; } }
+@media (max-width: 720px) { .cs-carousel__arrows { gap: 8px; } }
+/* Each slide is one card (8 Dec 2026, Jay: "anyway to case the heading and body
+   into each card"): the grey tile now holds the title and line at its top left
+   and the live component under them, the slides are all the same height, and
+   the play / pause button sits in the card's top-right corner. */
+.cs-carousel__track { align-items: stretch; }
+html body.has-toc main .cs-carousel__track > .cs-carousel__slide {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--tile); border-radius: var(--r-3); overflow: hidden;
+  padding: 36px 40px 0;
+}
+.cs-carousel__slide > .cs-story__text { margin: 0 !important; padding-right: 48px; }
+html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp {
+  flex: 1; margin: 0 !important; background: transparent !important; border-radius: 0;
+  padding: 32px 0 48px !important; position: static;
+}
+.cs-carousel__slide > figure > .loop-btn { top: 16px; right: 16px; }
+@media (max-width: 720px) {
+  html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 24px 20px 0; }
+  .cs-carousel__slide > .cs-story__text { padding-right: 44px; }
+  html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 20px 0 24px !important; }
+  .cs-carousel__slide > figure > .loop-btn { top: 12px; right: 12px; }
+}
+html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { overflow: visible; }   /* the component's shadow fades out in the card, not cut off at the figure's edge */
+
+/* ---------- Carousel control options without arrows (8 Dec 2026, Jay: "any other
+   design options that dont include the arrow"). data-nav on .cs-carousel, or
+   ?cnav= on the page to try one: dots, tabs, bars, peek (arrows is the first). */
+/* dots: the capsule alone, centred */
+.cs-carousel[data-nav="dots"] .cs-carousel__nav, .cs-carousel[data-nav="peek"] .cs-carousel__nav { grid-template-columns: 1fr; justify-items: center; }
+.cs-carousel[data-nav="dots"] .cs-carousel__dots, .cs-carousel[data-nav="peek"] .cs-carousel__dots { grid-column: 1; }
+/* tabs: a segmented control above the cards, a white thumb sliding under the current name */
+.cs-carousel.is-ready .cs-carousel__nav--top { display: flex; justify-content: center; margin: 0 0 var(--s-5); }
+.cs-carousel__tabs { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(120,120,128,.12); }
+.cs-carousel__thumb { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 999px; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.06);
+  transition: transform .45s cubic-bezier(.32,.72,0,1), width .45s cubic-bezier(.32,.72,0,1); }
+.cs-carousel__tab { position: relative; z-index: 1; height: 32px; padding: 0 18px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 500 13px/32px var(--sans); color: rgba(29,29,31,.55); transition: color var(--duration-standard) var(--ease-standard); }
+.cs-carousel__tab:hover { color: rgba(29,29,31,.8); }
+.cs-carousel__tab[aria-current="true"] { color: #1d1d1f; }
+/* bars: story-style progress under the cards */
+.cs-carousel[data-nav="bars"] .cs-carousel__nav { grid-template-columns: 1fr; justify-items: center; }
+.cs-carousel__bars { display: flex; gap: 6px; }
+.cs-carousel__bar { position: relative; width: 56px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cs-carousel__bar::before, .cs-carousel__bar i { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; }
+.cs-carousel__bar::before { background: rgba(120,120,128,.2); }
+.cs-carousel__bar i { background: rgba(29,29,31,.78); transform: scaleX(0); transform-origin: left center; }
+.cs-carousel__bar:hover::before { background: rgba(120,120,128,.32); }
+@media (max-width: 720px) { .cs-carousel__bar { width: 44px; } }
+/* peek: the next card shows at the side, dimmed, and moves in on a click */
+.cs-carousel[data-nav="peek"] .cs-carousel__track { grid-auto-columns: 86%; column-gap: 16px; }
+.cs-carousel[data-nav="peek"] .cs-carousel__slide { transition: opacity .45s var(--ease-standard); }
+.cs-carousel[data-nav="peek"] .cs-carousel__slide.is-off { opacity: .45; pointer-events: auto; cursor: pointer; }
+.cs-carousel[data-nav="peek"] .cs-carousel__slide.is-off * { pointer-events: none; }
+@media (max-width: 720px) { .cs-carousel[data-nav="peek"] .cs-carousel__track { grid-auto-columns: 88%; column-gap: 12px; } }
+
+/* ---------- Story dots with play / pause (8 Dec 2026, Jay sent Apple's highlights
+   gallery controls: "add this into mine ... like story bars and if someone starts
+   manually swiping then it pauses"). data-nav="story": a frosted light grey
+   capsule of dots, the current one a pill whose dark fill grows while its slide
+   plays, then the next slide comes in; a round button of the same glass beside
+   it pauses and plays. The play / pause inside each card steps aside here. */
+.cs-carousel[data-nav="story"] .cs-carousel__nav { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.cs-carousel[data-nav="story"] .cs-carousel__dots,
+.cs-carousel__play {
+  background: rgba(232,232,237,.72);
+  -webkit-backdrop-filter: blur(7px) saturate(140%); backdrop-filter: blur(7px) saturate(140%);
+}
+.cs-carousel[data-nav="story"] .cs-carousel__dots { height: 44px; padding: 0 12px; gap: 0; }
+.cs-carousel[data-nav="story"] .cs-carousel__dot { width: 20px; height: 44px; }
+.cs-carousel[data-nav="story"] .cs-carousel__dot[aria-current="true"] { width: 56px; }
+.cs-carousel[data-nav="story"] .cs-carousel__dot::after { display: none; }
+.cs-carousel__track-pill {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 4px; overflow: hidden;
+  transform: translate(-50%, -50%); background: rgba(29,29,31,.42);
+  transition: width .5s cubic-bezier(.32,.72,0,1), background-color var(--duration-standard) var(--ease-standard);
+}
+.cs-carousel__dot:hover .cs-carousel__track-pill { background: rgba(29,29,31,.6); }
+.cs-carousel__dot[aria-current="true"] .cs-carousel__track-pill { width: 44px; background: rgba(29,29,31,.42); }
+.cs-carousel__fill {
+  position: absolute; inset: 0; border-radius: 4px; background: #1d1d1f;
+  clip-path: inset(0 100% 0 0 round 4px);
+}
+.cs-carousel__dot:not([aria-current="true"]) .cs-carousel__fill { visibility: hidden; }
+.cs-carousel__play {
+  width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: #1d1d1f;
+  transition: background-color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-out);
+}
+.cs-carousel__play:hover { background: rgba(222,222,227,.9); }
+.cs-carousel__play:active { transform: scale(.94); }
+.cs-carousel__play svg { width: 20px; height: 20px; fill: currentColor; }
+.cs-carousel[data-nav="story"] .cs-carousel__slide .loop-btn { display: none; }
+/* Smooth slide changes (8 Dec 2026, Jay: "buggy animation on click and swipe on
+   trackpad"): the dot buttons now ease their width on the same curve as the pill
+   inside them, so the dots slide over instead of jumping 18px; snapping is off
+   while a mouse drags the strip (main.js puts it back once the glide lands). */
+.cs-carousel__dot { transition: width .5s cubic-bezier(.32,.72,0,1); }
+.cs-carousel.no-snap .cs-carousel__track { scroll-snap-type: none; }
+.cs-carousel.is-dragging .cs-carousel__track { -webkit-user-select: none; user-select: none; }
+.cs-carousel.is-dragging .cs-carousel__track * { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cs-carousel__dot, .cs-carousel__track-pill { transition: none; } }
+/* The story fill is a softer dark grey and only shows while it plays (8 Dec 2026,
+   Jay: "the black is too aggressive ... no need to fill in if its on swipe or
+   paused"): paused by the button, a swipe, a drag or a key, the current pill is
+   just its light grey track. */
+.cs-carousel__fill { background: rgba(29,29,31,.62); transition: opacity .3s var(--ease-standard); }
+.cs-carousel.is-paused .cs-carousel__fill { opacity: 0; }
