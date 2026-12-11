@@ -182,6 +182,7 @@ a { color: inherit; text-decoration: none; }
   transition: opacity .8s cubic-bezier(.4, 0, .2, 1);
 }
 .sky.is-on .sky__canvas { opacity: 1; }
+.sky--instant .sky__canvas { transition: none; }   /* already seen this visit (10 Dec 2026) */
 .sky--static {
   background:
     radial-gradient(60% 60% at 20% 20%, color-mix(in oklch, #cdeefa 80%, transparent), transparent 70%),
@@ -7594,3 +7595,223 @@ html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { overflow: visi
    just its light grey track. */
 .cs-carousel__fill { background: rgba(29,29,31,.62); transition: opacity .3s var(--ease-standard); }
 .cs-carousel.is-paused .cs-carousel__fill { opacity: 0; }
+
+/* ---------- More room round the home header (10 Dec 2026, Jay: "add more
+   padding top and bottom to this section"). Island to the label 40 to 96px
+   (24 to 80 below 1280, 56 on phones); tagline to Selected work 128 to 176
+   (96 to 144 from 721 to 1023, 80 to 112 on phones).
+   Then (same day, Jay: "reduce bottom padding, increase top padding a bit"):
+   top +24px (+16 on phones), bottom -32px (-20 on phones).
+   Before: .verbose-backup/styles-before-home-hero-pad.css,
+   styles-before-home-hero-repad.css */
+body:not(.has-toc):not(.page-about) main > .hero:has(.role-swap):not(.cs-toc):not(.section-divider):first-child {
+  padding-top: calc(var(--section-y) + 80px) !important;
+  padding-bottom: calc(var(--gap-y) + 16px) !important;
+}
+@media (max-width: 720px) {
+  body:not(.has-toc):not(.page-about) main > .hero:has(.role-swap):not(.cs-toc):not(.section-divider):first-child {
+    padding-top: calc(var(--section-y) + 48px) !important;
+    padding-bottom: calc(var(--gap-y) + 12px) !important;
+  }
+}
+
+/* ---------- The whole site is dark (10 Dec 2026, Jay: "make my site dark mode,
+   i dont like the light anymore") ----------
+   Every page now carries body.page-dark (the Playground and side projects
+   keep page-side), so they share the dark room's tokens: page #0b0c0f, light
+   ink, the clean dark glass on the nav. The sky stays on Home, About, Resume,
+   Contact and 404, recoloured in main.js to Ramune blues glowing out of the
+   black. Before: .verbose-backup/before-dark-site/ */
+body.page-dark .sky--static {
+  background:
+    radial-gradient(60% 60% at 20% 20%, color-mix(in oklch, #18577e 60%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 80% 25%, color-mix(in oklch, #2e94c7 25%, transparent), transparent 70%);
+}
+
+/* Case studies on the dark site: grey tiles become a raised dark grey, body text
+   and the project colours lift so they read on black, diagrams take dark tokens
+   (cards one step up from the tile). App screens and components keep their own
+   light UI: they are the product, shown as it is. */
+body.page-dark { --tile: #15171b; }
+body.page-dark.has-toc { --body-soft: oklch(70% 0.008 250); }
+body.page-dark.cs--mec      { --hl: oklch(74% 0.13 150); }
+body.page-dark.cs--carepath { --hl: oklch(74% 0.12 252); }
+body.page-dark.cs--dda      { --hl: oklch(70% 0.16 25); }
+body.page-dark.has-toc .cs-story :is(h3) { color: oklch(86% 0.006 250); }
+body.page-dark .dg {
+  --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #8b8b91; --line: #2c2f35;
+  --tile: #15171b; --card: #202328;
+  --mec: #7cc896; --mec-soft: #1d3426;
+  --cp: #8ab0ff; --cp-soft: #1c2c4a; --cp-red: #ff6b6b;
+}
+body.page-dark .dg .card { box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 10px 28px rgba(0,0,0,.35); }
+body.page-dark .dg .bar { background: #2e3138; }
+/* the round buttons on the tiles */
+body.page-dark .cs-diagram__replay { background: #2a2d33; color: #c7c7cc; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4); }
+body.page-dark .scr-ba { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+/* Before / After on the dark site (10 Dec 2026, Jay: the two blues clashed):
+   the side you're on is white on the blue thumb, the other a soft white */
+body.page-dark .scr-ba__b { color: rgba(255,255,255,.6); transition: color var(--duration-standard) var(--ease-standard); }
+body.page-dark .scr-ba__b[aria-pressed="true"] { color: #fff; }
+@media (hover: hover) { body.page-dark .scr-ba__b[aria-pressed="false"]:hover { color: rgba(255,255,255,.88); } }
+body.page-dark .scr-ba::before { background: #2f6fd6; }
+/* the carousel's story dots and play button */
+body.page-dark .cs-carousel[data-nav="story"] .cs-carousel__dots,
+body.page-dark .cs-carousel__play { background: rgba(255,255,255,.09); }
+body.page-dark .cs-carousel__play { color: #f5f5f7; }
+body.page-dark .cs-carousel__play:hover { background: rgba(255,255,255,.15); }
+body.page-dark .cs-carousel__track-pill,
+body.page-dark .cs-carousel__dot[aria-current="true"] .cs-carousel__track-pill { background: rgba(255,255,255,.28); }
+body.page-dark .cs-carousel__dot:hover .cs-carousel__track-pill { background: rgba(255,255,255,.45); }
+body.page-dark .cs-carousel__fill { background: rgba(255,255,255,.85); }
+body.page-dark .cs-carousel__arrow { color: #f5f5f7; background: rgba(255,255,255,.09); }
+body.page-dark .cs-carousel__arrow:disabled { color: rgba(255,255,255,.25); }
+/* diagram pieces that were drawn in light greys */
+body.page-dark .dg .stop { background: var(--card); box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 10px 28px rgba(0,0,0,.35); }
+body.page-dark .dg .tr-mark circle { fill: var(--card); }
+body.page-dark .dg-narrow .dg .stop::before { background: var(--card); }
+body.page-dark .dg .tr-stem { stroke: #3a3e45; }
+body.page-dark .dg-narrow .dg .stops::before { border-left-color: #3a3e45; }
+body.page-dark .dg .tr-end circle { fill: #e5e5ea; }
+body.page-dark .dg .tr-end path { stroke: #15171b; }
+body.page-dark .dg .crumbs .cr { background: #2c3036; }
+body.page-dark .dg .crumbs .cr[style*="--l"]::before { border-color: #4a4f57; }
+body.page-dark .dg .feedwin { background: #2a2d33; }
+body.page-dark .dg .feedwin::after { background: linear-gradient(#2a2d33, rgba(42,45,51,0) 22%, rgba(42,45,51,0) 78%, #2a2d33); }
+body.page-dark .dg .post i { background: #40444c; }
+body.page-dark .dg .post span { background: #3a3e45; }
+body.page-dark .dg .ext__bar { background: #2c3036; }
+body.page-dark .dg .ext__lock { background: #5a5f68; }
+body.page-dark .dg .ext__url { background: #4a4f57; }
+body.page-dark .dg :is(.ext__f, .form) .in { border-color: #3a3e45; }
+body.page-dark .dg .ext__f .sbtn { background: #5a5f68; }
+body.page-dark .dg .stamp { color: #e5e5ea; border-color: #e5e5ea; background: rgba(21,23,27,.92); }
+body.page-dark .dg .bub { background: #2c3036; }
+body.page-dark .dg .zone.home li { background: #2c3036; color: #c7c7cc; }
+body.page-dark .dg .r { border-top-color: #2c2f35; }
+body.page-dark .dg .faces i { border-color: var(--card); }
+/* CarePath's care curve (SVG attributes, overridden here) */
+body.page-dark .dg .care-line { stroke: #6f9bff; }
+body.page-dark .dg :is(.care-dot, .care-halo) { fill: #6f9bff; }
+body.page-dark .dg .care-dot { stroke: #15171b; }
+body.page-dark #dg-care-fill stop { stop-color: #6f9bff; }
+body.page-dark .dg .care-mark { fill: #15171b; stroke: #ff6b6b; }
+body.page-dark .dg .care-stem { stroke: #ff6b6b; }
+body.page-dark .dg .care-pill rect { fill: #2a2d33; stroke: #3a3e45; }
+body.page-dark .dg .care-pill circle { fill: #ff6b6b; }
+body.page-dark .dg .care-pill text { fill: #f5f5f7; }
+/* CarePath's app cards: the frosted white turned murky grey on the dark tile,
+   so they're the app's own pale screen colour, solid */
+body.page-dark .ui--cp { background: #f2f8fc; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.4); }
+/* MEC's announcement heading sits straight on the tile, not on an app card */
+body.page-dark .ui-post__h { color: #f5f5f7; }
+/* the page colour lives on html, so the body must stay see-through or it covers
+   the sky (z-index -1) the way the dark side pages already do */
+body.page-dark { background: transparent; }
+/* DDA's red is the microsite's own fill colour; as text and line on the dark
+   card it takes the page's lighter red instead */
+body.page-dark .dg--spot .sp-note b { color: var(--hl); }
+body.page-dark .dg--spot .sp-link path { stroke: #c9474b; }
+body.page-dark .dg-narrow .dg .chart::after { background: radial-gradient(circle at 14px 50%, #ff6b6b 3px, transparent 3.6px) #2a2d33; color: #f5f5f7; box-shadow: 0 0 0 1px #3a3e45; }
+
+/* MEC's home card, live (10 Dec 2026, Jay: "make the green splotches float
+   around for the thumbnail", after a Framer gradient card he liked). The
+   Figma thumbnail (Portfolio 608:7017) rebuilt in layers: a 1600 x 1200
+   stage, cover-fitted to the card like the old picture was; three soft green
+   glows drifting on slow orbits over near-black; fine grain; then the logo
+   and the phones (exported from Figma without the background) on top. Only
+   transforms move, so it stays on the compositor. */
+.mec-live { position: relative; background: #020403; isolation: isolate; }
+.mec-live__stage { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 4 / 3; transform: translateY(-50%); overflow: hidden; }
+.mec-live__blob { position: absolute; display: block; border-radius: 50%; will-change: transform; animation: mec-drift-a 22s ease-in-out infinite alternate; }
+.mec-live__blob--a { left: -24%; top: -34%; width: 62%; height: 84%;
+  background: radial-gradient(closest-side, rgb(24 52 34 / .95), rgb(20 44 29 / .55) 45%, rgb(18 38 25 / 0) 100%); }
+.mec-live__blob--b { left: 80%; top: -16%; width: 44%; height: 82%;
+  background: radial-gradient(closest-side, rgb(30 62 38 / .9), rgb(24 50 31 / .5) 45%, rgb(22 46 29 / 0) 100%);
+  animation-name: mec-drift-b; animation-duration: 26s; }
+.mec-live__blob--c { left: 18%; top: 70%; width: 70%; height: 58%;
+  background: radial-gradient(closest-side, rgb(38 74 50 / .95), rgb(32 63 42 / .55) 45%, rgb(28 56 37 / 0) 100%);
+  animation-name: mec-drift-c; animation-duration: 20s; }
+@keyframes mec-drift-a {
+  0%   { transform: translate(0, 0) rotate(-6deg) scale(1); }
+  25%  { transform: translate(19%, 9%) rotate(7.2deg) scale(1.09); }
+  50%  { transform: translate(7%, 26%) rotate(16.8deg) scale(0.94); }
+  75%  { transform: translate(26%, 17%) rotate(2.4deg) scale(1.06); }
+  100% { transform: translate(13%, -2%) rotate(-9.6deg) scale(1.012); }
+}
+@keyframes mec-drift-b {
+  0%   { transform: translate(0, 0) rotate(7.2deg) scale(1); }
+  25%  { transform: translate(-21%, 11%) rotate(-4.8deg) scale(1.108); }
+  50%  { transform: translate(-9%, 28%) rotate(-14.4deg) scale(0.952); }
+  75%  { transform: translate(-30%, 20%) rotate(3.6deg) scale(1.048); }
+  100% { transform: translate(-15%, 3%) rotate(10.8deg) scale(1.024); }
+}
+@keyframes mec-drift-c {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+  25%  { transform: translate(-15%, -13%) rotate(-9.6deg) scale(1.072); }
+  50%  { transform: translate(12%, -22%) rotate(7.2deg) scale(0.952); }
+  75%  { transform: translate(-6%, -30%) rotate(-3.6deg) scale(1.096); }
+  100% { transform: translate(9%, -7%) rotate(6deg) scale(1.03); }
+}
+/* grain, as in the Figma file; the layer hops between four offsets so it shimmers */
+.mec-live__grain { position: absolute; inset: -10%; display: block; opacity: .07; mix-blend-mode: overlay; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: mec-grain .5s steps(1) infinite; }
+@keyframes mec-grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } }
+.mec-live .mec-live__logo, .mec-live .mec-live__phones { position: absolute; display: block; height: auto; object-fit: initial; }
+/* logo alone in the middle (Portfolio 754:13211, Jay: "keep it simple"): 21.75% of the stage wide */
+.mec-live .mec-live__logo { left: 50%; top: 50%; width: 21.75%; translate: -50% -50%; }
+.mec-live .mec-live__phones { left: 57.44%; top: 0; width: 38.61%; }
+@media (prefers-reduced-motion: reduce) { .mec-live__blob, .mec-live__grain { animation: none; } }
+
+/* Selected work, Otherlife style (10 Dec 2026, Jay: "maybe pivot to dis",
+   sending otherlife.co's work grid). No card box: the picture with softly
+   rounded corners, then under it the title with the year on the right, the
+   one-line description, and a grey line of what Jay did on it (each case
+   study's "My part"). Replaces the photo cards. Before:
+   .verbose-backup/index-before-otherlife-cards.html, styles-before-otherlife-cards.css */
+#work { --pic-r: var(--thumb-r); }
+#work .proj { display: flex; padding: 0; background: none; border-radius: 0; box-shadow: none; }
+#work .proj > .proj__link { flex: 1; }
+#work .proj__link {
+  display: flex; flex-direction: column; gap: 16px; padding: 0; background: none;
+  border-radius: 0; box-shadow: none; color: var(--ink);
+}
+#work .proj__img {
+  position: relative; margin: 0; aspect-ratio: 4 / 3; overflow: hidden;
+  border-radius: var(--pic-r); box-shadow: none; background: #15171b;
+}
+#work .proj__img > img { width: 100%; height: 100%; object-fit: cover; scale: 1.01; }
+#work .proj__img > img, #work .mec-live__stage { transition: scale var(--duration-medium) var(--ease-out); }
+#work .mec-live { background: #020403; }
+#work .proj--lead .proj__img { aspect-ratio: 21 / 9; }
+@media (max-width: 720px) { #work .proj--lead .proj__img { aspect-ratio: 4 / 3; } }
+#work .proj__body { display: flex; flex-direction: column; padding: 0; margin: 0; background: none; box-shadow: none; border-radius: 0; }
+#work .proj__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+#work .proj__title { margin: 0; font-size: 16px; font-weight: 550; line-height: 1.3; letter-spacing: -.005em; color: var(--ink); }
+#work .proj__year { flex: none; font-size: 13px; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#work .proj__desc { margin: 0 0 6px; max-width: none; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+#work .proj__roles { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+@media (hover: hover) {
+  #work .proj__link:hover .proj__img > img, #work .proj__link:hover .mec-live__stage { scale: 1.035; }
+}
+#work .proj__link:active .proj__img { transform: scale(.99); transition: transform var(--duration-instant) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { #work .proj__img > img, #work .mec-live__stage { transition: none; } #work .proj__link:active .proj__img { transform: none; } }
+
+/* One card corner (10 Dec 2026, Jay: "same corner radius as mec thumbnail card
+   for all the other cards inside the 3 main projects, and side project
+   thumbnail cards"). --thumb-r is the home MEC card's corner, 10px (8 on
+   phones), drawn as the same continuous superellipse where the browser can.
+   It now sets every card and frame on the case studies (tiles, picture
+   frames, diagram cards, CarePath's carousel cards, all through --r-3 there)
+   and the Playground strip's thumbnails (were 12 to 16px, and about 21px
+   there). Cards inside diagrams and app components keep their own.
+   Before: .verbose-backup/styles-before-one-card-corner.css */
+:root { --thumb-r: 16px; }
+@media (max-width: 640px) { :root { --thumb-r: 12px; } }
+body.has-toc { --r-3: var(--thumb-r); }
+body.has-toc :is(.cs-diagram__vp, .cs-tile) { border-radius: var(--thumb-r); }
+body .side-cards .proj__img { border-radius: var(--thumb-r); }
+@supports (corner-shape: squircle) {
+  body.has-toc :is(.cs-tile, .cs-frame:not(.cs-frame--phone), .cs-diagram__vp, .cs-carousel__slide, .cs-image, .cs-swipe) { corner-shape: superellipse(1.5); }
+}

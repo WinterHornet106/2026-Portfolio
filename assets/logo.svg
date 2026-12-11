@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="540" height="639" viewBox="0 0 540 639" fill="none">
 <defs>
 <linearGradient id="glass" x1="34" y1="0" x2="530" y2="0" gradientUnits="userSpaceOnUse">
-<stop stop-color="#C9DADD"/><stop offset=".22" stop-color="#D8E6E8"/><stop offset=".78" stop-color="#D1DFE1"/><stop offset="1" stop-color="#C4D5D8"/>
+<stop stop-color="#E4F3F6" stop-opacity=".62"/><stop offset=".09" stop-color="#E4F3F6" stop-opacity=".26"/><stop offset=".3" stop-color="#E4F3F6" stop-opacity=".1"/><stop offset=".72" stop-color="#E4F3F6" stop-opacity=".08"/><stop offset=".92" stop-color="#E4F3F6" stop-opacity=".22"/><stop offset="1" stop-color="#E4F3F6" stop-opacity=".55"/>
 </linearGradient>
 <linearGradient id="latte" x1="152.196" y1="323.496" x2="281.227" y2="546.984" gradientUnits="userSpaceOnUse">
 <stop stop-color="#DFC9A6"/><stop offset="0.72959" stop-color="#E7C39E"/>
@@ -29,15 +29,15 @@
 <ellipse cx="332" cy="590" rx="262" ry="50" fill="#1B3A5C" fill-opacity=".14"/>
 <ellipse cx="291" cy="592" rx="252" ry="58" fill="#1B3A5C" fill-opacity=".34"/>
 <!-- glass: body and rim -->
-<path d="M529.466 576.294C529.466 610.586 418.575 638.385 281.784 638.385C144.993 638.385 34.1016 610.586 34.1016 576.294V133.448C34.1016 122.112 44.0917 112.922 56.4153 112.922H507.152C519.476 112.922 529.466 122.112 529.466 133.448Z" fill="url(#glass)"/>
-<ellipse cx="281.782" cy="116.963" rx="237.641" ry="17.447" fill="#D0DFE1"/>
+<path d="M529.466 576.294C529.466 610.586 418.575 638.385 281.784 638.385C144.993 638.385 34.1016 610.586 34.1016 576.294V133.448C34.1016 122.112 44.0917 112.922 56.4153 112.922H507.152C519.476 112.922 529.466 122.112 529.466 133.448Z" fill="url(#glass)" stroke="#E4F3F6" stroke-opacity=".7" stroke-width="4"/>
+<ellipse cx="281.782" cy="116.963" rx="237.641" ry="17.447" fill="#E4F3F6" fill-opacity=".16"/>
 <ellipse cx="281.782" cy="116.963" rx="232" ry="14.6" stroke="#DAF9FC" stroke-width="5.6"/>
 <!-- the glass's thick base, the floor inside, and the last drop: drawn under
      the drink, so they only show as it's drunk (flat shapes, no outlines) -->
-<path d="M34.1 576.3C34.1 610.6 145 638.4 281.8 638.4C418.6 638.4 529.5 610.6 529.5 576.3V556H34.1Z" fill="#BCCFD3"/>
+<path d="M34.1 576.3C34.1 610.6 145 638.4 281.8 638.4C418.6 638.4 529.5 610.6 529.5 576.3V556A247.7 44 0 0 1 34.1 556Z" fill="#E4F3F6" fill-opacity=".34"/>
 <g clip-path="url(#drink)">
-<ellipse cx="281.5" cy="566" rx="228" ry="47" fill="#BFD2D6"/>
-<ellipse cx="281.5" cy="561" rx="212" ry="37" fill="#CADBDE"/>
+<ellipse cx="281.8" cy="556" rx="247.7" ry="44" fill="#E4F3F6" fill-opacity=".12"/>
+<ellipse cx="281.8" cy="553" rx="214" ry="33" fill="#E4F3F6" fill-opacity=".2"/>
 <ellipse cx="300" cy="572" rx="64" ry="12" fill="#D9BE98"/>
 <ellipse cx="304" cy="574" rx="44" ry="7" fill="#C49E74"/>
 <ellipse cx="284" cy="569" rx="16" ry="2.6" fill="#FFFFFF" fill-opacity=".8"/>

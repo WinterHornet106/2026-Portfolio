@@ -34,6 +34,18 @@
     let waiting = wait, warmed = false;
     const layer = document.createElement("div");
     layer.className = "sky";
+    // One sky for the whole visit (10 Dec 2026, Jay: "the liquid sky should
+    // not reload itself"): its clock counts from the visit's first sky, kept
+    // in sessionStorage, so the flow carries on from page to page instead of
+    // starting the same pattern over, and once it has been seen it's there
+    // at once on the next page, with no fade in.
+    let skyEpoch = 0, skySeen = false;
+    try {
+      skySeen = sessionStorage.getItem("skySeen") === "1";
+      skyEpoch = +sessionStorage.getItem("skyEpoch") || 0;
+      if (!skyEpoch || Date.now() - skyEpoch > 4 * 3600e3) { skyEpoch = Date.now(); sessionStorage.setItem("skyEpoch", String(skyEpoch)); }
+    } catch { skyEpoch = Date.now(); }
+    if (skySeen && !wait) layer.classList.add("sky--instant");
     layer.setAttribute("aria-hidden", "true");
     document.body.prepend(layer);
     const canvas = document.createElement("canvas");
@@ -54,7 +66,7 @@
     // highp where the chip has it: at mediump (16 bits on many phones) the
     // noise's coordinates lose detail as the clock grows (26 Nov 2026).
     const hiF = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-    const head = `precision ${hiF && hiF.precision > 0 ? "highp" : "mediump"} float; varying vec2 uv;\n`;
+    const head = `precision ${hiF && hiF.precision > 0 ? "highp" : "mediump"} float; varying vec2 uv;\n#define DARK ${document.body.classList.contains("page-dark") ? "true" : "false"}\n`;
     // The ambient flow, as premultiplied colour over the page.
     const flow = `
       uniform float uTime, uAspect;
@@ -90,9 +102,11 @@
         // #97A8C8, #465F90, #132652; the hojicha browns #EBD6B4, #D6AE83, #9A6A3C)
         // lighter (Jay, 8 Nov 2026; was #CDEFFA, #7FD3EE, #2FA8D8)
         // a touch darker (Jay, 5 Dec 2026; was #DEF5FC, #A9E3F5, #63C4E7)
-        vec3 sky1 = vec3(0.804, 0.933, 0.980);   // #CDEEFA glassy pale aqua
-        vec3 cyan = vec3(0.576, 0.851, 0.945);   // #93D9F1 light Ramune blue
-        vec3 sky2 = vec3(0.294, 0.714, 0.878);   // #4BB6E0 Ramune blue
+        // On the dark site (10 Dec 2026) the same Ramune blues glow out of the
+        // black instead: deep sea, then lit blue, then bright Ramune.
+        vec3 sky1 = DARK ? vec3(0.055, 0.153, 0.220) : vec3(0.804, 0.933, 0.980);   // #0E2738 / #CDEEFA
+        vec3 cyan = DARK ? vec3(0.094, 0.341, 0.494) : vec3(0.576, 0.851, 0.945);   // #18577E / #93D9F1
+        vec3 sky2 = DARK ? vec3(0.180, 0.580, 0.780) : vec3(0.294, 0.714, 0.878);   // #2E94C7 / #4BB6E0
         vec4 o = vec4(0.0);
         float a = smoothstep(0.45 - L, 0.85 - L, fl.x) * 0.85;
         o = vec4(sky1 * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a));
@@ -214,7 +228,8 @@
     // MILK: how much the milk swirls show (0.5 on; 0 off, Jay, 8 Nov 2026,
     // hardly visible on Ramune). At 0 the milk isn't simulated at all.
     const MILK = 0;
-    const MAX_DARK = "0.24";   // 0.2 until the blues went a touch darker (5 Dec 2026)
+    const MAX_DARK = "0.24";
+    const MAX_LIGHT = "0.30";   // on the dark site: how bright the glow may get (0 to 1)   // 0.2 until the blues went a touch darker (5 Dec 2026)
     // (0.2 with the browns, 0.35 for navy; Ramune is light, so a touch over the browns keeps it bright)
     // The soft blur happens here, on the small render (9 taps about 4 CSS px
     // apart), instead of a CSS filter re-blurring the full-size canvas every
@@ -229,8 +244,8 @@
       c = clamp(c, 0.0, 1.0);
       float a = smoothstep(0.15, 0.85, texture2D(uM, uv).x) * ${MILK.toFixed(2)};    // cream, mixed in, not white
       c = vec4(vec3(0.95, 0.97, 1.0) * a + c.rgb * (1.0 - a), a + c.a * (1.0 - a));   // cool milk on navy (warm cream with the browns)
-      float dark = dot(vec3(c.a) - c.rgb, vec3(0.2126, 0.7152, 0.0722));
-      gl_FragColor = c * min(1.0, ${MAX_DARK} / max(dark, 1e-4));
+      float dark = DARK ? dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) : dot(vec3(c.a) - c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      gl_FragColor = c * min(1.0, (DARK ? ${MAX_LIGHT} : ${MAX_DARK}) / max(dark, 1e-4));
     }`;
 
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
@@ -418,7 +433,7 @@
     const clear = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
     let visible = true, raf = 0, lastPush = -1e9, shown = false;
     const born = performance.now();
-    const start = born;
+    const start = born - Math.max(0, Date.now() - skyEpoch);   // the visit's clock, not this page's
     let prevNow = null;
     // Adaptive quality: average the time between frames over about a second;
     // if it stays above 22ms (under ~45fps) the graphics chip is struggling,
@@ -519,7 +534,12 @@
       fresh = false;
       pass(showP, null, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / canvas.clientWidth, 4 / canvas.clientHeight); });
       if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
-      if (!shown) { shown = true; requestAnimationFrame(() => layer.classList.add("is-on")); }   // fade in once there's a picture
+      if (!shown) {
+        shown = true;
+        if (layer.classList.contains("sky--instant")) layer.classList.add("is-on");          // already seen this visit: just there
+        else requestAnimationFrame(() => layer.classList.add("is-on"));                      // fade in once there's a picture
+        try { sessionStorage.setItem("skySeen", "1"); } catch {}
+      }
       raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf && visible && !document.hidden && !(waiting && warmed)) raf = requestAnimationFrame(frame); };
@@ -542,7 +562,7 @@
   // reloading (see "Peel corner"); its links open in the whole window. If a
   // page with a sky is ever used there, its sky is built and warmed while
   // hidden and fades in on the hand-over (sky(true)).
-  const skyHere = !/\b(cs--|page-side|page-dark)/.test(document.body.className);   // page-dark: About, dark with no sky (26 Nov 2026)
+  const skyHere = !/\b(cs--|page-side)/.test(document.body.className);   // the whole site went dark on 10 Dec 2026; page-dark pages keep the sky, recoloured   // page-dark: About, dark with no sky (26 Nov 2026)
   const underPeel = (() => { try { return !!(window.frameElement && window.frameElement.classList.contains("peel__frame")); } catch { return false; } })();
   // On touch screens the sky starts once the page has arrived (3 Dec 2026,
   // mobile load): building it (the graphics context, programs and textures)
@@ -550,7 +570,11 @@
   // fade. It fades in by itself once drawn. The intro still needs it at once.
   if (skyHere && !underPeel) {
     const de = document.documentElement;
-    if (coarse && !de.classList.contains("has-intro") && !de.classList.contains("intro-wait")) {
+    let seen = false;
+    try { seen = sessionStorage.getItem("skySeen") === "1"; } catch {}
+    // once the sky has been seen this visit it's built at once, so it's
+    // there with the page rather than popping in a second later
+    if (coarse && !seen && !de.classList.contains("has-intro") && !de.classList.contains("intro-wait")) {
       setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(() => sky(), { timeout: 600 }) : sky()), 1100);
     } else sky();
   }
@@ -676,7 +700,7 @@
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     svg.innerHTML = `<defs>
-      <linearGradient id="lg-glass" x1="34" y1="0" x2="530" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#C9DADD"/><stop offset=".22" stop-color="#D8E6E8"/><stop offset=".78" stop-color="#D1DFE1"/><stop offset="1" stop-color="#C4D5D8"/></linearGradient>
+      <linearGradient id="lg-glass" x1="34" y1="0" x2="530" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#E4F3F6" stop-opacity=".62"/><stop offset=".09" stop-color="#E4F3F6" stop-opacity=".26"/><stop offset=".3" stop-color="#E4F3F6" stop-opacity=".1"/><stop offset=".72" stop-color="#E4F3F6" stop-opacity=".08"/><stop offset=".92" stop-color="#E4F3F6" stop-opacity=".22"/><stop offset="1" stop-color="#E4F3F6" stop-opacity=".55"/></linearGradient>
       <linearGradient id="lg-latte" x1="152.196" y1="323.496" x2="281.227" y2="546.984" gradientUnits="userSpaceOnUse"><stop stop-color="#DFC9A6"/><stop offset="0.72959" stop-color="#E7C39E"/></linearGradient>
       <linearGradient id="lg-coffee" x1="411.5" y1="291.504" x2="281" y2="618.004" gradientUnits="userSpaceOnUse"><stop stop-color="#E6C39E"/><stop offset="1" stop-color="#4C2D0E"/></linearGradient>
       <linearGradient id="lg-straw" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F7F7F7"/><stop offset="1" stop-color="#E4E6E7"/></linearGradient>
@@ -689,15 +713,15 @@
     </defs>
     <g data-ground><ellipse data-cast cx="332" cy="590" rx="262" ry="50" fill="#1B3A5C" fill-opacity=".14"/><ellipse data-contact cx="291" cy="592" rx="252" ry="58" fill="#1B3A5C" fill-opacity=".34"/></g>
     <g data-body>
-      <path d="M529.466 576.294C529.466 610.586 418.575 638.385 281.784 638.385C144.993 638.385 34.1016 610.586 34.1016 576.294V133.448C34.1016 122.112 44.0917 112.922 56.4153 112.922H507.152C519.476 112.922 529.466 122.112 529.466 133.448Z" fill="url(#lg-glass)"/>
-      <ellipse cx="281.782" cy="116.963" rx="237.641" ry="17.447" fill="#D0DFE1"/>
+      <path d="M529.466 576.294C529.466 610.586 418.575 638.385 281.784 638.385C144.993 638.385 34.1016 610.586 34.1016 576.294V133.448C34.1016 122.112 44.0917 112.922 56.4153 112.922H507.152C519.476 112.922 529.466 122.112 529.466 133.448Z" fill="url(#lg-glass)" stroke="#E4F3F6" stroke-opacity=".7" stroke-width="4"/>
+      <ellipse cx="281.782" cy="116.963" rx="237.641" ry="17.447" fill="#E4F3F6" fill-opacity=".16"/>
       <ellipse cx="281.782" cy="116.963" rx="232" ry="14.6" stroke="#DAF9FC" stroke-width="5.6"/>
       <!-- the glass's thick base, the floor inside, and the last drop: drawn under
            the drink, so they only show as it's drunk (flat shapes, no outlines) -->
-      <path d="M34.1 576.3C34.1 610.6 145 638.4 281.8 638.4C418.6 638.4 529.5 610.6 529.5 576.3V556H34.1Z" fill="#BCCFD3"/>
+      <path d="M34.1 576.3C34.1 610.6 145 638.4 281.8 638.4C418.6 638.4 529.5 610.6 529.5 576.3V556A247.7 44 0 0 1 34.1 556Z" fill="#E4F3F6" fill-opacity=".34"/>
       <g clip-path="url(#lg-inside)">
-      <ellipse cx="281.5" cy="566" rx="228" ry="47" fill="#BFD2D6"/>
-      <ellipse cx="281.5" cy="561" rx="212" ry="37" fill="#CADBDE"/>
+      <ellipse cx="281.8" cy="556" rx="247.7" ry="44" fill="#E4F3F6" fill-opacity=".12"/>
+      <ellipse cx="281.8" cy="553" rx="214" ry="33" fill="#E4F3F6" fill-opacity=".2"/>
       <g data-drop opacity="0"><ellipse cx="300" cy="572" rx="64" ry="12" fill="#D9BE98"/>
       <ellipse cx="304" cy="574" rx="44" ry="7" fill="#C49E74"/>
       <ellipse cx="284" cy="569" rx="16" ry="2.6" fill="#FFFFFF" fill-opacity=".8"/></g>
@@ -1864,8 +1888,17 @@
         removeEventListener("message", once);
         start(400);
       });
-    } else start(900);
-    if (!prefersReduced) swingLamp(room, peelHidden);
+    }
+    // The Playground (10 Dec 2026, Jay: "make the lamp drop down after the
+    // playground page is loaded"): the lamp starts up out of view and, once
+    // the page has loaded, is lowered in on the same spring as a replacement
+    // lamp after a break, sways, then switches on; the cards follow as before.
+    const dropIn = !prefersReduced && !peelHidden && document.body.hasAttribute("data-secret");
+    if (dropIn) swingLamp(room, false, { dropIn: true, lit });
+    else {
+      if (!peelHidden) start(900);
+      if (!prefersReduced) swingLamp(room, peelHidden);
+    }
   }
 
   // ---------- The lamp swings when tapped (24 Nov 2026, Jay) ----------
@@ -1890,7 +1923,7 @@
   // out of view, and its light cuts out. The bare cord whips and
   // is wound in as the rod springs back up, then a new lamp is lowered on a
   // spring, sways from its own drop and switches on.
-  function swingLamp(room, waitForPeel = false) {
+  function swingLamp(room, waitForPeel = false, opts = {}) {
     const svg = room.querySelector(".lamp");
     const cord = room.querySelector(".lamp-cord");
     const rod = room.querySelector(".lamp-rod");
@@ -1912,6 +1945,7 @@
     let mode = "hang";                      // hang, gone (broken off), lower (new one)
     let strain = 0, turns = 0, pull = 0;    // wear on this cord
     let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
+    let litQueued = false;                  // its switch-on has been set going
     let fly = null, len = L1, lenV = 0;     // the loose shade; the bare cord's length
     let rope = null;                        // the bare cord's links once it's cut
 
@@ -2144,15 +2178,19 @@
         }
         if (!fly && len <= 0 && rodY < 0.5 && wait > 2.1) {
           // A new lamp, dark, up in the ceiling; a nudge so it sways on arrival.
-          mode = "lower"; drop = UP; dropV = 0; wait = 0; rodY = rodV = 0; rope = null;
+          mode = "lower"; drop = UP; dropV = 0; wait = 0; rodY = rodV = 0; rope = null; litQueued = false;
           st = [0, 0.5 * (Math.random() < 0.5 ? -1 : 1), 0, 0];
           strain = turns = pull = 0;
           room.classList.remove("is-on", "is-cut");
         }
+      } else if (mode === "lower" && !litQueued && Math.abs(drop) < 8 && Math.abs(dropV) < 80) {
+        // nearly in place: switch on now rather than waiting for the last
+        // of the spring to die away
+        litQueued = true;
+        setTimeout(() => { beam.style.visibility = ""; room.classList.add("is-on"); }, 250);
+        if (opts.lit) setTimeout(opts.lit, 750);   // the cards come up as the flicker peaks
       } else if (mode === "lower" && Math.abs(drop) < 1 && Math.abs(dropV) < 12) {
         mode = "hang"; drop = dropV = 0;
-        beam.style.visibility = "";
-        setTimeout(() => room.classList.add("is-on"), 350);
       }
       if (mode === "hang" && energy() < E_LOOP * 8e-6 && rodY < 0.2 && Math.abs(rodV) < 0.5) {
         st = [0, 0, 0, 0]; rodY = rodV = 0; raf = 0; last = 0; acc = 0;
@@ -2234,6 +2272,20 @@
       beam.style.willChange = "transform";
       raf = requestAnimationFrame(tick);
     };
+    // Lowered in on arrival (the Playground): up out of view and dark until
+    // the page has loaded, then down on the spring with a little sway.
+    if (opts.dropIn) {
+      mode = "lower"; drop = UP; dropV = 0;
+      st = [0, 0.35 * (Math.random() < 0.5 ? -1 : 1), 0, 0];
+      beam.style.visibility = "hidden";
+      draw();
+      const go = () => setTimeout(() => {
+        beam.style.willChange = "transform";
+        if (!raf) raf = requestAnimationFrame(tick);
+      }, 150);
+      if (document.readyState === "complete") go();
+      else addEventListener("load", go, { once: true });
+    }
     // under the peel, the air stirs when the page is handed over, not before
     if (waitForPeel) {
       addEventListener("message", function once(e) {
@@ -3790,7 +3842,7 @@
     if (!opener || !phonePdf.matches) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261205b";
+    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261210a";
   }, true);
   bindModal("pdf-modal", "[data-pdf-open]", "[data-pdf-close]");
   bindModal("poster-modal", "[data-poster-open]", "[data-poster-close]");
