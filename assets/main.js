@@ -268,6 +268,8 @@
     const probeP = program(probeFrag);
     const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), milkP = program(milkFrag);
     const divP = program(divFrag), jacP = program(jacFrag), gradP = program(gradFrag);
+    // copies one texture into another of a different size (see resize())
+    const copyP = program(head + "uniform sampler2D uT; void main(){ gl_FragColor = texture2D(uT, uv); }");
     if (!velP || !colP || !showP || !milkP || !divP || !jacP || !gradP || !probeP) return fallback();
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -310,15 +312,32 @@
       const h = Math.max(2, Math.round(canvas.clientHeight * SCALE));
       if (canvas.width === w && canvas.height === h && vel.length) return true;
       canvas.width = w; canvas.height = h;
-      [...vel, ...col, ...prs, ...milk, div].forEach(free);
+      // A new size (the window, the scrollbar coming back after the intro,
+      // or a step down in quality) used to start the liquid over, filled
+      // straight from the flow, so the sky visibly reset (10 Dec 2026, Jay:
+      // "the liquid sky shouldn't reload after the loading animation is
+      // done"). Now what's there is stretched into the new textures and
+      // carries on.
+      const old = { vel, col, prs, milk, div };
       vel = [target(w, h), target(w, h)];
       col = [target(w, h), target(w, h)];
       prs = [target(w, h), target(w, h)];
       milk = [target(w, h), target(w, h)];
-      milkFresh = true;
       div = target(w, h);
-      fresh = true;                                   // fill the colour straight from the flow
-      return [...vel, ...col, ...prs, ...milk, div].every(Boolean);
+      const ok = [...vel, ...col, ...prs, ...milk, div].every(Boolean);
+      const keep = ok && old.col.length && old.col[0] && old.vel[0] && copyP;
+      if (keep) {
+        const copy = (from, to) => { gl.useProgram(copyP.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.viewport(0, 0, w, h);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, from.tex); gl.uniform1i(copyP.u.uT, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+        copy(old.col[0], col[0]);
+        copy(old.vel[0], vel[0]);
+        if (old.milk[0]) copy(old.milk[0], milk[0]);
+      } else {
+        milkFresh = true;
+        fresh = true;                                 // fill the colour straight from the flow
+      }
+      [...old.vel, ...old.col, ...old.prs, ...old.milk, old.div].forEach(free);
+      return ok;
     };
     if (!resize()) return fallback();
     window.addEventListener("resize", resize, { passive: true });
@@ -3264,7 +3283,11 @@
     });
     const comeOut = () => {
       if (!nav.classList.contains("is-shut")) return;
-      morph(() => nav.classList.remove("is-shut"), 640, "is-return");
+      // gently, over 1.2s to Home's whole bar (10 Dec 2026, Jay: "slow down
+      // all"), 0.9s to a page name, a shorter way ("a little bit too slow
+      // for the sub pages")
+      const short = nav.classList.contains("is-compact") || matchMedia("(max-width: 720px)").matches;
+      morph(() => nav.classList.remove("is-shut"), short ? 950 : 1250, "is-return");
     };
     if (nav.classList.contains("is-shut")) {
       try { sessionStorage.removeItem("navShut"); } catch (err) {}

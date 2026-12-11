@@ -7815,3 +7815,46 @@ body .side-cards .proj__img { border-radius: var(--thumb-r); }
 @supports (corner-shape: squircle) {
   body.has-toc :is(.cs-tile, .cs-frame:not(.cs-frame--phone), .cs-diagram__vp, .cs-carousel__slide, .cs-image, .cs-swipe) { corner-shape: superellipse(1.5); }
 }
+
+/* ---------- The nav opens out gently on every page (10 Dec 2026, Jay: "when
+   going back to home page, the nav bar expands too fast", then "slow down
+   all"). Arriving after a nav click, the island used to open in 0.64s; now on
+   every page and on phones it glides over 1.2s, starting gently and settling
+   long with no overshoot, and what's inside (the links, the page name, the
+   menu button) eases in one after another as the glass uncovers it.
+   Before: .verbose-backup/main-before-home-return.js,
+   styles-before-home-return.css (Home only), main-before-all-return-slow.js,
+   styles-before-all-return-slow.css */
+.nav__island.is-return {
+  transition: width 1.2s cubic-bezier(.45,0,.15,1), height 1.2s cubic-bezier(.45,0,.15,1) !important;
+}
+.nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle) { animation: island-unfurl .6s cubic-bezier(.22,1,.36,1) .36s both; }
+.nav__island:is(.is-return, .is-returning) .nav__links::before { animation: island-unfurl .5s ease .3s both; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(2) { animation-delay: .46s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(3) { animation-delay: .56s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(4) { animation-delay: .66s; }
+.nav__island:is(.is-return, .is-returning) .nav__link:nth-of-type(5) { animation-delay: .76s; }
+.nav__island:is(.is-return, .is-returning) .nav__toggle { animation-delay: .5s; }
+.nav__island:is(.is-return, .is-returning) .nav__now { animation: nav-now-show .3s ease .3s both; }
+.nav__island:is(.is-return, .is-returning) .nav__now-new { animation: nav-name-in .8s linear .3s both; }
+/* sub pages and phones open to just a page name (and menu button): a shorter
+   way, so 0.9s ("a little bit too slow for the sub pages") */
+.nav.has-island.is-compact .nav__island.is-return {
+  transition: width .9s cubic-bezier(.45,0,.15,1), height .9s cubic-bezier(.45,0,.15,1) !important;
+}
+.nav.has-island.is-compact .nav__island:is(.is-return, .is-returning) .nav__now { animation-delay: .2s; }
+.nav.has-island.is-compact .nav__island:is(.is-return, .is-returning) .nav__now-new { animation-delay: .2s; }
+@media (max-width: 720px) {
+  .nav__island.is-return { transition: width .9s cubic-bezier(.45,0,.15,1), height .9s cubic-bezier(.45,0,.15,1) !important; }
+  .nav__island:is(.is-return, .is-returning) :is(.nav__now, .nav__now-new) { animation-delay: .2s; }
+  .nav__island:is(.is-return, .is-returning) .nav__toggle { animation-delay: .34s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__island:is(.is-return, .is-returning) :is(.nav__link, .nav__toggle, .nav__now, .nav__now-new), .nav__island:is(.is-return, .is-returning) .nav__links::before { animation: none; }
+}
+
+/* ---------- Home headline a step smaller (10 Dec 2026, Jay: "make it slightly
+   smaller"). The home title was the shared page-title size, 40px wide down to
+   30 on phones; it's now about 10% smaller, 36 down to 27. Other pages'
+   titles keep --fs-title. Before: .verbose-backup/styles-before-smaller-home-title.css */
+main .hero__lead:has(.role-swap) { font-size: clamp(1.6875rem, 1.2rem + 1.45vw, 2.25rem) !important; }
