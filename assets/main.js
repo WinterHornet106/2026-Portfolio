@@ -3235,7 +3235,9 @@
       if (open === wasOpen) return;
       wasOpen = open;
       nav.classList.toggle("is-open", !open);             // measure from the old shape
-      morph(() => nav.classList.toggle("is-open", open));
+      // Opening is softer (17 Dec 2026, Jay: "the info comes out too
+      // abruptly"): its own slower, no-bounce growth and staggered links.
+      morph(() => nav.classList.toggle("is-open", open), open ? 640 : undefined, open ? "is-menu" : undefined);
     }).observe(nav, { attributes: true, attributeFilter: ["class"] });
 
     // Leaving and arriving (3 Dec 2026, Jay: "when clicking to a new link it

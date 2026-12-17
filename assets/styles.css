@@ -7798,3 +7798,25 @@ main .hero__lead:has(.role-swap) { font-size: clamp(1.6875rem, 1.2rem + 1.45vw, 
    .mo / .is-in (so DDA's board marks and the diagrams still play their own
    entrances when reached), but nothing rises, fades or zooms in. */
 .mo, .mo .mo-t, .mo .mo-zoom { opacity: 1; transform: none; transition: none; }
+
+/* A softer phone menu (17 Dec 2026, Jay: "when i expand the top nav the info
+   comes out too abruptly"). Opening (main.js passes "is-menu" to morph): the
+   card grows over 0.62s with no bounce (was the island's 0.52s spring), the
+   links' block fades in over 0.45s, and each link then rises 8px and fades
+   in, 50ms after the one above. Closing is unchanged. */
+@media (max-width: 720px) {
+  .nav__island.is-menu { transition: width .62s cubic-bezier(.25,.8,.3,1), height .62s cubic-bezier(.25,.8,.3,1), border-radius .62s cubic-bezier(.25,.8,.3,1) !important; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links {
+    transition: opacity .45s var(--ease) .1s, filter .5s var(--ease) .1s, transform .55s cubic-bezier(.25,.8,.3,1) .08s, visibility 0s;
+  }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a {
+    animation: nav-menu-link .55s cubic-bezier(.25,.8,.3,1) both;
+  }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(1) { animation-delay: .14s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(2) { animation-delay: .19s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(3) { animation-delay: .24s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(4) { animation-delay: .29s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(5) { animation-delay: .34s; }
+}
+@keyframes nav-menu-link { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nav__links > a { animation: none !important; } }
