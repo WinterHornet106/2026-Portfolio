@@ -2920,8 +2920,11 @@
     // quiet (3 Dec 2026, Jay: page switches choppy on phones). Started at
     // once, its clock ran through the load work, so on a phone the first
     // frames were skipped and the blocks jumped partway in. Hidden until then.
-    const fading = lampPage ? [] : blocks.filter((el) => !dark.includes(el));
-    const restFading = lampPage ? [] : rest;
+    // No arrival fade on ordinary pages any more (17 Dec 2026, Jay: the slow
+    // staggered appear felt like AI slop): the page is simply there. Only the
+    // room pages still wait for their lamp (below).
+    const fading = [];
+    const restFading = [];
     [...fading, ...restFading].forEach((el) => { el.style.opacity = "0"; });
     const begin = () => {
       fading.forEach((el, i) => { fadeUp(el, i, 30); el.style.opacity = ""; });

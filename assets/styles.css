@@ -7791,3 +7791,10 @@ body .side-cards .proj__img { border-radius: var(--thumb-r); }
    30 on phones; it's now about 10% smaller, 36 down to 27. Other pages'
    titles keep --fs-title. Before: .verbose-backup/styles-before-smaller-home-title.css */
 main .hero__lead:has(.role-swap) { font-size: clamp(1.6875rem, 1.2rem + 1.45vw, 2.25rem) !important; }
+
+/* Case-study text and pictures are simply there (17 Dec 2026, Jay: "all
+   the main text should be there already but the diagrams can have a come
+   in animation just not the slow appear"). The showcase items still get
+   .mo / .is-in (so DDA's board marks and the diagrams still play their own
+   entrances when reached), but nothing rises, fades or zooms in. */
+.mo, .mo .mo-t, .mo .mo-zoom { opacity: 1; transform: none; transition: none; }
