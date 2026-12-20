@@ -5862,3 +5862,78 @@ const loopToggle = (host, onPause, onPlay) => {
     set(0);
   });
 })();
+
+/* ---------- Home headline fills its column (20 Dec 2026, Jay: "make sure the
+   padding of the sides are equal") ----------
+   From 901px wide the headline's longest line should end on the page's right
+   edge, like the cards. CSS gives a close size (cq units); this finds the
+   largest size (by halving) that keeps it on three lines (data-fit-lines),
+   re-measuring the role's reserved width at each size, so its longest line
+   reaches the edge whatever the font. Below 901px the CSS size stands.
+   Before: .verbose-backup/main-before-headline-fit.js */
+(() => {
+  const lead = document.querySelector("body.page-home .hero > .hero__lead");
+  if (!lead) return;
+  const role = lead.querySelector(".role-swap");
+  const wide = matchMedia("(min-width: 901px)");
+  // lines and the widest one, from the text's own boxes
+  const measure = () => {
+    const rg = document.createRange();
+    rg.selectNodeContents(lead);
+    const left = lead.getBoundingClientRect().left;
+    const half = parseFloat(getComputedStyle(lead).fontSize) / 2;
+    const tops = [];
+    let max = 0;
+    for (const r of rg.getClientRects()) {
+      if (!r.width) continue;
+      max = Math.max(max, r.right - left);
+      if (!tops.some((t) => Math.abs(t - r.top) < half)) tops.push(r.top);
+    }
+    return { lines: tops.length, max };
+  };
+  // the role's reserved width, measured at the current size (as the typing code does)
+  const reserve = () => {
+    const text = role && role.querySelector(".role-swap__text");
+    if (!text) return;
+    const probe = document.createElement("span");
+    probe.className = text.className;
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+    lead.appendChild(probe);
+    let w = 0;
+    (role.dataset.roles || "").split("|").forEach((r) => { probe.textContent = r.trim(); w = Math.max(w, probe.offsetWidth); });
+    probe.remove();
+    if (w) role.style.minWidth = w + "px";
+  };
+  const LINES = +lead.dataset.fitLines || 3;
+  // a share of the full-width size (data-fit-scale, 1 = fills the column)
+  const SCALE = +lead.dataset.fitScale || 1;
+  const at = (fs) => { lead.style.setProperty("font-size", fs + "px", "important"); reserve(); return measure(); };
+  // the largest size that keeps the headline on LINES lines: at that size
+  // its longest line reaches the column's right edge
+  const fit = () => {
+    lead.style.removeProperty("font-size");
+    reserve();
+    if (!wide.matches) return;
+    const base = parseFloat(getComputedStyle(lead).fontSize);
+    let lo = base * 0.5, hi = base * 1.5;
+    if (at(lo).lines > LINES) { lead.style.removeProperty("font-size"); reserve(); return; }
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid).lines <= LINES) lo = mid; else hi = mid;
+    }
+    at(Math.floor(lo * SCALE * 100) / 100);
+  };
+  let raf = 0;
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+  addEventListener("resize", later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  addEventListener("load", later);
+  fit();
+})();
+
+/* "Open for work – Dec": the current month, three letters (20 Dec 2026, Jay). */
+document.querySelectorAll("[data-month]").forEach((el) => {
+  const d = new Date();
+  el.textContent = d.toLocaleString("en", { month: "short" });
+  el.dateTime = d.toISOString().slice(0, 7);
+});

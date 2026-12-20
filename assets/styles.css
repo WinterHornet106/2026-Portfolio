@@ -7820,3 +7820,204 @@ main .hero__lead:has(.role-swap) { font-size: clamp(1.6875rem, 1.2rem + 1.45vw, 
 }
 @keyframes nav-menu-link { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .nav__links > a { animation: none !important; } }
+
+/* ---------- Home: wide layout after a reference Jay sent (19 Dec 2026) ----------
+   Home only (body.page-home). The page drops the centred 944px column for a
+   slim side margin (--home-pad), the name and place sit in the top left and
+   two links in the top right, level with the island. The hero is two columns:
+   small text on the left (the tagline at the top, the discipline at the
+   foot), a large light headline on the right, both sitting at the bottom of a
+   tall opening. Selected work is a wide card beside a narrow one, then DDA
+   across the full width, each picture labelled with its number and year.
+   Before: .verbose-backup/index-before-wide-home.html, styles-before-wide-home.css */
+/* Nothing goes wider than a 14-inch MacBook's screen, 1512px (Jay, 20 Dec 2026):
+   on bigger screens the page stays a 1512px frame in the middle. */
+body.page-home {
+  --home-pad: clamp(20px, 2.4vw, 40px);
+  --home-max: 1512px;
+  --home-edge: max(var(--home-pad), calc((100% - var(--home-max)) / 2 + var(--home-pad)));
+}
+body.page-home .shell { max-width: var(--home-max) !important; margin-left: auto; margin-right: auto; padding-left: var(--home-pad) !important; padding-right: var(--home-pad) !important; }
+body.page-home .foot { padding-left: var(--home-edge); padding-right: var(--home-edge); }
+
+body.page-home main > .home-top {
+  position: absolute; top: 22px; left: var(--home-edge); right: var(--home-edge);
+  height: 48px; padding: 0 !important; margin: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; line-height: 1.35; color: var(--ink); z-index: 1;
+}
+.home-top__id { margin: 0; display: flex; flex-direction: column; }
+.home-top__sub { color: var(--ink-3); }
+.home-top__social { display: flex; flex-direction: column; align-items: flex-end; }
+.home-top__links { display: flex; gap: 14px; }
+.home-top__links a { color: var(--ink); text-decoration: none; transition: color var(--duration-standard) var(--ease-standard); }
+.home-top__links a:hover { color: var(--ink-3); }
+
+html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-areas: "tag lead" "meta lead";
+  column-gap: 32px;
+  padding-top: clamp(208px, 39vh, 442px) !important; /* 1.3x (20 Dec 2026, Jay) */
+  padding-bottom: 0 !important;
+}
+body.page-home .hero > .hero__lead {
+  grid-area: lead; align-self: end; margin: 0 !important;
+  max-width: none !important;
+  font-size: clamp(2.25rem, .9rem + 3.4vw, 4.25rem) !important;
+  font-weight: 300 !important; line-height: 1.04 !important; letter-spacing: -.025em !important;
+}
+body.page-home .hero__lead .hero__rest { display: block; text-wrap: pretty; }
+body.page-home .hero > .hero__sub { grid-area: tag; align-self: start; margin: 0 !important; padding-top: .9em; }
+body.page-home .hero > .hero__sub .hero__tag { font-size: 13px !important; line-height: 1.45; max-width: 26ch; color: var(--ink-2); }
+body.page-home .hero > .hero__rail--top { grid-area: meta; align-self: end; margin: 0; padding: 0 0 .7em; font-size: 13px; color: var(--ink-3); }
+
+/* Selected work: wide + narrow, then one across */
+body.page-home #work .projects {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 48px 16px;
+}
+body.page-home #work .proj--lead { grid-column: auto; }
+body.page-home #work .proj:nth-child(-n+2) .proj__img { aspect-ratio: auto; height: calc((100cqw - 16px) * 2 / 3 * 10 / 16); }
+body.page-home #work .proj:nth-child(3) { grid-column: 1 / -1; }
+body.page-home #work .proj:nth-child(3) .proj__img { aspect-ratio: 1.9; }
+body.page-home #work .proj__img > img { object-position: 50% 46%; }
+body.page-home #work .proj__img > :is(.proj__no, .proj__yr) {
+  position: absolute; top: 12px; z-index: 2;
+  padding: 6px 9px; border-radius: 999px; background: rgba(12,13,16,.42);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: 12px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+body.page-home #work .proj__no { left: 12px; }
+body.page-home #work .proj__yr { right: 12px; }
+body.page-home #work .proj__yr::after { content: ""; display: inline-block; width: 4px; height: 4px; margin-left: 7px; border-radius: 50%; background: currentColor; vertical-align: .2em; }
+
+@media (max-width: 900px) {
+  html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) { grid-template-columns: 1fr; grid-template-areas: "meta" "lead" "tag"; row-gap: 16px; padding-top: clamp(182px, 29vh, 286px) !important; }
+  body.page-home .hero > .hero__rail--top { padding: 0; }
+  body.page-home .hero > .hero__sub { padding-top: 8px; }
+  body.page-home .hero > .hero__lead { max-width: 18ch !important; }
+}
+@media (max-width: 720px) {
+  body.page-home main > .home-top { display: none; }
+  body.page-home #work .projects { grid-template-columns: 1fr; }
+  body.page-home #work .proj:nth-child(-n+2) .proj__img { height: auto; aspect-ratio: 4 / 3; }
+  body.page-home #work .proj:nth-child(3) .proj__img { aspect-ratio: 4 / 3; }
+}
+
+/* The island sits a little lower from the top edge (20 Dec 2026, Jay: "nav and
+   top edge just a bit"): 22px (was 14), 14 on phones (was 10), on every page so
+   it doesn't jump between pages; the strip grows by the same amount.
+   Before: .verbose-backup/styles-before-hero-nav-room.css */
+.nav.has-island { padding-top: 22px; height: 70px; }
+@media (max-width: 720px) { .nav.has-island { padding-top: 14px; height: 60px; } }
+
+/* Headline to Selected work trimmed (20 Dec 2026, Jay): 120px to about 60
+   at 1440 (the hero's own bottom padding is gone; #work keeps its top). */
+html body.page-home main > section#work.shell { padding-top: clamp(40px, 4.2vw, 60px) !important; }
+/* The page-wide spacing rule gave the corner block 40px of top padding, so the
+   name and links sat 20px below the island's middle (20 Dec 2026, Jay: "make
+   sure these 3 elements are center aligned"). */
+html body.page-home main > div.home-top.home-top.home-top.home-top:not(.cs-toc):not(.section-divider) { padding: 0 !important; margin: 0 !important; }
+/* The headline fills its column, so its longest line ends on the same right
+   edge as the cards and the side margins read equal (20 Dec 2026, Jay: "make
+   sure the padding of the sides are equal"). Its size follows the column's
+   width (cq units on the hero), so it wraps the same way at every width; 12.36
+   is the longest line, "designing one solution at a time.", in ems. Retune
+   that number if the headline's words change. */
+html body.page-home main > header.hero.shell { container-type: inline-size; }
+html body.page-home .hero > .hero__lead { font-size: calc((100cqw - 32px) * 8 / 13 / 12.36) !important; }
+@media (max-width: 900px) {
+  html body.page-home .hero > .hero__lead { font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.25rem) !important; line-height: 1.1 !important; max-width: none !important; }
+}
+/* The small text beside the headline, tightened (20 Dec 2026, Jay): a wider
+   measure (three lines, not four), closer leading, and the discipline line
+   sits right under it instead of at the column's foot. */
+html body.page-home .hero > .hero__sub .hero__tag { max-width: 26ch; line-height: 1.35; }
+html body.page-home .hero > .hero__sub { padding-top: .75em; }
+@media (min-width: 901px) {
+  html body.page-home main > header.hero.shell { grid-template-rows: auto 1fr; }
+  html body.page-home .hero > .hero__rail--top { align-self: start; padding: 10px 0 0; }
+}
+/* At 85% of full width the headline's right side drifted off the page's right
+   margin (20 Dec 2026, Jay: "the right padding and left edge padding should be
+   the same"). Its three lines are now set (the last one is its own block), the
+   heading is only as wide as its longest line, and from 901px it sits at the
+   column's right end, so that line ends on the same right edge as the cards. */
+body.page-home .hero__lead .hero__line { display: block; }
+@media (min-width: 901px) {
+  html body.page-home .hero > .hero__lead { width: max-content; max-width: 100% !important; justify-self: end; }
+}
+/* Headline and small text swap sides (20 Dec 2026, Jay): the headline starts
+   on the page's left margin, the small text block ends on the right margin,
+   so both outer edges sit on the page edges however long the typed title is. */
+@media (min-width: 901px) {
+  html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+    grid-template-areas: "lead tag" "lead meta";
+  }
+  html body.page-home .hero > .hero__lead { justify-self: start; }
+  html body.page-home .hero > :is(.hero__sub, .hero__rail--top) { justify-self: end; width: 176px; max-width: 100%; }
+  html body.page-home .hero > .hero__sub .hero__tag { max-width: none; }
+}
+/* The small text block sits centred on the headline's height (20 Dec 2026, Jay). */
+@media (min-width: 901px) {
+  html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) {
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "lead ." "lead tag" "lead meta" "lead .";
+  }
+  html body.page-home .hero > :is(.hero__sub, .hero__rail--top) { align-self: start; }
+}
+/* Shorter lines for the small text (20 Dec 2026, Jay). The block keeps its
+   176px column so its left edge still lines up with "Product & interaction
+   design" under it; only the paragraph wraps sooner. */
+@media (min-width: 901px) {
+  html body.page-home .hero > .hero__sub .hero__tag { max-width: 150px; }
+}
+/* "Selected work" a step smaller, the size of the corner labels (20 Dec 2026, Jay). */
+html body.page-home main > section#work.shell h2 { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+/* "Open for work" with a softly pulsing green light, and the small text block
+   sits on the headline's last line (20 Dec 2026, Jay). */
+body.page-home .hero__status { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+body.page-home .hero__led {
+  position: relative; width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: #34c759; box-shadow: 0 0 6px 1px rgba(52, 199, 89, .55);
+  animation: hero-led 2.4s ease-in-out infinite;
+}
+@keyframes hero-led {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px 1px rgba(52, 199, 89, .55); }
+  50% { opacity: .45; box-shadow: 0 0 2px 0 rgba(52, 199, 89, .2); }
+}
+@media (prefers-reduced-motion: reduce) { body.page-home .hero__led { animation: none; } }
+@media (min-width: 901px) {
+  html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) {
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas: "lead ." "lead tag" "lead meta";
+  }
+  html body.page-home .hero > .hero__rail--top { align-self: end; margin-bottom: 1px; }
+}
+/* Only "Open for work" sits on the headline's last line; the paragraph stays
+   centred on the headline's height (20 Dec 2026, Jay). */
+@media (min-width: 901px) {
+  html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) {
+    grid-template-rows: 1fr auto;
+    grid-template-areas: none;
+  }
+  html body.page-home .hero > .hero__lead { grid-area: 1 / 1 / 3 / 2; }
+  html body.page-home .hero > .hero__sub { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  html body.page-home .hero > .hero__rail--top { grid-area: 2 / 2 / 3 / 3; align-self: end; }
+}
+body.page-home .hero__month { color: var(--ink-2); white-space: pre; }
+body.page-home .hero__status { gap: 0; }
+body.page-home .hero__led { margin-right: 8px; }
+/* Card pictures inside <picture> (CarePath and DDA have their own crops for
+   the wide-screen cards, 20 Dec 2026): the picture box fills the card like the
+   img did, and the img inside gets the same fit, zoom and hover. */
+#work .proj__img > picture { display: block; width: 100%; height: 100%; }
+#work .proj__img > picture > img { width: 100%; height: 100%; object-fit: cover; scale: 1.01; transition: scale var(--duration-medium) var(--ease-out); }
+@media (hover: hover) { #work .proj__link:hover .proj__img > picture > img { scale: 1.035; } }
+@media (min-width: 721px) { body.page-home #work .proj__img > picture > img { object-position: 50% 50%; } }
+@media (max-width: 720px) { body.page-home #work .proj__img > picture > img { object-position: 50% 46%; } }
+@media (prefers-reduced-motion: reduce) { #work .proj__img > picture > img { transition: none; } }

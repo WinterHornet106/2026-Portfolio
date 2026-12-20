@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261217b" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261221e" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
   <style>html { background: #0b0c0f; color-scheme: dark; }</style>  <!-- dark from the first frame -->
@@ -48,19 +48,24 @@
   <script>try{var s=+sessionStorage.navShut,n=document.currentScript.previousElementSibling;if(s&&Date.now()-s<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches)n.classList.add("is-shut")}catch(e){}</script>
 
   <main>
+    <div class="home-top">
+      <p class="home-top__id">Jay Ho<span class="home-top__sub">Vancouver, BC</span></p>
+      <div class="home-top__social"><span class="home-top__sub">Elsewhere</span><span class="home-top__links"><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:jayho5403@gmail.com">Email</a></span></div>
+    </div>
+
     <header class="hero shell">
       <div class="hero__rail hero__rail--top reveal">
-        <span>Product &amp; interaction design</span>
+        <span class="hero__status"><span class="hero__led" aria-hidden="true"></span>Open for work<span class="hero__month"> &ndash; <time data-month>Dec</time></span></span>
       </div>
 
-      <h1 class="hero__lead reveal" data-delay="1">
-        Hi, I&rsquo;m Jay, a <span class="role-swap" data-roles="Product Designer|UX Researcher|Visual Designer|Team Leader"><span class="role-swap__text">Product Designer</span><span class="role-swap__caret" aria-hidden="true"></span></span>
-        <span class="hero__rest">trying to solve problems by designing one solution at a time.</span>
+      <h1 class="hero__lead reveal" data-delay="1" data-fit-lines="3" data-fit-scale="0.85">
+        I&rsquo;m a <span class="role-swap" data-roles="Product Designer|UX Researcher|Visual Designer|Team Leader"><span class="role-swap__text">Product Designer</span><span class="role-swap__caret" aria-hidden="true"></span></span>
+        <span class="hero__rest">obsessed with the <span class="hero__line">smallest details.</span></span>
       </h1>
 
       <div class="hero__sub reveal" data-delay="2">
         <p class="hero__tag">
-          (Life&rsquo;s too short for bad design.<br />I&rsquo;m here to fix it.)
+          Trying to solve problems by designing solutions, one at a time. Life&rsquo;s too short for bad design, so I&rsquo;m here to fix it.
         </p>
       </div>
     </header>
@@ -79,20 +84,20 @@
       <ol class="projects reveal" data-snap-rows>
         <li class="proj proj--lead">
           <a href="projects/mec.html" class="proj__link">
-            <div class="proj__img mec-live"><div class="mec-live__stage" aria-hidden="true"><i class="mec-live__blob mec-live__blob--a"></i><i class="mec-live__blob mec-live__blob--b"></i><i class="mec-live__blob mec-live__blob--c"></i><i class="mec-live__grain"></i><img class="mec-live__logo" src="assets/mec/thumb/logo.svg" alt="" width="380" height="167" decoding="async"></div></div>
-            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">MEC Connect</h3><span class="proj__year">2026</span></div><p class="proj__desc">Designing an events app to rebuild MEC&rsquo;s community.</p><p class="proj__roles">Research, strategy, workshop</p></div>
+            <div class="proj__img mec-live"><span class="proj__no" aria-hidden="true">01</span><span class="proj__yr" aria-hidden="true">2026</span><div class="mec-live__stage" aria-hidden="true"><i class="mec-live__blob mec-live__blob--a"></i><i class="mec-live__blob mec-live__blob--b"></i><i class="mec-live__blob mec-live__blob--c"></i><i class="mec-live__grain"></i><img class="mec-live__logo" src="assets/mec/thumb/logo.svg" alt="" width="380" height="167" decoding="async"></div></div>
+            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">MEC Connect</h3></div><p class="proj__desc">Designing an events app to rebuild MEC&rsquo;s community.</p><p class="proj__roles">Research, strategy, workshop</p></div>
           </a>
         </li>
         <li class="proj">
           <a href="projects/carepath.html" class="proj__link">
-            <div class="proj__img"><img src="assets/carepath/00-thumbnail.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" onerror="this.style.display='none'"></div>
-            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">Costco CarePath</h3><span class="proj__year">2026</span></div><p class="proj__desc">Helping pharmacy members manage medication at home.</p><p class="proj__roles">Home, symptom logs, design system</p></div>
+            <div class="proj__img"><span class="proj__no" aria-hidden="true">02</span><span class="proj__yr" aria-hidden="true">2026</span><picture><source media="(min-width: 721px)" srcset="assets/carepath/00-thumbnail-card.webp" width="1200" height="1500"><img src="assets/carepath/00-thumbnail.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" onerror="this.style.display='none'"></picture></div>
+            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">Costco CarePath</h3></div><p class="proj__desc">Helping pharmacy members manage medication at home.</p><p class="proj__roles">Home, symptom logs, design system</p></div>
           </a>
         </li>
         <li class="proj">
           <a href="projects/dda.html" class="proj__link">
-            <div class="proj__img"><img src="assets/dda/00-thumbnail.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" onerror="this.style.display='none'"></div>
-            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">Dutch Design Awards</h3><span class="proj__year">2024</span></div><p class="proj__desc">Posters and a microsite for the awards&rsquo; young designers.</p><p class="proj__roles">Research, posters, microsite</p></div>
+            <div class="proj__img"><span class="proj__no" aria-hidden="true">03</span><span class="proj__yr" aria-hidden="true">2024</span><picture><source media="(min-width: 721px)" srcset="assets/dda/00-thumbnail-wide.webp" width="2800" height="1474"><img src="assets/dda/00-thumbnail.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" onerror="this.style.display='none'"></picture></div>
+            <div class="proj__body"><div class="proj__head"><h3 class="proj__title">Dutch Design Awards</h3></div><p class="proj__desc">Posters and a microsite for the awards&rsquo; young designers.</p><p class="proj__roles">Research, posters, microsite</p></div>
           </a>
         </li>
       </ol>
@@ -128,6 +133,6 @@
       <h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div><p class="foot__copy">&copy; Jay Ho</p></div>
   </footer>
 
-  <script src="assets/main.js?v=20261217b"></script>
+  <script src="assets/main.js?v=20261221e"></script>
 </body>
 </html>
