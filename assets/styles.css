@@ -7892,7 +7892,7 @@ body.page-home #work .proj__img > :is(.proj__no, .proj__yr) {
 }
 body.page-home #work .proj__no { left: 12px; }
 body.page-home #work .proj__yr { right: 12px; }
-body.page-home #work .proj__yr::after { content: ""; display: inline-block; width: 4px; height: 4px; margin-left: 7px; border-radius: 50%; background: currentColor; vertical-align: .2em; }
+/* no dot beside the year (20 Dec 2026, Jay) */
 
 @media (max-width: 900px) {
   html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) { grid-template-columns: 1fr; grid-template-areas: "meta" "lead" "tag"; row-gap: 16px; padding-top: clamp(182px, 29vh, 286px) !important; }
@@ -8072,3 +8072,13 @@ body.page-home .hero__led { margin-right: 8px; }
 @media (max-width: 720px) {
   .nav__island:is(.is-unfurl, .is-unfurling, .is-return, .is-returning) .nav__toggle { animation-name: nav-toggle-ink; opacity: 1; }
 }
+/* Page changes (20 Dec 2026, Jay: "the page should fade out real quick, then
+   the new page loads and the content quickly fades in all at once when fully
+   loaded"). Leaving: a link to another page on the site fades the content out
+   over 0.16s (html.pt-out), then the page changes. Arriving that way: the
+   head script hides the content (html.pt-in) until the page has loaded, then
+   it fades in at once over 0.32s (pt-ready). The nav and the sky stay put;
+   the dark room pages keep their lamp's own reveal. */
+html.pt-out :is(main, .foot) { opacity: 0 !important; transition: opacity .16s cubic-bezier(.4,0,1,1) !important; }
+html.pt-in:not(.lamp-wait) :is(main, .foot) { opacity: 0; }
+html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: opacity .32s cubic-bezier(0,0,.4,1); }

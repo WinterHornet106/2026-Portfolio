@@ -5937,3 +5937,37 @@ document.querySelectorAll("[data-month]").forEach((el) => {
   el.textContent = d.toLocaleString("en", { month: "short" });
   el.dateTime = d.toISOString().slice(0, 7);
 });
+
+/* Page changes: fade out on leaving, fade in at once on arriving (20 Dec 2026, Jay).
+   The nav's own links already wait 0.46s for the island to fold; any other
+   link to another page here waits 0.16s for the fade. Modified clicks, new
+   tabs, downloads, other sites, same-page links and reduced motion are left alone. */
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const OUT = 170;
+  document.addEventListener("click", (e) => {
+    if (reduce || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest("a[href]");
+    if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || url.pathname === location.pathname) return;
+    if (/\.(pdf|png|jpe?g|webp|mp4)$/i.test(url.pathname)) return;   // files open as they are
+    const inNav = a.closest(".nav");
+    if (e.defaultPrevented && !inNav) return;              // something else handled this click (a viewer, a modal)
+    try { sessionStorage.ptNav = String(Date.now()); } catch (err) {}
+    root.classList.add("pt-out");
+    if (inNav && e.defaultPrevented) return;               // the nav changes page itself once it has folded
+    e.preventDefault();
+    setTimeout(() => { location.href = url.href; }, OUT);
+  });
+  // back to a page kept in memory: show it again
+  addEventListener("pageshow", () => root.classList.remove("pt-out"));
+  if (root.classList.contains("pt-in")) {
+    const show = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      root.classList.add("pt-ready");
+      setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 400);
+    }));
+    if (document.readyState === "complete") show(); else addEventListener("load", show, { once: true });
+  }
+})();
