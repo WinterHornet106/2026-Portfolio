@@ -7433,13 +7433,13 @@ html body.has-toc main .cs-carousel__track > .cs-carousel__slide {
 .cs-carousel__slide > .cs-story__text { margin: 0 !important; padding-right: 48px; }
 html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp {
   flex: 1; margin: 0 !important; background: transparent !important; border-radius: 0;
-  padding: 32px 0 48px !important; position: static;
+  padding: 32px 0 72px !important; position: static;
 }
 .cs-carousel__slide > figure > .loop-btn { top: 16px; right: 16px; }
 @media (max-width: 720px) {
   html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 24px 20px 0; }
   .cs-carousel__slide > .cs-story__text { padding-right: 44px; }
-  html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 20px 0 24px !important; }
+  html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 20px 0 44px !important; }
   .cs-carousel__slide > figure > .loop-btn { top: 12px; right: 12px; }
 }
 html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { overflow: visible; }   /* the component's shadow fades out in the card, not cut off at the figure's edge */
@@ -8121,3 +8121,13 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 }
 @media (hover: hover) { #work .proj__link:hover .proj__img > video.proj__vid { scale: 1.035; } }
 @media (prefers-reduced-motion: reduce) { #work .proj__img > video.proj__vid { transition: none; } }
+/* No zoom on hover for project card thumbnails (20 Dec 2026, Jay): home cards (pictures, MEC's live card,
+   the DDA video) and the Playground strip stay still on hover and press. */
+#work .proj__link:hover .proj__img, #work .proj__link:active .proj__img,
+.proj__link:hover .proj__img, .proj__link:active .proj__img { transform: none !important; }
+#work .proj__link:hover .proj__img > img,
+#work .proj__link:hover .proj__img > picture > img, #work .proj__link:hover .proj__img > video.proj__vid,
+#work .proj__link:active .proj__img > img,
+#work .proj__link:active .proj__img > picture > img, #work .proj__link:active .proj__img > video.proj__vid { scale: 1.01 !important; }
+#work .proj__link:hover .mec-live__stage, #work .proj__link:active .mec-live__stage { scale: none !important; }
+.side-cards .proj__link:hover .side-card__img img, .side-cards .proj__link:active .side-card__img img { transform: none !important; }
