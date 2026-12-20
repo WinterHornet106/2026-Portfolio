@@ -8082,3 +8082,42 @@ body.page-home .hero__led { margin-right: 8px; }
 html.pt-out :is(main, .foot) { opacity: 0 !important; transition: opacity .16s cubic-bezier(.4,0,1,1) !important; }
 html.pt-in:not(.lamp-wait) :is(main, .foot) { opacity: 0; }
 html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: opacity .32s cubic-bezier(0,0,.4,1); }
+/* Playground: the category pill sits inside the thumbnail, top right
+   (20 Dec 2026, Jay), like the year on the home cards. A smoked pill with no
+   backdrop blur: live blurs flickered under the cursor on the dark pages. */
+.side-cards .side-card__img > .side-pill {
+  position: absolute; top: 12px; right: 12px; z-index: 2; margin: 0;
+  color: #fff; background: rgba(12,13,16,.55);
+  pointer-events: none;
+}
+@media (max-width: 720px) { .side-cards .side-card__img > .side-pill { top: 10px; right: 10px; } }
+/* The paragraph beside the headline starts level with its top (20 Dec 2026,
+   Jay: "top align ... only that paragraph"); "Open for work" stays on the
+   headline's last baseline. */
+@media (min-width: 901px) {
+  html body.page-home main > header.hero.shell > .hero__sub { align-self: start; }
+}
+/* Top-right corner: "Socials" in white, its links grey, white on hover (20 Dec 2026, Jay) */
+.home-top__social .home-top__sub { color: var(--ink); }
+.home-top__social .home-top__links a { color: var(--ink-3); }
+.home-top__social .home-top__links a:hover { color: var(--ink); }
+/* paragraph's first line level with the headline's cap height */
+@media (min-width: 901px) {
+  html body.page-home main > header.hero.shell > .hero__sub { padding-top: max(0px, calc(var(--lead-fs, 80px) * .1675 - 3.5px)); }
+}
+/* "Currently: Open for work" sits on the headline's last baseline at any headline size */
+@media (min-width: 901px) {
+  html body.page-home main > header.hero.shell > .hero__rail--top { margin-bottom: calc(var(--lead-fs, 80px) * .1365 - 10px) !important; }
+}
+/* Smaller cursor over links (20 Dec 2026, Jay: "too big"): 12px, was 18 */
+.cursor.is-link:not(.has-label) { width: 12px; height: 12px; }
+/* DDA's card plays a loop of the microsite (20 Dec 2026, Jay): the site
+   coming in, hovers over the nominees, a quick fade back; on #EFEFEF.
+   It behaves like the cards' pictures: covers the frame, zooms on hover. */
+#work .proj__img > video.proj__vid {
+  display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.01;
+  background: #efefef;
+  transition: scale var(--duration-medium) var(--ease-out);
+}
+@media (hover: hover) { #work .proj__link:hover .proj__img > video.proj__vid { scale: 1.035; } }
+@media (prefers-reduced-motion: reduce) { #work .proj__img > video.proj__vid { transition: none; } }

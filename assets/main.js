@@ -5907,7 +5907,7 @@ const loopToggle = (host, onPause, onPlay) => {
   const LINES = +lead.dataset.fitLines || 3;
   // a share of the full-width size (data-fit-scale, 1 = fills the column)
   const SCALE = +lead.dataset.fitScale || 1;
-  const at = (fs) => { lead.style.setProperty("font-size", fs + "px", "important"); reserve(); return measure(); };
+  const at = (fs) => { lead.style.setProperty("font-size", fs + "px", "important"); lead.parentElement.style.setProperty("--lead-fs", fs + "px"); reserve(); return measure(); };
   // the largest size that keeps the headline on LINES lines: at that size
   // its longest line reaches the column's right edge
   const fit = () => {
