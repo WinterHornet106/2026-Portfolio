@@ -8026,3 +8026,11 @@ body.page-home .hero__led { margin-right: 8px; }
 @media (max-width: 640px) {
   body.page-home .hero__lead .role-swap { display: inline-block; vertical-align: top; }
 }
+/* Phones: the two-line menu button comes in with a plain fade when the island
+   opens out after the intro or a page change (20 Dec 2026, Jay saw it flicker).
+   The shared fade also blurred it 4px and slid it 10px; on two 1.5px lines
+   Safari redraws the blur every frame and snaps them sharp at the end. */
+@keyframes nav-toggle-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 720px) {
+  .nav__island:is(.is-unfurl, .is-unfurling, .is-return, .is-returning) .nav__toggle { animation-name: nav-toggle-in; filter: none; }
+}
