@@ -8043,3 +8043,21 @@ body.page-home .hero__led { margin-right: 8px; }
   .nav__island:is(.is-unfurl, .is-unfurling) { animation: none !important; transform: none !important; }
   .nav__island:is(.is-unfurl, .is-unfurling) .nav__brand { animation: none !important; }
 }
+/* Phones: while the island opens out after the intro or a page change it
+   stays one row (20 Dec 2026, Jay: the menu lines flickered). Still narrower
+   than its final width, it let the menu button wrap down to a hidden second
+   row and back (logged at y 55, 19, 55, 19), which read as a flicker. The
+   island is never tall then, so one row is always right. */
+@media (max-width: 720px) {
+  .nav.has-island:not(.is-open) .nav__island:is(.is-unfurl, .is-unfurling, .is-return, .is-returning) { flex-wrap: nowrap; }
+}
+/* Phones: the menu button's fade-in is a colour fade, not an opacity fade
+   (20 Dec 2026, Jay: "the line came out thick and then thin"). An opacity
+   animation puts the button on its own composited layer, where the two 1.5px
+   lines are drawn at a different sub-pixel smoothing; when the fade ends they
+   go back to the page's own drawing and visibly thin. Fading the lines'
+   colour (currentColor) keeps them in the page's drawing throughout. */
+@keyframes nav-toggle-ink { from { color: transparent; } }
+@media (max-width: 720px) {
+  .nav__island:is(.is-unfurl, .is-unfurling, .is-return, .is-returning) .nav__toggle { animation-name: nav-toggle-ink; opacity: 1; }
+}
