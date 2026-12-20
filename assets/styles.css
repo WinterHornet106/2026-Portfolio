@@ -8051,6 +8051,17 @@ body.page-home .hero__led { margin-right: 8px; }
 @media (max-width: 720px) {
   .nav.has-island:not(.is-open) .nav__island:is(.is-unfurl, .is-unfurling, .is-return, .is-returning) { flex-wrap: nowrap; }
 }
+/* Phones, after the intro: nothing inside the island animates as it opens out
+   except the menu lines' colour (20 Dec 2026, Jay: the lines and Hojicha came
+   out thick, then thinned and shifted up about 2s later). The hidden menu
+   links still played the shared fade (blur and slide) and held its end state
+   until the classes came off 1.9s later; meanwhile they put the logo and the
+   button on their own layers at fractional pixels (slightly thick and low),
+   which snapped back to the page when the animations ended. */
+@media (max-width: 720px) {
+  .nav__island:is(.is-unfurl, .is-unfurling) :is(.nav__link, .nav__now, .nav__now-new, .nav__brand, .nav__logo),
+  .nav__island:is(.is-unfurl, .is-unfurling) .nav__links::before { animation: none !important; filter: none !important; }
+}
 /* Phones: the menu button's fade-in is a colour fade, not an opacity fade
    (20 Dec 2026, Jay: "the line came out thick and then thin"). An opacity
    animation puts the button on its own composited layer, where the two 1.5px
