@@ -8021,3 +8021,8 @@ body.page-home .hero__led { margin-right: 8px; }
 @media (min-width: 721px) { body.page-home #work .proj__img > picture > img { object-position: 50% 50%; } }
 @media (max-width: 720px) { body.page-home #work .proj__img > picture > img { object-position: 50% 46%; } }
 @media (prefers-reduced-motion: reduce) { #work .proj__img > picture > img { transition: none; } }
+/* Phones, home only: "I'm a" stays on the same line as the typed title
+   (20 Dec 2026, Jay, an experiment). */
+@media (max-width: 640px) {
+  body.page-home .hero__lead .role-swap { display: inline-block; vertical-align: top; }
+}
