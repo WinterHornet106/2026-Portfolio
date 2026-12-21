@@ -8500,11 +8500,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* CarePath's carousel cards match the flow cards (21 Dec 2026, Jay: "text is on
    the bottom as well"): component on top, title and line at the bottom left.
    The heading still comes first in the HTML, for screen readers. */
-html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 72px 40px 36px; }
-html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { order: -1; flex: none; padding: 0 0 64px !important; }
+html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 52px 40px 32px; }
+html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { order: -1; flex: none; padding: 0 0 44px !important; }
 .cs-carousel__slide > .cs-story__text { padding-right: 0; }
 @media (max-width: 720px) {
-  html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 40px 20px 24px; }
-  html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 0 0 44px !important; }
+  html body.has-toc main .cs-carousel__track > .cs-carousel__slide { padding: 28px 20px 24px; }
+  html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 0 0 32px !important; }
   .cs-carousel__slide > .cs-story__text { padding-right: 0; }
 }
