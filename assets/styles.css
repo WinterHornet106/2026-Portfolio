@@ -8485,3 +8485,20 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 
 @media (prefers-reduced-motion: reduce) { .flow *, .flow *::before, .flow *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { .fl-sc--2 span { animation: none !important; } }
+
+/* Text keeps its size when a phone is turned sideways (21 Dec 2026): iPhones
+   otherwise enlarge some of it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* The home paragraph a step smaller on phones (21 Dec 2026, Jay). */
+@media (max-width: 720px) {
+  html body.page-home .hero > .hero__sub .hero__tag { font-size: 12px !important; line-height: 1.4; }
+}
+/* The home page's corners show on phones too (21 Dec 2026, Jay): name and
+   place left, LinkedIn and Email right, level with the small nav. The links'
+   tap areas are larger than their words. */
+@media (max-width: 720px) {
+  body.page-home main > .home-top { display: flex; top: 14px; height: 46px; font-size: 12.5px; }
+  .home-top__links { gap: 10px; }
+  .home-top__links a { position: relative; }
+  .home-top__links a::after { content: ""; position: absolute; inset: -24px -5px -12px; }
+}

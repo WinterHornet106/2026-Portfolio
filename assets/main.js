@@ -4436,8 +4436,32 @@
     let cur = -1, raf = 0, queued = false;
 
     const spot = (i) => items[i].offsetLeft + items[i].offsetWidth / 2 - strip.clientWidth / 2;
+    /* Turning a phone changes every card's width while the strip still holds
+       its old scroll position (an iPhone can even write the old one back a
+       moment later), so it drifted to another project or sat half off the
+       screen. The project in the middle is remembered and put back in the
+       middle for 0.7s after the width changes; touching the strip lets go. */
+    let W = strip.clientWidth, keep = -1, aim = -1, holds = [];
+    const letGo = () => { keep = -1; holds.forEach(clearTimeout); holds = []; };
+    const centre = () => { if (keep >= 0 && Math.abs(strip.scrollLeft - spot(keep)) > 1) strip.scrollLeft = spot(keep); };
+    const resized = () => {
+      if (strip.clientWidth === W || !strip.clientWidth) return;
+      W = strip.clientWidth;
+      if (keep < 0) { const c = raf ? aim : cur < 0 ? n : cur; keep = n + (((c % n) + n) % n); }
+      if (raf) { stop(); strip.style.scrollSnapType = ""; strip.classList.remove("is-moving"); }
+      touching = down = false;
+      const k = keep;
+      letGo();
+      keep = k;
+      centre();
+      ask();
+      holds = [60, 160, 320, 500].map((ms) => setTimeout(() => { centre(); ask(); }, ms));
+      holds.push(setTimeout(() => { centre(); letGo(); ask(); }, 700));
+    };
     const paint = () => {
       queued = false;
+      resized();
+      centre();
       const mid = strip.scrollLeft + strip.clientWidth / 2;
       let best = 0, near = Infinity;
       items.forEach((li, i) => {
@@ -4461,7 +4485,7 @@
     let down = false, touching = false, idle = 0;
     const settle = () => {
       clearTimeout(idle);
-      if (raf || down || touching) return;
+      if (raf || down || touching || keep >= 0) return;
       const s = shiftFor(strip.scrollLeft);
       if (s) strip.scrollLeft += s;
     };
@@ -4470,7 +4494,9 @@
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const rest = () => { stop(); strip.classList.remove("is-moving"); };
     const glide = (i, v = 0) => {
-      let to = spot(clamp(i, 0, items.length - 1));
+      letGo();
+      aim = clamp(i, 0, items.length - 1);
+      let to = spot(aim);
       stop();
       if (reduce) { strip.scrollLeft = to; rest(); settle(); return; }
       strip.classList.add("is-moving");
@@ -4492,12 +4518,12 @@
 
     strip.addEventListener("scroll", () => { ask(); later(); }, { passive: true });
     strip.addEventListener("scrollend", settle);
-    strip.addEventListener("wheel", halt, { passive: true });
-    strip.addEventListener("touchstart", () => { touching = true; halt(); }, { passive: true });
+    strip.addEventListener("wheel", () => { letGo(); halt(); }, { passive: true });
+    strip.addEventListener("touchstart", () => { touching = true; letGo(); halt(); }, { passive: true });
     const lift = () => { touching = false; later(); };
     strip.addEventListener("touchend", lift, { passive: true });
     strip.addEventListener("touchcancel", lift, { passive: true });
-    new ResizeObserver(() => { if (!raf) { const c = cur < 0 ? n : cur; strip.scrollLeft = spot(c); settle(); ask(); } }).observe(strip);
+    new ResizeObserver(resized).observe(strip);
 
     // dots take the shorter way round to their project
     dots.forEach((b, i) => b.addEventListener("click", () => {
@@ -4512,6 +4538,7 @@
     strip.addEventListener("pointerdown", (e) => {
       moved = false;
       if (e.pointerType !== "mouse" || e.button) return;
+      letGo();
       stop();
       down = true; x0 = lx = e.clientX; left0 = strip.scrollLeft; lt = e.timeStamp; v = 0;
     });
