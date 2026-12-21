@@ -8134,7 +8134,7 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 
 /* CarePath's card plays a loop of the app on Jay's real iPhone mockup (20 Dec 2026):
    a 4:5 cut on wide screens, a 4:3 cut on phones. The hidden one never loads its file. */
-#work .proj__img > video.proj__vid--card, #work .proj__img > video.proj__vid--wide { background: #040405; }
+#work .proj__img > video.proj__vid--card, #work .proj__img > video.proj__vid--wide { background: #0a1426; }
 @media (min-width: 721px) { #work .proj__img > video.proj__vid--wide { display: none; } }
 @media (max-width: 720px) { #work .proj__img > video.proj__vid--card { display: none; } }
 
