@@ -8493,12 +8493,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 720px) {
   html body.page-home .hero > .hero__sub .hero__tag { font-size: 12px !important; line-height: 1.4; }
 }
-/* The home page's corners show on phones too (21 Dec 2026, Jay): name and
-   place left, LinkedIn and Email right, level with the small nav. The links'
-   tap areas are larger than their words. */
+/* On phones the corners' details sit round the headline instead (21 Dec 2026,
+   Jay, option 1 of 3): name and place above it with "Open for work" across,
+   LinkedIn and Email under the paragraph. Wider screens keep the corners. */
+.hero__id, .hero__links { display: none; }
 @media (max-width: 720px) {
-  body.page-home main > .home-top { display: flex; top: 14px; height: 46px; font-size: 12.5px; }
-  .home-top__links { gap: 10px; }
-  .home-top__links a { position: relative; }
-  .home-top__links a::after { content: ""; position: absolute; inset: -24px -5px -12px; }
+  html body.page-home .hero > .hero__rail--top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; max-width: none; }
+  .hero__id { display: block; color: var(--ink-3); }
+  .hero__id b { font-weight: inherit; color: var(--ink); }
+  body.page-home .hero__status { color: var(--ink-3); }
+  body.page-home .hero__month { display: none; }
+  body.page-home .hero__links { display: flex; gap: 18px; margin: 6px 0 -14px; font-size: 13px; line-height: 20px; }
+  .hero__links a { padding: 12px 0; color: var(--ink); text-decoration: none; }
+  .hero__links a:active { opacity: .6; }
 }

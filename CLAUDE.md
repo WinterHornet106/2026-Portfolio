@@ -547,7 +547,7 @@ Jay is a product/interaction designer, not primarily an engineer. Explain techni
 
 **Turning a phone keeps the Playground strip in place (21 Dec 2026, Jay: projects clipped into the sides after going sideways and back).** `makeReel()` now remembers the middle project when the strip's width changes and puts it back in the middle for 0.7s (`resized()`, `keep`), since an iPhone can write the old scroll position back after the turn; a touch, wheel or drag lets go, and a turn mid-glide lands on the glide's target. Reproduced by faking that late write in a WKWebView window, not on a real iPhone. Also `text-size-adjust: 100%` on html, and the home paragraph is 12px on phones (was 13). Before: `.verbose-backup/before-rotate-fix/`.
 
-**Home's corners on phones too (21 Dec 2026, Jay).** "Jay Ho / Vancouver, BC" and "Socials: LinkedIn, Email" (`.home-top`) now also show at 720px and below, 12.5px, level with the nav, with larger tap areas; clear of the nav down to 320px. They were hidden there before.
+**Home on phones: details round the headline (21 Dec 2026, Jay, option 1 of 3).** At 720px and below, "Jay Ho, Vancouver, BC" (`.hero__id`) sits above the headline with "Open for work" across from it, and LinkedIn and Email (`.hero__links`) under the paragraph; "Currently:" is dropped there. The corners (`.home-top`) show from 721px only; they were on phones for an hour and Jay found them ugly crowded round the nav. Before: `.verbose-backup/index-before-hero-id.html`, `styles-before-hero-id.css`.
 
 **Footer game tried and removed** (16 Nov 2026): a rock, paper, scissors game against a live Hojicha in the footer was built and Jay didn't like it; it's gone. Don't bring it back.
 
