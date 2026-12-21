@@ -8212,6 +8212,9 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 @keyframes fl-pick { from { background: transparent; } }
 .flow--trail[data-step="1"] .fl-cur { animation: fl-cur-1 3.4s cubic-bezier(.5,0,.2,1) both; }
 @keyframes fl-cur-1 { 0% { opacity: 0; transform: translate(104px, 74px); } 6% { opacity: 1; } 18%, 25% { opacity: 1; transform: translate(40px, 16px); } 37%, 46% { transform: translate(70px, 72px); } 60%, 68% { transform: translate(160px, 96px); } 71% { transform: translate(160px, 96px) scale(.85); } 76% { opacity: 1; transform: translate(160px, 96px); } 86%, 100% { opacity: 0; transform: translate(166px, 100px); } }
+/* kept on their own layer: without it the browser redraws a card the moment its
+   animation ends and its picture and text snap over by a pixel (20 Dec 2026, Jay) */
+.fl-ev { will-change: transform; }
 /* the event itself */
 .fl-ev { left: 0; top: 0; z-index: 3; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 184px; height: 60px; padding: 7px; border-radius: 6px; background: #2b2f36; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.42);
   transition: transform .75s var(--e), opacity .5s ease, background-color .45s ease, color .45s ease; }
@@ -8220,21 +8223,30 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 .fl-ev span { display: block; margin-top: 2px; font-size: 10px; line-height: 1.25; font-weight: 400; opacity: .62; }
 .flow--trail[data-step="1"] .fl-ev { transform: translate(134px, 118px); animation: fl-ev-in .55s cubic-bezier(.2,1.25,.35,1) 2.5s backwards; }
 @keyframes fl-ev-in { from { opacity: 0; transform: translate(112px, 74px) scale(.4); } }
-/* 2. two flicks and it's gone */
-.fl-feed { left: 60px; top: 0; width: 200px; height: 180px; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 26%, #000 80%, transparent); mask: linear-gradient(transparent, #000 26%, #000 80%, transparent); }
-.fl-feed > div { position: absolute; left: 8px; top: -86px; }
-.fl-feed p { position: relative; width: 184px; height: 60px; margin: 0 0 8px; border-radius: 6px; background: rgba(255,255,255,.055); }
+/* 2. three flicks and it's gone. The event takes a slot in the middle of the
+   feed (the hidden 4th post), so there are posts above and below it from the
+   first frame (20 Dec 2026, Jay: the bottom was empty until the first scroll) */
+.fl-feed { left: 60px; top: 0; width: 200px; height: 180px; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 13%, #000 82%, transparent); mask: linear-gradient(transparent, #000 13%, #000 82%, transparent); }
+/* menu to feed is one camera move (20 Dec 2026, Jay: "smoother and faster"):
+   the menu leaves and the feed arrives by the same 66 x 42px, on the same
+   curve, as the event, so nothing slides over anything else */
+.flow--trail:not([data-step="1"]) :is(.fl-menu, .fl-pan) { transform: translate(-66px, -42px); transition: opacity .2s ease, transform .54s cubic-bezier(.35,0,.1,1); }
+.flow--trail[data-step="2"] .fl-feed { transition: opacity .3s ease .06s; animation: fl-arrive .54s cubic-bezier(.35,0,.1,1) backwards; }
+@keyframes fl-arrive { from { transform: translate(66px, 42px); } }
+.fl-feed > div { position: absolute; left: 8px; top: -128px; }
+.fl-feed p { position: relative; width: 184px; height: 60px; margin: 0 0 8px; border-radius: 6px; background: rgba(255,255,255,.065); }
 .fl-feed p:nth-child(4) { visibility: hidden; }
 .fl-feed p > i { position: absolute; left: 7px; top: 7px; width: 46px; height: 46px; border-radius: 4px; background: rgba(255,255,255,.07); }
 .fl-feed p > b { position: absolute; left: 63px; top: 18px; width: 84px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); }
 .fl-feed p > b + b { top: 32px; width: 56px; background: rgba(255,255,255,.07); }
-.flow--trail[data-step="2"] .fl-feed > div { transform: translateY(-136px); animation: fl-roll 3.6s linear backwards; }
-@keyframes fl-roll { 0%, 34% { transform: none; animation-timing-function: cubic-bezier(.15,.75,.25,1); } 54%, 60% { transform: translateY(-68px); animation-timing-function: cubic-bezier(.15,.75,.25,1); } 80%, 100% { transform: translateY(-136px); } }
-.flow--trail[data-step="2"] .fl-ev { transform: translate(68px, -18px); opacity: .1; animation: fl-by 3.6s linear backwards; }
-@keyframes fl-by { 0% { transform: translate(134px, 118px); opacity: 1; animation-timing-function: var(--e); } 20%, 34% { transform: translate(68px, 118px); opacity: 1; animation-timing-function: cubic-bezier(.15,.75,.25,1); } 54%, 60% { transform: translate(68px, 50px); opacity: .85; animation-timing-function: cubic-bezier(.15,.75,.25,1); } 80%, 100% { transform: translate(68px, -18px); opacity: .1; } }
+.flow--trail:is([data-step="2"], [data-step="3"]) .fl-feed > div { transform: translateY(-288px); }   /* step 3 too, so it stays put while it fades out */
+.flow--trail[data-step="2"] .fl-feed > div { animation: fl-roll 3.6s linear backwards; }
+@keyframes fl-roll { 0%, 22% { transform: none; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 39%, 44% { transform: translateY(-56px); animation-timing-function: cubic-bezier(.15,.7,.25,1); } 61%, 63% { transform: translateY(-152px); animation-timing-function: cubic-bezier(.15,.7,.25,1); } 86%, 100% { transform: translateY(-288px); } }
+.flow--trail[data-step="2"] .fl-ev { transform: translate(68px, -76px); opacity: 0; animation: fl-by 3.6s linear backwards; }
+@keyframes fl-by { 0% { transform: translate(134px, 118px); opacity: 1; animation-timing-function: cubic-bezier(.35,0,.1,1); } 15%, 22% { transform: translate(68px, 76px); opacity: 1; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 39%, 44% { transform: translate(68px, 20px); opacity: 1; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 61%, 100% { transform: translate(68px, -76px); opacity: 0; } }
 .fl-finger { left: 218px; top: 0; z-index: 8; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.28); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.65); opacity: 0; }
 .flow--trail[data-step="2"] .fl-finger { animation: fl-flick 3.6s linear both; }
-@keyframes fl-flick { 0%, 26% { opacity: 0; transform: translateY(128px); } 33% { opacity: 1; transform: translateY(128px); animation-timing-function: cubic-bezier(.3,.3,.3,1); } 44% { opacity: 1; transform: translateY(52px); } 48% { opacity: 0; transform: translateY(46px); } 49%, 53% { opacity: 0; transform: translateY(128px); } 59% { opacity: 1; transform: translateY(128px); animation-timing-function: cubic-bezier(.3,.3,.3,1); } 70% { opacity: 1; transform: translateY(44px); } 75%, 100% { opacity: 0; transform: translateY(38px); } }
+@keyframes fl-flick { 0% { opacity: 0; transform: translateY(118px); } 16% { opacity: 0; transform: translateY(118px); } 22% { opacity: 1; transform: translateY(118px); animation-timing-function: cubic-bezier(.3,.3,.3,1); } 29% { opacity: 1; transform: translateY(70px); } 33% { opacity: 0; transform: translateY(64px); } 39% { opacity: 0; transform: translateY(132px); } 44% { opacity: 1; transform: translateY(132px); animation-timing-function: cubic-bezier(.3,.3,.3,1); } 50% { opacity: 1; transform: translateY(56px); } 54% { opacity: 0; transform: translateY(50px); } 58.5% { opacity: 0; transform: translateY(142px); } 63% { opacity: 1; transform: translateY(142px); animation-timing-function: cubic-bezier(.3,.3,.3,1); } 69% { opacity: 1; transform: translateY(42px); } 73% { opacity: 0; transform: translateY(36px); } 100% { opacity: 0; transform: translateY(36px); } }
 /* 3. someone else's site: light, violet, its own card and button */
 .fl-site { left: 48px; top: 0; width: 224px; height: 178px; border-radius: 6px; overflow: hidden; background: #f3f0ff; color: #221a44; box-shadow: 0 14px 34px rgba(0,0,0,.5); }
 .fl-site__bar { position: relative; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; background: #dcd4ff; }
