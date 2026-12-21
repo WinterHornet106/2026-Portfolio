@@ -4714,6 +4714,10 @@ const loopToggle = (host, onPause, onPlay) => {
     o.id = setTimeout(() => { u._t = u._t.filter((x) => x !== o); fn(); }, ms);
     u._t.push(o);
   };
+  // Only what's moving pauses, and only what's paused plays on: play() on a
+  // finished animation starts it over (the badge arc emptied, 21 Dec 2026).
+  const hold = (u) => u.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === "running") a.pause(); });
+  const release = (u) => u.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === "paused") a.play(); });
   const clearAll = (u) => { u._t.forEach((o) => clearTimeout(o.id)); u._t = []; };
   // run, held (played once in a paused carousel), idle (off screen), frozen
   const state = (u, st) => { u._state = st; u.dispatchEvent(new CustomEvent("ui:state", { bubbles: true })); };
@@ -4769,7 +4773,7 @@ const loopToggle = (host, onPause, onPlay) => {
       const now = performance.now();
       u._frozen = u._t.map((o) => ({ fn: o.fn, left: Math.max(0, o.due - now) }));
       clearAll(u);
-      u.getAnimations({ subtree: true }).forEach((a) => a.pause());
+      hold(u);
       u._was = u._state;
       state(u, "frozen");
     });
@@ -4777,7 +4781,7 @@ const loopToggle = (host, onPause, onPlay) => {
       if (!u._frozen) return;
       const f = u._frozen;
       u._frozen = null;
-      u.getAnimations({ subtree: true }).forEach((a) => a.play());
+      release(u);
       f.forEach((o) => later(u, o.fn, o.left));
       state(u, u._was === "frozen" ? "run" : (u._was || "run"));
     });
@@ -4801,11 +4805,11 @@ const loopToggle = (host, onPause, onPlay) => {
           if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
         });
       }
-      u.getAnimations({ subtree: true }).forEach((a) => a.pause());
+      hold(u);
       u.classList.remove("is-fading");   // paused mid-fade: come back to the finished state, not half faded
     }, () => {
       u._paused = false; u._idle = false;
-      u.getAnimations({ subtree: true }).forEach((a) => a.play());
+      release(u);
       u.classList.add("is-fading");
       later(u, () => restart(u), FADE);
     });
