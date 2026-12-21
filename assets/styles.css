@@ -8112,11 +8112,11 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 /* Smaller cursor over links (20 Dec 2026, Jay: "too big"): 12px, was 18 */
 .cursor.is-link:not(.has-label) { width: 12px; height: 12px; }
 /* DDA's card plays a loop of the microsite (20 Dec 2026, Jay): the site
-   coming in, hovers over the nominees, a quick fade back; on #EFEFEF.
+   coming in, hovers over the nominees, a quick fade back; on #E1E1E1 (was #EFEFEF).
    It behaves like the cards' pictures: covers the frame, zooms on hover. */
 #work .proj__img > video.proj__vid {
   display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.01;
-  background: #efefef;
+  background: #e1e1e1;
   transition: scale var(--duration-medium) var(--ease-out);
 }
 @media (hover: hover) { #work .proj__link:hover .proj__img > video.proj__vid { scale: 1.035; } }
@@ -8131,3 +8131,9 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 #work .proj__link:active .proj__img > picture > img, #work .proj__link:active .proj__img > video.proj__vid { scale: 1.01 !important; }
 #work .proj__link:hover .mec-live__stage, #work .proj__link:active .mec-live__stage { scale: none !important; }
 .side-cards .proj__link:hover .side-card__img img, .side-cards .proj__link:active .side-card__img img { transform: none !important; }
+
+/* CarePath's card plays a loop of the app on Jay's real iPhone mockup (20 Dec 2026):
+   a 4:5 cut on wide screens, a 4:3 cut on phones. The hidden one never loads its file. */
+#work .proj__img > video.proj__vid--card, #work .proj__img > video.proj__vid--wide { background: #040405; }
+@media (min-width: 721px) { #work .proj__img > video.proj__vid--wide { display: none; } }
+@media (max-width: 720px) { #work .proj__img > video.proj__vid--card { display: none; } }
