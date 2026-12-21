@@ -4884,188 +4884,87 @@ const loopToggle = (host, onPause, onPlay) => {
   if (!hidden && wide.matches) play();
 })();
 
-/* ---------- CarePath diagrams told in time (3 Dec 2026, Jay: "redo animations for these") ----------
-   The two CarePath diagrams play as small stories once their card is on
-   screen (the diagrams' own trigger adds .is-in). Where care stops: a dot
-   travels the support curve on a smooth monotone path (slowing into the
-   low point, pausing there), uncovering the line behind it; each zone's
-   card rises and is ringed while the dot is in it, and its items pop in
-   as it passes; at the bottom it turns red, the pin drops and the gap
-   note pops up. Who tested: testers join, tasks get checked off, then each
-   finding fills its five dots one tester at a time, that tester's face
-   bobbing and the count ticking up. Styles: block of the same name at the
-   end of styles.css. Reduced motion or no JS: shown finished. */
+/* ---------- Flow cards: one step at a time (20 Dec 2026, Jay: "completely
+   remake them into a clean minimal and concise animation that doesn't take so
+   much space ... step by step continuity") ----------
+   MEC's and CarePath's four diagrams. The figure's data-step says which step
+   shows; CSS moves the same few objects from one step's place to the next.
+   Each step's own motion is CSS animations that start with its data-step;
+   data-ms is each step's length. [data-burst] gets that many particles.
+   Plays while on screen and loops: the picture fades,
+   resets unseen and fades back in. The bars jump to a step (and pause).
+   Reduced motion: no autoplay, the bars still step through it. */
 (() => {
-  const dgs = [...document.querySelectorAll(".dg[data-anim]")];
-  if (!dgs.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // every pending step is kept so a replay can cancel the run before it
-  // (each diagram keeps its own, so replaying one never cuts the other short)
-  const later = (dg, s, fn) => {
-    const ts = dg._timers || (dg._timers = new Set());
-    const id = setTimeout(() => { ts.delete(id); fn(); }, s * 1000);
-    ts.add(id);
-  };
-  const clearLater = (dg) => { if (dg._timers) { dg._timers.forEach(clearTimeout); dg._timers.clear(); } };
-
-  const care = (dg) => {
-    const svg = dg.querySelector(".chart svg");
-    const clip = svg.querySelector(".care-clip"), dot = svg.querySelector(".care-dot"), halo = svg.querySelector(".care-halo");
-    const nums = svg.querySelector(".care-line").getAttribute("d").match(/-?[\d.]+/g).map(Number);
-    const PX = [], PY = [];
-    for (let i = 0; i < nums.length; i += 2) { PX.push(nums[i]); PY.push(nums[i + 1]); }
-    const yAt = (x) => {
-      let i = 1;
-      while (i < PX.length - 1 && PX[i] < x) i++;
-      const u = Math.max(0, Math.min(1, (x - PX[i - 1]) / (PX[i] - PX[i - 1] || 1)));
-      return PY[i - 1] + (PY[i] - PY[i - 1]) * u;
-    };
-    // where the dot is when: eases off the start, slows into the low point,
-    // holds there, climbs back and settles at the next pickup
-    // The whole story plays in about 2.6s (3 Dec 2026, Jay: it "takes too
-    // long"; it was 4.75s): every time below is scaled by F.
-    const F = 0.55;
-    const T = [0.45, 1.2, 2.1, 2.5, 3.1, 3.5, 4.15, 4.75].map((t) => t * F);
-    const X = [0, 150, 320, 396, 396, 460, 640, 792];
-    const d = T.slice(1).map((t, k) => (X[k + 1] - X[k]) / (t - T[k]));
-    const m = T.map((_, k) => (k === 0 || k === T.length - 1 || d[k - 1] * d[k] <= 0 ? 0 : 2 / (1 / d[k - 1] + 1 / d[k])));
-    const xAt = (t) => {
-      if (t <= T[0]) return X[0];
-      if (t >= T[T.length - 1]) return X[X.length - 1];
-      let k = 0;
-      while (t > T[k + 1]) k++;
-      const h = T[k + 1] - T[k], s = (t - T[k]) / h, s2 = s * s, s3 = s2 * s;
-      return (2 * s3 - 3 * s2 + 1) * X[k] + (s3 - 2 * s2 + s) * h * m[k] + (-2 * s3 + 3 * s2) * X[k + 1] + (s3 - s2) * h * m[k + 1];
-    };
-    const zones = [...dg.querySelectorAll(".zone")];
-    const items = zones.map((z) => [...z.querySelectorAll("li")]);
-    const BLUE = [31, 79, 168], RED = [200, 16, 46];
-    const mix = (a) => `rgb(${BLUE.map((b, i) => Math.round(b + (RED[i] - b) * a)).join(",")})`;
-    const back = (u) => { const c = 1.7; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
-    let run = 0;
-    const reset = () => {
-      run++;
-      clip.setAttribute("width", 0);
-      dot.setAttribute("r", 0);
-      halo.style.opacity = 0;
-      dg.classList.remove("care-gap");
-      zones.forEach((z) => z.classList.remove("on", "now"));
-      items.flat().forEach((li) => li.classList.remove("on"));
-    };
-    reset();
-
-    const play = () => {
-      const me = ++run;
-      const s = svg.getBoundingClientRect().width / 792 || 1;
-      const R = dg.closest(".dg-narrow") ? 5 / s : 6;
-      // what happens where: [x reached or time passed, action], once each
-      const at = [
-        [{ t: 0.15 * F }, () => zones[0].classList.add("on", "now")],
-        ...items[0].map((li, i) => [{ t: (0.55 + i * 0.12) * F }, () => li.classList.add("on")]),
-        [{ x: 175 }, () => zones[1].classList.add("on", "now")],
-        [{ x: 192 }, () => zones[0].classList.remove("now")],
-        ...items[1].slice(0, 3).map((li, i) => [{ x: 235 + i * 50 }, () => li.classList.add("on")]),
-        [{ t: 2.6 * F }, () => items[1][3] && items[1][3].classList.add("on")],
-        [{ t: 2.8 * F }, () => dg.classList.add("care-gap")],
-        [{ x: 588 }, () => zones[2].classList.add("on", "now")],
-        [{ x: 602 }, () => zones[1].classList.remove("now")],
-        ...items[2].map((li, i) => [{ x: 655 + i * 45 }, () => li.classList.add("on")]),
-        [{ t: 5.4 * F }, () => zones[2].classList.remove("now")],
-      ];
-      const t0 = performance.now();
-      const frame = (now) => {
-        if (me !== run) return;
-        const t = (now - t0) / 1000;
-        const x = xAt(t), y = yAt(x);
-        for (let i = 0; i < at.length; i++) {
-          const [w, fn] = at[i];
-          if (fn && (w.t != null ? t >= w.t : x >= w.x && t > T[0])) { fn(); at[i][1] = null; }
-        }
-        clip.setAttribute("width", (x + 1).toFixed(1));
-        const pop = t < 0.3 * F ? 0 : back(Math.min(1, (t - 0.3 * F) / (0.4 * F)));
-        const red = Math.max(0, Math.min(1, (y - 148) / 20));
-        dot.setAttribute("cx", x.toFixed(2)); dot.setAttribute("cy", y.toFixed(2));
-        dot.setAttribute("r", (R * pop).toFixed(2));
-        dot.setAttribute("fill", mix(red * red * (3 - 2 * red)));
-        // one slow ring out from the dot while it waits at the bottom
-        const ph = (t - 2.65 * F) / (0.75 * F);
-        halo.setAttribute("cx", x.toFixed(2)); halo.setAttribute("cy", y.toFixed(2));
-        if (ph > 0 && ph < 1) {
-          halo.setAttribute("r", (R * (1 + 2.2 * ph)).toFixed(2));
-          halo.setAttribute("fill", mix(1));
-          halo.style.opacity = (0.32 * (1 - ph)).toFixed(3);
-        } else halo.style.opacity = 0;
-        if (t < 5.5 * F) requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    };
-    return { play, reset };
-  };
-
-  const test = (dg) => {
-    const faces = [...dg.querySelectorAll(".faces i")];
-    const tasks = [...dg.querySelectorAll(".tasks div")];
-    const rows = [...dg.querySelectorAll(".r")];
-    const reset = () => {
-      faces.forEach((f) => f.classList.remove("on", "bob"));
-      tasks.forEach((tk) => tk.classList.remove("on", "done"));
-      rows.forEach((r) => {
-        r.classList.remove("on");
-        r.querySelectorAll(".dots i").forEach((dt) => dt.classList.remove("on"));
-        const em = r.querySelector("em");
-        if (em) { em.textContent = "1 of 5"; em.classList.remove("on", "full"); }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".flow").forEach((f) => {
+    const caps = [...f.querySelectorAll(".flow__cap > li")];
+    const ms = (f.dataset.ms || "3400").split(",").map(Number);
+    f.querySelectorAll("[data-burst]").forEach((h) => {
+      const n = +h.dataset.burst, far = +h.dataset.far;
+      for (let k = 0; k < n; k++) {
+        const s = document.createElement("s");
+        s.style.cssText = `--a:${Math.round((k + Math.random() * .7) / n * 360)}deg;--r:${Math.round(far * (.55 + Math.random() * .45))}px;--z:${(2 + Math.random() * 3).toFixed(1)}px;--h:${k % 3}`;
+        h.append(s);
+      }
+    });
+    const nav = document.createElement("div");
+    nav.className = "flow__nav";
+    let i = 0, seen = false, paused = reduce, timers = [], btn = null;
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const later = (fn, t) => timers.push(setTimeout(fn, t));
+    const bars = caps.map((li, k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Step " + (k + 1) + ": " + li.querySelector("b").textContent);
+      b.addEventListener("click", () => {
+        if (!paused && btn) btn.click();
+        clear(); f.classList.remove("is-reset");
+        show(k); restart(); f.classList.remove("is-frozen");
+      });
+      nav.append(b);
+      return b;
+    });
+    const show = (k) => {
+      i = k;
+      f.dataset.step = k + 1;
+      f.style.setProperty("--ms", (ms[k] || ms[0]) + "ms");
+      caps.forEach((c, n) => c.classList.toggle("is-on", n === k));
+      bars.forEach((b, n) => {
+        b.classList.toggle("is-on", n === k);
+        if (n === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
       });
     };
-    reset();
-    faces.forEach((f) => f.addEventListener("animationend", () => f.classList.remove("bob")));
-    const play = () => {
-      faces.forEach((f, i) => later(dg, 0.55 + i * 0.09, () => f.classList.add("on")));
-      tasks.forEach((tk, i) => {
-        later(dg, 0.95 + i * 0.12, () => tk.classList.add("on"));
-        later(dg, 1.4 + i * 0.25, () => tk.classList.add("done"));
-      });
-      rows.forEach((r, k) => {
-        const t = 2.1 + k * 0.85, dots = [...r.querySelectorAll(".dots i")], em = r.querySelector(".dots em");
-        later(dg, t, () => r.classList.add("on"));
-        // a dot marked .no is a tester who didn't: it stays empty, their face
-        // doesn't bob and the count skips them (4 of 5)
-        dots.forEach((dt, j) => later(dg, t + 0.3 + j * 0.11, () => {
-          const yes = !dt.classList.contains("no");
-          if (yes) dt.classList.add("on");
-          const f = faces[j];
-          if (f && yes) { f.classList.remove("bob"); void f.offsetWidth; f.classList.add("bob"); }
-          if (em) {
-            em.textContent = `${dots.slice(0, j + 1).filter((d) => !d.classList.contains("no")).length} of ${dots.length}`;
-            em.classList.add("on");
-            if (j === dots.length - 1) em.classList.add("full");
-          }
-        }));
-      });
+    const restart = () => { f.classList.add("no-t"); void f.offsetWidth; f.classList.remove("no-t"); };
+    const run = () => {
+      clear();
+      f.classList.remove("is-reset", "is-frozen");
+      f.classList.add("is-playing");
+      later(() => {
+        if (i < caps.length - 1) { show(i + 1); run(); return; }
+        f.classList.add("is-reset");                       // fade the picture out
+        later(() => {
+          show(0); restart();                              // back to the start, unseen
+          run();
+        }, 380);
+      }, ms[i] || ms[0]);
     };
-    return { play, reset };
-  };
-
-  dgs.forEach((dg) => {
-    const make = { care, test }[dg.dataset.anim];
-    if (!make) return;
-    dg.classList.add("is-armed");
-    const { play, reset } = make(dg);
-    // plays each time .is-in comes on (the first time it's on screen, and
-    // on every replay, which takes it off and puts it back); taking it off
-    // cancels the run and puts everything back at the start
-    let shown = false;
-    const go = () => {
-      const on = dg.classList.contains("is-in");
-      if (on === shown) return;
-      shown = on;
-      clearLater(dg);
-      if (on) play(); else reset();
-    };
-    const mo = new MutationObserver(go);
-    mo.observe(dg, { attributes: true, attributeFilter: ["class"] });
-    go();
+    const halt = () => { clear(); f.classList.remove("is-playing", "is-reset"); f.classList.add("is-frozen"); };
+    show(0);
+    if (!reduce) f.classList.add("is-frozen");            // hold the first frame until it plays
+    f.querySelector(".flow__in").append(nav);
+    f.classList.add("is-ready");
+    if (reduce) return;
+    new IntersectionObserver(([e]) => {
+      const now = e.intersectionRatio >= .6;
+      if (now === seen) return;
+      seen = now;
+      if (!seen) { halt(); return; }
+      if (!btn) btn = loopToggle(f, () => { paused = true; halt(); },
+        () => { paused = false; show(i); restart(); run(); });
+      if (!paused) { show(i); restart(); run(); }
+    }, { threshold: [0, .6] }).observe(f);
   });
 })();
-
 
 /* ---------- CarePath Outcomes: old screen becomes new (5 Dec 2026, Jay:
    "make the whole of the old screen and the new screen pixel perfect and
