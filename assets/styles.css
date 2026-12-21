@@ -8233,15 +8233,17 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 .flow--trail:not([data-step="1"]) :is(.fl-menu, .fl-pan) { transform: translate(-66px, -42px); transition: opacity .2s ease, transform .54s cubic-bezier(.35,0,.1,1); }
 .flow--trail[data-step="2"] .fl-feed { transition: opacity .3s ease .06s; animation: fl-arrive .54s cubic-bezier(.35,0,.1,1) backwards; }
 @keyframes fl-arrive { from { transform: translate(66px, 42px); } }
+/* scrolls by top, not transform: Safari only paints the part of a clipped layer that is
+   in view when a transform animation starts, so the lower posts were cut off (21 Dec 2026, Jay) */
 .fl-feed > div { position: absolute; left: 8px; top: -128px; }
 .fl-feed p { position: relative; width: 184px; height: 60px; margin: 0 0 8px; border-radius: 6px; background: rgba(255,255,255,.065); }
 .fl-feed p:nth-child(4) { visibility: hidden; }
 .fl-feed p > i { position: absolute; left: 7px; top: 7px; width: 46px; height: 46px; border-radius: 4px; background: rgba(255,255,255,.07); }
 .fl-feed p > b { position: absolute; left: 63px; top: 18px; width: 84px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); }
 .fl-feed p > b + b { top: 32px; width: 56px; background: rgba(255,255,255,.07); }
-.flow--trail:is([data-step="2"], [data-step="3"]) .fl-feed > div { transform: translateY(-288px); }   /* step 3 too, so it stays put while it fades out */
+.flow--trail:is([data-step="2"], [data-step="3"]) .fl-feed > div { top: -416px; }   /* step 3 too, so it stays put while it fades out */
 .flow--trail[data-step="2"] .fl-feed > div { animation: fl-roll 3.6s linear backwards; }
-@keyframes fl-roll { 0%, 22% { transform: none; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 39%, 44% { transform: translateY(-56px); animation-timing-function: cubic-bezier(.15,.7,.25,1); } 61%, 63% { transform: translateY(-152px); animation-timing-function: cubic-bezier(.15,.7,.25,1); } 86%, 100% { transform: translateY(-288px); } }
+@keyframes fl-roll { 0%, 22% { top: -128px; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 39%, 44% { top: -184px; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 61%, 63% { top: -280px; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 86%, 100% { top: -416px; } }
 .flow--trail[data-step="2"] .fl-ev { transform: translate(68px, -76px); opacity: 0; animation: fl-by 3.6s linear backwards; }
 @keyframes fl-by { 0% { transform: translate(134px, 118px); opacity: 1; animation-timing-function: cubic-bezier(.35,0,.1,1); } 15%, 22% { transform: translate(68px, 76px); opacity: 1; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 39%, 44% { transform: translate(68px, 20px); opacity: 1; animation-timing-function: cubic-bezier(.15,.7,.25,1); } 61%, 100% { transform: translate(68px, -76px); opacity: 0; } }
 .fl-finger { left: 218px; top: 0; z-index: 8; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.28); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.65); opacity: 0; }
@@ -8273,16 +8275,23 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 .flow--trail[data-step="3"] .fl-cur { animation: fl-cur-3 2.1s cubic-bezier(.5,0,.2,1) 1.4s both; }
 @keyframes fl-cur-3 { 0% { opacity: 0; transform: translate(250px, 176px); } 15% { opacity: 1; } 48% { opacity: 1; transform: translate(186px, 144px); } 56% { transform: translate(186px, 144px) scale(.85); } 64%, 80% { opacity: 1; transform: translate(186px, 144px); } 100% { opacity: 0; transform: translate(186px, 144px); } }
 /* 4. the last spots drain, then the stamp slams down */
-@property --fl-s { syntax: "<integer>"; inherits: true; initial-value: 0; }
 .fl-spots { left: 60px; top: 142px; width: 200px; }
-.fl-spots p { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; counter-reset: s var(--fl-s); text-align: center; }
-.fl-spots p::after { content: counter(s) " spots left"; }
+.fl-spots p { line-height: 14px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+/* the number is a strip of real digits moved by top: Safari never redraws a counter()
+   driven by an animated custom property, it jumped from 24 to 0 (21 Dec 2026) */
+.flow__stage .fl-num { position: relative; display: inline-block; width: .65em; height: 14px; overflow: hidden; text-align: right; vertical-align: top; font-variant-numeric: tabular-nums; }
+.fl-num i { position: absolute; right: 0; top: -336px; font-style: normal; }
+.flow__stage :is(.fl-num, .fl-roll) u { display: block; height: 14px; line-height: 14px; text-decoration: none; }   /* exact rows: Safari rounds the line height of plain lines, and the digits drift */
+.flow--trail[data-step="4"] .fl-num i { animation: fl-num 1.7s step-end .6s backwards; }
+.flow--trail[data-step="4"] .fl-num { animation: fl-num-w 1.7s step-end .6s backwards; }   /* one digit wide from 9 down, so the line stays centred */
+@keyframes fl-num-w { 0% { width: 1.3em; } 75.7% { width: .65em; } }
+@keyframes fl-num { 0% { top: 0; } 14.4% { top: -14px; } 24.7% { top: -28px; } 31.8% { top: -42px; } 37.5% { top: -56px; } 42.4% { top: -70px; } 46.7% { top: -84px; } 50.7% { top: -98px; } 54.4% { top: -112px; } 57.9% { top: -126px; } 61.2% { top: -140px; } 64.3% { top: -154px; } 67.3% { top: -168px; } 70.2% { top: -182px; } 73% { top: -196px; } 75.7% { top: -210px; } 78.4% { top: -224px; } 81% { top: -238px; } 83.6% { top: -252px; } 86.1% { top: -266px; } 88.6% { top: -280px; } 91.1% { top: -294px; } 93.7% { top: -308px; } 96.2% { top: -322px; } 98.8% { top: -336px; } }
 .fl-spots > span { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
-.fl-spots span i { display: block; height: 100%; border-radius: 3px; background: #ff5a47; transform: scaleX(0); transform-origin: 0 50%; }
+.fl-spots > span i { display: block; height: 100%; border-radius: 3px; background: #ff5a47; transform: scaleX(0); transform-origin: 0 50%; }
 .flow--trail[data-step="4"] .fl-spots { animation: fl-in .3s ease .25s backwards; }
-.flow--trail[data-step="4"] .fl-spots p { --fl-s: 0; color: #ff7a6a; animation: fl-count 1.7s cubic-bezier(.45,0,.75,.6) .6s backwards; }
-@keyframes fl-count { from { --fl-s: 24; color: #f5f5f7; } 60% { color: #ffc95c; } }
-.flow--trail[data-step="4"] .fl-spots span i { animation: fl-drain 1.7s cubic-bezier(.45,0,.75,.6) .6s backwards; }
+.flow--trail[data-step="4"] .fl-spots p { color: #ff7a6a; animation: fl-count 1.7s cubic-bezier(.45,0,.75,.6) .6s backwards; }
+@keyframes fl-count { from { color: #f5f5f7; } 60% { color: #ffc95c; } }
+.flow--trail[data-step="4"] .fl-spots > span i { animation: fl-drain 1.7s cubic-bezier(.45,0,.75,.6) .6s backwards; }
 @keyframes fl-drain { from { transform: none; background: #6fcf8a; } 55% { background: #ffc95c; } }
 .flow--trail[data-step="4"] .fl-ev { transform: translate(68px, 38px) scale(1.2); animation: fl-tremble .12s linear 1.5s 7, fl-hit .5s cubic-bezier(.2,.8,.3,1) 2.62s; }
 @keyframes fl-tremble { 25% { transform: translate(67px, 38.5px) scale(1.2) rotate(-.4deg); } 75% { transform: translate(69px, 37.5px) scale(1.2) rotate(.4deg); } }
@@ -8420,9 +8429,9 @@ html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: o
 .flow--notes[data-step="4"] :is(.fl-prog, .fl-bar) { animation: fl-prog-in .45s cubic-bezier(.2,.8,.2,1) 1.34s backwards; }
 @keyframes fl-prog-in { from { opacity: 0; transform: translateY(8px); } }
 .flow--notes[data-step="4"] .fl-bar i { animation: fl-grow 1.75s linear 1.38s backwards; }
-.flow--notes[data-step="4"] .fl-roll i { animation: fl-count 1.75s linear 1.38s backwards; }
+.flow--notes[data-step="4"] .fl-roll i { animation: fl-tally 1.75s linear 1.38s backwards; }
 @keyframes fl-grow { 0% { transform: translateX(-100%); animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 28.6%, 34.3% { transform: translateX(-80%); animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 62.9%, 68.6% { transform: translateX(-60%); animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 97.1%, 100% { transform: translateX(-40%); } }
-@keyframes fl-count { 0%, 34.3% { transform: none; animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 57.1%, 68.6% { transform: translateY(-14px); animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 91.4%, 100% { transform: translateY(-28px); } }
+@keyframes fl-tally { 0%, 34.3% { transform: none; animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 57.1%, 68.6% { transform: translateY(-14px); animation-timing-function: cubic-bezier(.3,1.25,.45,1); } 91.4%, 100% { transform: translateY(-28px); } }
 
 @media (prefers-reduced-motion: reduce) { .flow--notes[data-step="1"] .fl-nt { animation: none; } }
 /* CarePath: one dot along the line of support */
