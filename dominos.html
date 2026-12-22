@@ -22,8 +22,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
   <script>/* arriving from a link on this site: the content waits hidden until the page has fully loaded, then fades in at once (20 Dec 2026) */try{var t=+sessionStorage.ptNav;if(t&&Date.now()-t<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("pt-in");setTimeout(function(){r.classList.remove("pt-in")},5000)}sessionStorage.removeItem("ptNav")}catch(e){}</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261224p" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261225e" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
 </head>
 <body class="page-side">
@@ -64,9 +65,9 @@
       </div>
     </header>
     <section class="shell section--first side" id="showcase">
-      <figure class="side-fig side-fig--lead reveal" data-delay="1">
-        <img src="assets/side/dominos/flow-2.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four screens: home with reorder, the menu, customising a pepperoni pizza, and the bag with points earned.">
-        <figcaption class="cs-image__caption">Browse and order: home, menu, customise, bag</figcaption>
+      <figure class="side-fig side-fig--lead side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/dominos/flow-2.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four screens: home with reorder, the menu, customising a pepperoni pizza, and the bag with points earned."></div>
+        <figcaption class="cs-image__caption">Browse and order: home, menu, customise, bag<span class="side-swipe__hint">Swipe to view more</span></figcaption>
       </figure>
     </section>
     <section class="shell section--roomy side" id="problem">
@@ -99,8 +100,8 @@
           <cite>App Store review</cite>
         </blockquote>
       </div>
-      <figure class="side-fig reveal" data-delay="1">
-        <img src="assets/side/dominos/before.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Three screens from the current Domino&rsquo;s app: the Pizza Profile sign-in, a cart with checkout, and Piece of the Pie Rewards.">
+      <figure class="side-fig side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/dominos/before.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Three screens from the current Domino&rsquo;s app: the Pizza Profile sign-in, a cart with checkout, and Piece of the Pie Rewards."></div>
         <figcaption class="cs-image__caption">The app before: sign in, cart and rewards</figcaption>
       </figure>
     </section>
@@ -125,16 +126,16 @@
         </div>
       </div>
       <div class="side-grid side-grid--1">
-      <figure class="side-fig  reveal" data-delay="1">
-        <img src="assets/side/dominos/flow-1.webp" width="1800" height="1081" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Splash, welcome with Apple and Google sign-in, sign in with a passkey, and the design system with colour contrast, type scale and spacing.">
+      <figure class="side-fig side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/dominos/flow-1.webp" width="1800" height="1081" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Splash, welcome with Apple and Google sign-in, sign in with a passkey, and the design system with colour contrast, type scale and spacing."></div>
         <figcaption class="cs-image__caption">Onboarding and the design system</figcaption>
       </figure>
-      <figure class="side-fig  reveal" data-delay="1">
-        <img src="assets/side/dominos/flow-3.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Checkout with Apple Pay, order confirmed, live tracking on a map, and a Live Activity on the Lock Screen.">
+      <figure class="side-fig side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/dominos/flow-3.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Checkout with Apple Pay, order confirmed, live tracking on a map, and a Live Activity on the Lock Screen."></div>
         <figcaption class="cs-image__caption">Checkout, live tracking and the Lock Screen</figcaption>
       </figure>
-      <figure class="side-fig  reveal" data-delay="1">
-        <img src="assets/side/dominos/flow-4.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Rewards with a points ring, deals, account, and order history with reorder buttons.">
+      <figure class="side-fig side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/dominos/flow-4.webp" width="1800" height="984" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Rewards with a points ring, deals, account, and order history with reorder buttons."></div>
         <figcaption class="cs-image__caption">Rewards, deals, account and order history</figcaption>
       </figure>
       </div>
@@ -156,6 +157,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div></div>
   </footer>
 
-  <script src="assets/main.js?v=20261224c"></script>
+  <script src="assets/main.js?v=20261225a"></script>
 </body>
 </html>

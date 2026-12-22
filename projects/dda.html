@@ -20,8 +20,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
   <script>/* arriving from a link on this site: the content waits hidden until the page has fully loaded, then fades in at once (20 Dec 2026) */try{var t=+sessionStorage.ptNav;if(t&&Date.now()-t<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("pt-in");setTimeout(function(){r.classList.remove("pt-in")},5000)}sessionStorage.removeItem("ptNav")}catch(e){}</script>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261224p" />
+  <link rel="stylesheet" href="../assets/styles.css?v=20261225e" />
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
 <noscript><style>.dg *, .dg *::before, .dg *::after { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } .dg--spot .sp-live__bar { clip-path: none !important; }</style></noscript>
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
   <style>html { background: #0b0c0f; color-scheme: dark; }</style>  <!-- dark from the first frame -->
@@ -92,9 +93,9 @@
     <section class="shell section--first" id="overview" data-section>
       <!-- Load-in loop: the home page comes in with the new line motion, holds, then fades quickly back to the start. -->
       <figure class="cs-image cs-image--shot cs-image--site reveal">
-        <video src="../assets/dda/00-site-loop.mp4?v=2" poster="../assets/dda/00-site-loop.jpg?v=2"
+        <video src="../assets/dda/00-site-loop.mp4?v=3" poster="../assets/dda/00-site-loop.jpg?v=3"
                width="1440" height="1024" autoplay muted loop playsinline preload="auto"
-               aria-label="The Young Designers homepage loading in on deep red: grid lines draw in, the YOUNG DESIGNERS title slides in, and the year images, all nominees tile and Info button come into place, then it fades back to the start."></video>
+               aria-label="The Young Designers homepage loading in on deep red: the grid lines grow in and land together, the YOUNG DESIGNERS title rises in letter by letter, and the year images, all nominees tile and Info button settle into place, then it fades back to the start."></video>
       </figure>
     </section>
 
@@ -243,12 +244,12 @@
         </div>
         <div class="cs-story">
           <div class="cs-story__text">
-            <h3>Hovering a year plays its nominees.</h3>
-            <p>Each year enlarges and plays a clip of every nominee&rsquo;s project before you click.</p>
+            <h3>Hovering a year brings in its nominees.</h3>
+            <p>Each year&rsquo;s three nominees fade in as you move along the years, so you can browse before you click.</p>
           </div>
           <figure class="cs-image">
             <div class="cs-frame cs-frame--site cs-frame--desktop">
-              <video data-src="../assets/dda/05-year-hover.mp4" data-loop poster="../assets/dda/05-year-hover.jpg" width="1440" height="1024" muted loop playsinline preload="none" aria-label="Nominees by year page: hovering each year lifts its column and enlarges it to show three nominee project images, ending on 2023."></video>
+              <video data-src="../assets/dda/05-year-hover.mp4?v=2" data-loop poster="../assets/dda/05-year-hover.jpg?v=2" width="1440" height="1024" muted loop playsinline preload="none" aria-label="Nominees by year page: the pointer moves along the year tabs, and each year&rsquo;s three nominee cards fade in, from 2021 to 2023."></video>
             </div>
           </figure>
         </div>
@@ -262,12 +263,12 @@
           <h2>Three posters, one working site.</h2>
           <p>Most of the site leads to the nominees, each with a biography and two projects, alongside the nine-day schedule and the category&rsquo;s history.</p>
         </div>
-        <!-- Walkthrough exported from Figma Motion (Portfolio file, "DDA walkthrough video" page). -->
+        <!-- Walkthrough rebuilt in HTML from the Portfolio file's "DDA · Walkthrough" screens and rendered at 60fps. -->
         <figure class="cs-image">
           <div class="cs-frame cs-frame--site cs-frame--desktop">
-            <video src="../assets/dda/walkthrough.mp4?v=2" poster="../assets/dda/walkthrough-poster.jpg?v=2"
+            <video src="../assets/dda/walkthrough.mp4?v=3" poster="../assets/dda/walkthrough-poster.jpg?v=3"
                    width="1440" height="1024" controls muted playsinline preload="none"
-                   aria-label="Microsite walkthrough: the home page grid, hovering year and nominee tiles, a nominee page, the list of all nominees, and the information pages with the category history, ending on a closing screen."></video>
+                   aria-label="Microsite walkthrough: the home page grid builds in, the pointer hovers all nominees and opens 2021, moves through the 2021 to 2023 nominees and opens Dae Uk Kim&rsquo;s page, then returns home for the list of all nominees, opens the information page and its category history, and ends on a closing screen."></video>
           </div>
         </figure>
       </div>
@@ -296,6 +297,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div></div>
   </footer>
 
-  <script src="../assets/main.js?v=20261224c"></script>
+  <script src="../assets/main.js?v=20261225a"></script>
 </body>
 </html>

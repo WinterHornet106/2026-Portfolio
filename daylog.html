@@ -22,8 +22,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
   <script>/* arriving from a link on this site: the content waits hidden until the page has fully loaded, then fades in at once (20 Dec 2026) */try{var t=+sessionStorage.ptNav;if(t&&Date.now()-t<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("pt-in");setTimeout(function(){r.classList.remove("pt-in")},5000)}sessionStorage.removeItem("ptNav")}catch(e){}</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261224p" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261225e" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
 </head>
 <body class="page-side">
@@ -64,9 +65,9 @@
       </div>
     </header>
     <section class="shell section--first side" id="showcase">
-      <figure class="side-fig side-fig--lead reveal" data-delay="1">
-        <img src="assets/side/daylog/screens-a.webp" width="1800" height="918" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four Journo screens: welcome, choosing a circle, creating Sunday Club with an invite code, and the home feed.">
-        <figcaption class="cs-image__caption">Welcome, your circle, invite friends, home feed</figcaption>
+      <figure class="side-fig side-fig--lead side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/daylog/screens-a.webp" width="1800" height="918" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four Journo screens: welcome, choosing a circle, creating Sunday Club with an invite code, and the home feed."></div>
+        <figcaption class="cs-image__caption">Welcome, your circle, invite friends, home feed<span class="side-swipe__hint">Swipe to view more</span></figcaption>
       </figure>
     </section>
     <section class="shell section--roomy side" id="idea">
@@ -85,8 +86,8 @@
           <p>The archive shows the days you felt like writing, not the ones you missed.</p>
         </div>
       </div>
-      <figure class="side-fig  reveal" data-delay="1">
-        <img src="assets/side/daylog/screens-b.webp" width="1800" height="918" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four more screens: compose an entry, an entry with replies, the archive calendar, and a profile.">
+      <figure class="side-fig side-swipe reveal" data-delay="1">
+        <div class="side-swipe__track"><img src="assets/side/daylog/screens-b.webp" width="1800" height="918" loading="lazy" decoding="async" data-zoom data-cursor-label="Enlarge" alt="Four more screens: compose an entry, an entry with replies, the archive calendar, and a profile."></div>
         <figcaption class="cs-image__caption">Compose, entry detail, archive, profile</figcaption>
       </figure>
     </section>
@@ -107,6 +108,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div></div>
   </footer>
 
-  <script src="assets/main.js?v=20261224c"></script>
+  <script src="assets/main.js?v=20261225a"></script>
 </body>
 </html>

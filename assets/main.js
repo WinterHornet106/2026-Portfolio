@@ -2302,8 +2302,14 @@
         beam.style.willChange = "transform";
         if (!raf) raf = requestAnimationFrame(tick);
       }, 150);
-      if (document.readyState === "complete") go();
-      else addEventListener("load", go, { once: true });
+      // Not held up by pictures (21 Dec 2026, mobile audit): on a slow phone
+      // the load event came seconds after the page was ready, and the heading
+      // waits for this lamp. So: when everything has loaded, or 0.2s after
+      // this script runs, whichever is first.
+      let gone = false;
+      const once = () => { if (!gone) { gone = true; go(); } };
+      if (document.readyState === "complete") once();
+      else { addEventListener("load", once, { once: true }); setTimeout(once, 200); }
     }
     // under the peel, the air stirs when the page is handed over, not before
     if (waitForPeel) {

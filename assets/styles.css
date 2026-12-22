@@ -7865,7 +7865,7 @@ body.page-home .hero > .hero__lead {
   grid-area: lead; align-self: end; margin: 0 !important;
   max-width: none !important;
   font-size: clamp(2.25rem, .9rem + 3.4vw, 4.25rem) !important;
-  font-weight: 300 !important; line-height: 1.04 !important; letter-spacing: -.025em !important;
+  font-weight: 350 !important; line-height: 1.04 !important; letter-spacing: -.025em !important;
 }
 body.page-home .hero__lead .hero__rest { display: block; text-wrap: pretty; }
 body.page-home .hero > .hero__sub { grid-area: tag; align-self: start; margin: 0 !important; padding-top: .9em; }
@@ -7881,7 +7881,7 @@ body.page-home #work .projects {
 body.page-home #work .proj--lead { grid-column: auto; }
 body.page-home #work .proj:nth-child(-n+2) .proj__img { aspect-ratio: auto; height: calc((100cqw - 16px) * 2 / 3 * 10 / 16); }
 body.page-home #work .proj:nth-child(3) { grid-column: 1 / -1; }
-body.page-home #work .proj:nth-child(3) .proj__img { aspect-ratio: 1.9; }
+body.page-home #work .proj:nth-child(3) .proj__img { aspect-ratio: 2.2; }
 body.page-home #work .proj__img > img { object-position: 50% 46%; }
 body.page-home #work .proj__img > :is(.proj__no, .proj__yr) {
   position: absolute; top: 12px; z-index: 2;
@@ -8508,3 +8508,58 @@ html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { order: -1; fle
   html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { padding: 0 0 32px !important; }
   .cs-carousel__slide > .cs-story__text { padding-right: 0; }
 }
+
+/* ---------- Mobile audit fixes (21 Dec 2026, Jay: "fix all") ----------
+   Before: .verbose-backup/before-mobile-audit/ */
+
+/* Home's video cards take their still from here, not from poster=, so each
+   screen size downloads only the one it shows. */
+#work .proj__img > video.proj__vid--card { background: #0a1426 url("carepath/00-poster-card.webp") 50% / cover no-repeat; }
+#work .proj__img > video.proj__vid--dda { background: #e1e1e1 url("dda/00-poster.webp?v=2") 50% / cover no-repeat; }
+@media (max-width: 720px) {
+  #work .proj__img > video.proj__vid--card { background-image: none; }
+  #work .proj__img > video.proj__vid--wide { background: #0a1426 url("carepath/00-poster-wide.webp") 50% / cover no-repeat; }
+  #work .proj__img > video.proj__vid--dda { background-image: url("dda/00-poster-phone.webp?v=2"); }
+}
+
+/* Side projects on phones: a picture of three or four app screens scrolls
+   sideways at a readable height; a pair of screens trims its empty backdrop. */
+.side-swipe__hint { display: none; }
+@media (max-width: 640px) {
+  .side-grid > .side-fig { min-width: 0; }
+  .side-swipe__track {
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+  }
+  .side-swipe__track::-webkit-scrollbar { display: none; }
+  .side-swipe__track > img { width: auto; height: 420px; max-width: none; }
+  .side-swipe__hint { display: block; margin-top: 2px; color: var(--ink-3); }
+  .side-swipe > .zoom-btn { display: none; }   /* it would cover a screen; tapping the picture opens it */
+  .side-fig--pair > img { aspect-ratio: 347 / 330; object-fit: cover; }
+}
+
+/* Touch: at least 44px to hit, without anything looking bigger */
+@media (max-width: 720px) {
+  .has-island .nav__toggle::before { content: ""; position: absolute; inset: -5px -6px; }
+}
+@media (pointer: coarse) {
+  .flow__nav { gap: 0; margin: 2px 0 -20px -3px; }
+  .flow__nav button { width: 44px; height: 44px; }
+  .flow__nav button::before, .flow__nav button::after { left: 3px; right: 3px; top: 21px; }
+  .cs-carousel[data-nav="story"] .cs-carousel__dots { padding: 0; }
+  .cs-carousel[data-nav="story"] .cs-carousel__dot { width: 44px; }
+  .cs-carousel[data-nav="story"] .cs-carousel__dot[aria-current="true"] { width: 64px; }
+  .cs-ask a, main .ulink { position: relative; }
+  .cs-ask a::before { content: ""; position: absolute; inset: -13px -8px; }
+  main .ulink::before { content: ""; position: absolute; inset: -9px -6px; }
+  .contact-cols .list a { padding: 12px 0; }
+  .contact-cols .list a::before { content: none; }
+  .fidget__packs .fidget__pack { position: relative; }
+  .fidget__packs .fidget__pack::before { content: ""; position: absolute; inset: -5px 0; }
+}
+
+/* About's facts: a clear gap between the longest label and its value */
+@media (max-width: 720px) { .page-about .kv-table { column-gap: var(--s-4); } }
+
+/* Home: the small text round the headline is as light as the headline (22 Dec 2026, Jay) */
+html body.page-home .hero :is(.hero__tag, .hero__status, .hero__status *, .hero__id, .hero__id *, .hero__links, .hero__links *) { font-weight: 300; }
