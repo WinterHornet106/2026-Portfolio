@@ -1404,10 +1404,10 @@
         const LINE = 1.15, T = t - 0.75;                  // the scroll has unrolled
         if (T < 0) return null;
         const n = Math.floor(T / LINE), f = T / LINE - n, row = n % 4;
-        const j = f * 5, step = Math.min(1, (Math.floor(j) + E.inOut(clamp((j % 1) * 2.2, 0, 1))) / 4);
+        const hop = (at) => E.inOut(clamp((f - at) / 0.1, 0, 1)), step = (hop(0.24) + hop(0.52)) / 2;   // two small jumps a line (Jay)
         const back = E.inOut(clamp((f - 0.82) / 0.18, 0, 1));
-        const down = (r) => 0.05 - 0.13 * r;
-        return { look: 0.46 * step * (1 - back), perk: down(row) + (down((row + 1) % 4) - down(row)) * back };
+        const down = (r) => -1 - 0.14 * r;            // looking down at it, a little lower each line
+        return { look: 0.3 * step * (1 - back), perk: down(row) + (down((row + 1) % 4) - down(row)) * back };
       },
       // a look down at the tie as he straightens it, then up, pleased
       resume: (t) => track((t % 3) * 1000, { perk: 0.1, lid: 0.3, look: 0 }, [[300, 200, { perk: -0.5, lid: 0.42 }], [1250, 260, { perk: 0.3, lid: 0.16 }], [2100, 90, { lid: 1 }], [2210, 160, { lid: 0.3 }], [2500, 350, { perk: 0.1 }]]),
@@ -1429,7 +1429,7 @@
         place(parts.brush, at(140, 340), -64 - 8 * dab, 580 - 10 * Math.abs(dab), -9 - 9 * dab, -80, 60);
       },
       about: (at, t) => {
-        place(parts.scroll, at(0, 320), -92, 432 + 4 * Math.sin(t * 2.2), 1.2 * Math.sin(t * 1.7), -70, 70);
+        place(parts.scroll, at(0, 320), -2, 530 + 4 * Math.sin(t * 2.2), 1.2 * Math.sin(t * 1.7), -70, 70);
         const u = E.inOut(clamp((t - 0.2) / 0.5, 0, 1)), y = -100 + 254 * u;   // it unrolls downward
         parts.paper.setAttribute("d", D([flat(-126, -146, 0), flat(126, -146, 0), flat(126, y, 0), flat(-126, y, 0)]));
         parts.roll.setAttribute("transform", `translate(${flat(0, y, 0).map((v) => v.toFixed(1)).join(" ")})`);
@@ -1444,7 +1444,7 @@
       },
       contact: (at, t) => {
         const k = at(0, 340);
-        place(parts.phone, k, -36, 430 + 4 * Math.sin(t * 2.1), 1.2 * Math.sin(t * 1.6), -90, 80);
+        place(parts.phone, k, -64, 430 + 4 * Math.sin(t * 2.1), 1.2 * Math.sin(t * 1.6), -90, 80);
         // the screen's light on him, up a beat after the phone. He's scrolling a
         // feed: each post has its own brightness and some are dark, and the
         // light shivers a little all along (small, so it never strobes)
@@ -1548,7 +1548,7 @@
         // (eyes stay left, the way he's drawn: what he holds is on that side)
         const FACE = {
           work: { look: 0, lid: 0.28, perk: 0.15, wide: 0, tilt: 1.6, straw: 2 },        // eyes on the brush
-          about: { look: 0, lid: 0.3, perk: -0.3, wide: 0, tilt: 1.2, straw: 1.5 },      // reading
+          about: { look: 0, lid: 0.38, perk: -1, wide: 0, tilt: 1.2, straw: 1.5 },      // reading
           resume: { look: 0, lid: 0.3, perk: 0.1, wide: 0, tilt: 0, straw: 0 },          // composed
           contact: { look: 0, lid: 0.22, perk: -0.15, wide: 0.1, tilt: -2, straw: -2 },  // leaning into the screen
           toy: { look: 0, lid: 0, perk: 0.4, wide: 0.35, tilt: 1.2, straw: 1.2 },        // delighted
@@ -2236,7 +2236,7 @@
     let rodY = 0, rodV = 0, raf = 0, last = 0, acc = 0;
     const STRENGTH = 12000, SNAP = 1.1;     // cord's safe pull, and seconds over it
     const UP = -270 - DROP, LOWER_W = 5.5;         // new lamp starts this far up; its spring
-    const TUG = 260, PULL = 4400;           // leaving: a tug down, then pulled up (out of view in about 0.45s)
+    const TUG = 340, PULL = 9600;           // leaving: a tug down, then pulled up (out of view in about 0.3s)
     let mode = "hang";                      // hang, gone (broken off), lower (new one), up (leaving)
     let strain = 0, turns = 0, pull = 0;    // wear on this cord
     let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
@@ -2609,7 +2609,7 @@
         mode = "up"; dropV = TUG;
         beam.style.willChange = "transform";
         fades = [beam, room.querySelector(".lamp-halo")].map((el) =>
-          el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 300, delay: 90, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }));
+          el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 190, delay: 50, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }));
         if (!raf) raf = requestAnimationFrame(tick);
       });
     }
@@ -3559,7 +3559,7 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = document.body.matches(".page-side") ? 540 : 460, LEAVE_MS = 400, MENU_MS = 600;   // the fold eases for 400ms; the page changes at 460               // the menu close morph ends at 560ms; the fold starts only after it
+    const SHUT_MS = document.body.matches(".page-side") ? 340 : 280, LEAVE_MS = 240, MENU_MS = 360;   /* the menu card has all but closed by then; morph() takes over cleanly from there */   // the fold eases for 240ms; the page changes at 280 (400 and 460 until 23 Dec 2026, Jay: too long)               // the menu close morph ends at 560ms; the fold starts only after it
     let leaving = null, menuWasOpen = false;
     // whether the phone menu was open before this click (its own link-tap
     // handler closes it before the click reaches the island)
@@ -6186,7 +6186,7 @@ document.querySelectorAll("[data-month]").forEach((el) => {
   const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lamp = document.body.matches(".page-side");   // the Playground and its projects: the lamp goes up first
-  const OUT = lamp ? 540 : 220;
+  const OUT = lamp ? 340 : 140;
   let going = false;
   document.addEventListener("page:leave", (e) => root.classList.add("pt-out", ...(e.detail === "nav" ? ["pt-nav"] : [])));
   document.addEventListener("click", (e) => {
@@ -6208,7 +6208,7 @@ document.querySelectorAll("[data-month]").forEach((el) => {
   });
   const show = () => requestAnimationFrame(() => requestAnimationFrame(() => {
     root.classList.add("pt-ready");
-    setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 400);
+    setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 500);
   }));
   // back to a page kept in memory: fade it in again
   addEventListener("pageshow", (e) => {
