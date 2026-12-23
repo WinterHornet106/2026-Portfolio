@@ -571,6 +571,8 @@ Jay is a product/interaction designer, not primarily an engineer. Explain techni
 
 **The whole screen fades between pages (23 Dec 2026, Jay: "the backdrop also has to").** The page-change fade (20 Dec) used to leave the liquid sky and the lamp in place; now every child of `body` except the nav and cursor fades out (0.2s, page changes at 220ms; 0.36s for nav links, `pt-nav`) and back in (0.32s once loaded), over the bare #0b0c0f. Lamp pages fade their dark room in straight away and the content still waits for the lamp; leaving one, its lamp goes up instead of fading. Back to a kept page fades in too. This replaces "Nav and sky don't fade" and the 0.16s. Before: `.verbose-backup/main-before-screen-fade.js`, `styles-before-screen-fade.css`.
 
+**Home's Socials corner (23 Dec 2026, Jay).** LinkedIn and Email are 7px apart (was 14) so they read as one line; still right-aligned under "Socials" (left-aligning the block was tried and undone the same day). Before: `.verbose-backup/styles-before-socials-align.css`.
+
 **Footer game tried and removed** (16 Nov 2026): a rock, paper, scissors game against a live Hojicha in the footer was built and Jay didn't like it; it's gone. Don't bring it back.
 
 **Name on the site:** Jay renamed Switch Fidget to "Digital Macro Switch" for the portfolio (16 Nov 2026); every visible mention on `side-projects.html`, `switch-fidget.html` and `hojicha.html` uses it. The page file stays `switch-fidget.html`, and the app itself is still Switch Fidget (its folder, bundle id and README). Likewise the Hojicha project is titled "Hojicha Mascot" (card, H1, page title, link previews, the next-project link); the character is still just "Hojicha" in running text and labels.

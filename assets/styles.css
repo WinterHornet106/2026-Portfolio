@@ -8522,3 +8522,8 @@ html body.page-home .hero :is(.hero__tag, .hero__status, .hero__status *, .hero_
    pulled up, a touch after the tug, then the page changes at 0.54s (main.js). */
 html.pt-out body.page-side > :not(.nav, .cursor, .cursor-trail, .lamp-room) { transition: opacity .3s .09s cubic-bezier(.4,0,1,1) !important; }
 html.pt-out body.page-side > .lamp-room { opacity: 1 !important; transition: none !important; }   /* the lamp goes up instead */
+
+/* Home's right corner (23 Dec 2026, Jay: "the spacing between linkedin and
+   email"): right-aligned as before, the two links closer so they read as one
+   line under "Socials". Left-aligning the block was tried and undone. */
+.home-top__links { gap: 7px; }
