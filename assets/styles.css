@@ -5974,11 +5974,11 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
   transform-origin: var(--bloom-o, 50% 50%);
   background: var(--glass-fill); box-shadow: var(--glass-inner), var(--glass-drop);
   -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
-  animation: bubble-grow 1.1s linear both;
+  animation: bubble-grow .8s linear both;
 }
 .nav.has-island.is-seed.is-formed .nav__island::after {
   transform-origin: var(--bloom-o, 50% 50%);
-  animation: bubble-grow 1.1s linear both;
+  animation: bubble-grow .8s linear both;
 }
 @keyframes bubble-grow {
   0%   { opacity: 0; transform: scale(calc(var(--drop-x, .8) * .3), .3); border-radius: 50%; animation-timing-function: cubic-bezier(.3,.6,.35,1); }
@@ -8492,3 +8492,22 @@ html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { order: -1; fle
 
 /* Home: the small text round the headline is as light as the headline (22 Dec 2026, Jay) */
 html body.page-home .hero :is(.hero__tag, .hero__status, .hero__status *, .hero__id, .hero__id *, .hero__links, .hero__links *) { font-weight: 300; }
+
+/* ---------- The island unfurls a quarter second slower after the intro
+   (23 Dec 2026, Jay) ----------
+   1.8s on wide screens (was 1.2), 1.1s on phones (was 0.65), same spring: it
+   does most of its widening in the first 40%, so the part you see takes about
+   a quarter second longer (half was too slow). The links' fades stretch with it. main.js passes
+   1850 and 1150 to morph(). */
+.nav__island.is-unfurl { transition-duration: 1.8s !important; animation-duration: 1.8s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__brand { animation-duration: 1.8s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link { animation-duration: 1.1s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(1) { animation-delay: .36s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(2) { animation-delay: .52s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(3) { animation-delay: .68s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(4) { animation-delay: .84s; }
+.nav__island:is(.is-unfurl, .is-unfurling) .nav__link:nth-of-type(5) { animation-delay: 1s; }
+@media (max-width: 720px) {
+  .nav__island.is-unfurl { transition-duration: 1.1s !important; }
+  .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-duration: .6s; animation-delay: .18s; }
+}

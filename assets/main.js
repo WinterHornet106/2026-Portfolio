@@ -2516,7 +2516,7 @@
         !el.matches(".intro, .cursor, .sky, script, .nav") && inView(el) && !items.some((it) => el.contains(it)));
       const navBits = !nav || nav.classList.contains("is-seed") ? [] : [...(nav.querySelector(".nav__island") || nav).children].filter((el) => !(home && el.contains(home)));
       const QUAD = "cubic-bezier(.455, .03, .515, .955)";   // easeInOutQuad
-      const STEP = 150, FADE = 900, RISE = 700, Y = 30;
+      const STEP = 100, FADE = 650, RISE = 550, Y = 30;   // 150 / 900 / 700 until 23 Dec 2026 (Jay: the loading animation is long)
       root.classList.remove("has-intro", "intro-wait");   // same frame as the animations below, so nothing flashes
       const anims = [];
       const fadeUp = (el, i, y) => {
@@ -2545,7 +2545,7 @@
         const grow = () => nav.classList.remove("is-seed", "is-formed");
         // phones only grow a little (logo plus menu button), so theirs is quicker
         const phone = matchMedia("(max-width: 720px)").matches;
-        requestAnimationFrame(() => (nav._morph ? nav._morph(grow, phone ? 700 : 1250, "is-unfurl") : grow()));
+        requestAnimationFrame(() => (nav._morph ? nav._morph(grow, phone ? 1150 : 1850, "is-unfurl") : grow()));
       }
       window.dispatchEvent(new Event("intro:done"));
     };
@@ -2608,17 +2608,17 @@
     // .verbose-backup/main-before-one-click.js.)
     const feelings = {
       last: async (k, from, to) => {
-        await k({ lid: 0.6, perk: -0.45, sip: -22, squash: 0.06 }, 160, E.out);
+        await k({ lid: 0.6, perk: -0.45, sip: -22, squash: 0.06 }, 120, E.out);
         // one long steady draw: the level falls in a single smooth motion
         // while the body slowly sinks into the sip, no gulps or steps
         fig.kick(-0.5);
-        k({ drain: to }, 950, E.inOut);
-        await k({ squash: 0.09, lift: 3, lid: 0.7 }, 950, E.inOut);
-        k({ wide: 0.3, lid: 0, perk: -0.5 }, 160, E.out);  // looks down: all gone?
-        for (const straw of [4, -4, 3, -3, 0]) await k({ straw, sip: -26 }, 60, E.inOut);   // straw rattles round the bottom
-        await k({ squash: -0.03, lift: -6, lid: 0.5, perk: 0, wide: 0, sip: 0 }, 180, E.inOut);   // content sigh
-        await k({ lid: 1 }, 70, E.in);
-        await k({ lid: 0 }, 120, E.out);                  // straight into the crouch from here
+        k({ drain: to }, 650, E.inOut);
+        await k({ squash: 0.09, lift: 3, lid: 0.7 }, 650, E.inOut);
+        k({ wide: 0.3, lid: 0, perk: -0.5 }, 110, E.out);  // looks down: all gone?
+        for (const straw of [4, -3, 0]) await k({ straw, sip: -26 }, 60, E.inOut);   // straw rattles round the bottom
+        await k({ squash: -0.03, lift: -6, lid: 0.5, perk: 0, wide: 0, sip: 0 }, 140, E.inOut);   // content sigh
+        await k({ lid: 1 }, 60, E.in);
+        await k({ lid: 0 }, 90, E.out);                  // straight into the crouch from here
       },
     };
     const order = ["last"];
@@ -2633,7 +2633,7 @@
       const k = (p, ms, ease) => (me === sipTok ? fig.go(p, ms, ease) : Promise.resolve());
       // ease out of whatever he was doing (mid-hop, mid-lean, eyes shut)
       // rather than snapping, then the sip starts from a calm pose
-      await k({ tilt: 0, look: 0, wide: 0, perk: 0, straw: 0, lift: 0, squash: 0, lid: 0, sip: 0 }, 260, E.inOut);
+      await k({ tilt: 0, look: 0, wide: 0, perk: 0, straw: 0, lift: 0, squash: 0, lid: 0, sip: 0 }, 120, E.inOut);
       await feelings[feel](k, from, sips / SIPS);
       if (me !== sipTok) return;                          // a newer click took over
       fig.go({ drain: sips / SIPS }, 200, E.out);        // in case a cut-short sip left it between steps
@@ -2645,7 +2645,7 @@
     // recruiters their first seconds): after a short beat he takes the sip on
     // his own. A click or tap before then just starts it sooner. The intro now
     // plays only on the home page; before: .verbose-backup/main-before-p0.js.
-    setTimeout(() => { if (waiting && !sipping) enter.click(); }, 600);
+    setTimeout(() => { if (waiting && !sipping) enter.click(); }, 250);
     clicked.then(async () => {
       if (!waiting) return;
       waiting = false;
@@ -2670,7 +2670,7 @@
       // Straight up when home is right above him (3 Dec 2026): then it's a
       // jump, not a float (Jay: "looks like he's levitating").
       const up = Math.abs(dx) < Math.abs(dy) * 0.15;
-      const s = b.height / a.height, DUR = up ? 1350 : 1500, N = 90;
+      const s = b.height / a.height, DUR = up ? 1000 : 1200, N = 90;
       // cubic-bezier(x1, y1, x2, y2) as a function of time 0..1
       const bez = (x1, y1, x2, y2) => (t) => {
         let u = t;
@@ -2751,16 +2751,16 @@
         // up a touch, sinks slowly and deeply into his base, eyes narrowing
         // on the target, holds there coiled while he sinks a little more,
         // then pushes off. About 0.85s before he leaves the ground.
-        await fig.go({ look: 0, wide: 0.3, perk: 0.5, lid: 0, straw: 0, sip: 0, squash: -0.035, lift: -10, tilt: 0 }, 260, E.inOut);   // draws himself up
+        await fig.go({ look: 0, wide: 0.3, perk: 0.5, lid: 0, straw: 0, sip: 0, squash: -0.035, lift: -10, tilt: 0 }, 180, E.inOut);   // draws himself up
         fig.kick(-0.5);                                    // the drink settles as he sinks
-        await fig.go({ squash: 0.15, lift: 13, lid: 0.3, wide: 0, perk: 0.55, straw: -3 }, 420, E.inOut);
-        await fig.go({ squash: 0.17, lift: 15 }, 170, E.out);   // coiled
+        await fig.go({ squash: 0.15, lift: 13, lid: 0.3, wide: 0, perk: 0.55, straw: -3 }, 280, E.inOut);
+        await fig.go({ squash: 0.17, lift: 15 }, 100, E.out);   // coiled
         // The push-off, still on the ground: his legs drive him up out of
         // the crouch, speeding up all the way (ease-in), so he leaves the
         // floor at his fastest, already stretched; the flight starts the
         // moment it ends.
         fig.kick(-1.6);                                    // the drink is pressed down
-        await fig.go({ squash: -0.07, lift: 0, lid: 0, wide: 0.35, straw: 3 }, 80, E.in);
+        await fig.go({ squash: -0.07, lift: 0, lid: 0, wide: 0.35, straw: 3 }, 70, E.in);
         // In the air the stretch goes with his speed: largest at take-off,
         // easing off in step as gravity slows him, his own shape at the top.
         fig.go({ squash: 0, straw: 0 }, DUR, (t) => 1 - dragSpeed(t));
@@ -2815,10 +2815,10 @@
         skyFinger(null);
         contactEl.remove(); castEl.remove();
       })();
-      await wait(DUR * 0.6);
+      await wait(DUR * 0.45);
       if (!up) fig.kick(dx < 0 ? -0.5 : 0.5);             // slowing down: the drink runs on a little
       fig.go({ look: 0, wide: 0, perk: 0 }, 400, E.inOut);   // eyes come home
-      // the page starts following now, 0.6 of the way (0.75 until Jay asked
+      // the page starts following now, 0.45 of the way (0.6 until 23 Dec 2026, 0.75 until Jay asked
       // for it a bit earlier, 8 Nov 2026), so it's appearing as the cup settles
       const shown = cascade();
       await flight.finished;
@@ -2833,12 +2833,12 @@
         if (isl.offsetWidth) isl.style.setProperty("--drop-x", (isl.offsetHeight / isl.offsetWidth).toFixed(3));   // squeezes the pill to a round drop
         nav.classList.add("is-formed");
       }
-      const blown = wait(1100);                           // the glass grows round him (1.1s) before the bar comes out of it
+      const blown = wait(800);                            // the glass grows round him (0.8s) before the bar comes out of it
       // landed: its own shadows come back under it, and it fills back up,
       // the pour sloshing the drink (the drop spreads back out into it)
       fig.ground(true);
       fig.kick(0.5);
-      await fig.go({ drain: 0 }, 900, E.inOut);
+      await fig.go({ drain: 0 }, 650, E.inOut);
       await shown;
       await blown;
       end();
