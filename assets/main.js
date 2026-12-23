@@ -1444,7 +1444,7 @@
       },
       contact: (at, t) => {
         const k = at(0, 340);
-        place(parts.phone, k, -88, 430 + 4 * Math.sin(t * 2.1), 1.2 * Math.sin(t * 1.6), -90, 80);
+        place(parts.phone, k, -36, 430 + 4 * Math.sin(t * 2.1), 1.2 * Math.sin(t * 1.6), -90, 80);
         // the screen's light on him, up a beat after the phone. He's scrolling a
         // feed: each post has its own brightness and some are dark, and the
         // light shivers a little all along (small, so it never strobes)
