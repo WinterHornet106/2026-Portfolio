@@ -561,6 +561,8 @@ Jay is a product/interaction designer, not primarily an engineer. Explain techni
 
 **DDA's Looking back decision (23 Dec 2026, Jay).** Labelled "A decision I made." (not "pushed for": the whole team agreed on functional) and now gives the trade-off: the expressive layout was bolder but its headline covered the nominees' photos; the functional grid is a quieter first impression that keeps the work in full view. It used to repeat Highlights.
 
+**Home's corners come in with the page (23 Dec 2026, Jay: "just spawns in").** After the intro, `cascade()` in main.js now also raises and fades `.home-top`'s two corners (Jay Ho / Vancouver, BC and Socials), in step with the first block of the headline (30px, 0.7s and 0.9s, same easing). They have no `.reveal`, so the cascade used to skip them and they popped in. Before: `.verbose-backup/main-before-corner-reveal.js`.
+
 **Footer game tried and removed** (16 Nov 2026): a rock, paper, scissors game against a live Hojicha in the footer was built and Jay didn't like it; it's gone. Don't bring it back.
 
 **Name on the site:** Jay renamed Switch Fidget to "Digital Macro Switch" for the portfolio (16 Nov 2026); every visible mention on `side-projects.html`, `switch-fidget.html` and `hojicha.html` uses it. The page file stays `switch-fidget.html`, and the app itself is still Switch Fidget (its folder, bundle id and README). Likewise the Hojicha project is titled "Hojicha Mascot" (card, H1, page title, link previews, the next-project link); the character is still just "Hojicha" in running text and labels.

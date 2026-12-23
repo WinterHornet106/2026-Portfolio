@@ -2526,6 +2526,8 @@
       };
       navBits.forEach((el) => fadeUp(el, 0, 0));
       rest.forEach((el) => fadeUp(el, 1, 0));
+      // the home page's two top corners rise with the first block (23 Dec 2026, Jay: they just popped in)
+      document.querySelectorAll(".home-top > *").forEach((el) => { if (inView(el)) fadeUp(el, 1, Y); });
       items.forEach((el, i) => fadeUp(el, i + 1, Y));
       return Promise.all(anims.map((x) => x.finished.catch(() => {})));
     };
