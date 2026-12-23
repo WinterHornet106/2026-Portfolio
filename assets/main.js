@@ -3559,7 +3559,7 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = document.body.matches(".page-side") ? 340 : 280, LEAVE_MS = 240, MENU_MS = 360;   /* the menu card has all but closed by then; morph() takes over cleanly from there */   // the fold eases for 240ms; the page changes at 280 (400 and 460 until 23 Dec 2026, Jay: too long)               // the menu close morph ends at 560ms; the fold starts only after it
+    const SHUT_MS = 510, LEAVE_MS = 470, MENU_MS = 360;   /* the menu card has all but closed by then; morph() takes over cleanly from there */   // the fold eases for 470ms; the page changes at 510 (280 and 410 felt too quick, Jay, 23 Dec 2026)               // the menu close morph ends at 560ms; the fold starts only after it
     let leaving = null, menuWasOpen = false;
     // whether the phone menu was open before this click (its own link-tap
     // handler closes it before the click reaches the island)
@@ -6206,10 +6206,25 @@ document.querySelectorAll("[data-month]").forEach((el) => {
     document.dispatchEvent(new Event("page:leave"));
     setTimeout(() => { location.href = url.href; }, OUT);
   });
-  const show = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-    root.classList.add("pt-ready");
-    setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 500);
-  }));
+  // Start only once the page is drawing smoothly: building the sky can hold a
+  // fresh page up for a moment, and a fade begun before that was over by the
+  // time anything showed (a pop). Three quick frames in a row, or 1.5s at most.
+  let shown = false;
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    const t0 = performance.now();
+    let last = t0, good = 0;
+    const wait = () => {
+      const now = performance.now();
+      good = now - last < 40 ? good + 1 : 0;
+      last = now;
+      if (good < 3 && now - t0 < 1500) { requestAnimationFrame(wait); return; }
+      root.classList.add("pt-ready");
+      setTimeout(() => { root.classList.remove("pt-in", "pt-ready", "pt-cold"); shown = false; }, 550);
+    };
+    requestAnimationFrame(wait);
+  };
   // back to a page kept in memory: fade it in again
   addEventListener("pageshow", (e) => {
     going = false;
@@ -6217,10 +6232,12 @@ document.querySelectorAll("[data-month]").forEach((el) => {
     root.classList.remove("pt-out", "pt-nav");
     if (e.persisted && was && !reduce) { root.classList.add("pt-in"); show(); }
   });
+  window.ptRuns = true;                                    // the head script's failsafe stands down: this takes over
   if (root.classList.contains("pt-in")) {
     // a lamp page starts at once: its room comes up dark, and what's in it
-    // waits for the lamp, not for every picture
-    if (document.readyState === "complete" || root.classList.contains("lamp-wait")) show();
-    else addEventListener("load", show, { once: true });
+    // waits for the lamp,
+    // not for every picture; nor does a page opened directly (pt-cold)
+    if (document.readyState === "complete" || root.classList.contains("lamp-wait") || root.classList.contains("pt-cold")) show();
+    else { addEventListener("load", show, { once: true }); setTimeout(() => { if (root.classList.contains("pt-in")) show(); }, 4000); }
   }
 })();

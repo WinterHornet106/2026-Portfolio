@@ -6299,7 +6299,7 @@ main .hero__lead:has(.role-swap) { text-wrap: wrap !important; }
 /* folding away before the page changes: an ease-out with no overshoot that has settled by the
    time the page changes (400ms of the 460), so the next page starts at exactly the same size
    (4 Dec 2026, Jay: the spring left it mid-bounce, 1.7px off, and it looked laggy) */
-.nav__island.is-leave { transition: width .24s cubic-bezier(.25,.8,.3,1), height .24s cubic-bezier(.25,.8,.3,1), border-radius .24s cubic-bezier(.25,.8,.3,1) !important; }
+.nav__island.is-leave { transition: width .47s cubic-bezier(.35,.3,.25,1), height .47s cubic-bezier(.35,.3,.25,1), border-radius .47s cubic-bezier(.35,.3,.25,1) !important; }
 /* opening back out: calm, no overshoot */
 .nav__island.is-return { transition: width .64s cubic-bezier(.22,1,.36,1), height .64s cubic-bezier(.22,1,.36,1) !important; }
 .nav__island:is(.is-return, .is-returning) :is(.nav__links, .nav__toggle, .nav__now) { transition: none !important; }
@@ -8006,17 +8006,18 @@ body.page-home .hero__led { margin-right: 8px; }
    loaded"). Leaving: a link to another page on the site fades the content out
    (html.pt-out), then the page changes. Arriving that way: the head script
    hides it (html.pt-in) until the page has loaded, then it fades in at once
-   over 0.42s (pt-ready). Since 23 Dec 2026 (Jay: "the backdrop also has to, so
+   over 0.45s (pt-ready), eased at both ends so it
+   reads as a fade like the way out (starting fast, it looked like a pop). Since 23 Dec 2026 (Jay: "the backdrop also has to, so
    it's like the whole screen fades") that is the whole screen: the content,
    the liquid sky and the lamp's room, down to the bare page colour. Only the
    nav and the cursor stay; the nav folds and opens on its own. Its links take
-   0.28s to leave, so their fade is longer (pt-nav) and never sits on black.
+   0.51s to leave, so their fade is longer (pt-nav) and never sits on black.
    Fading in only drops the hiding, so anything with its own opacity (a dark
    lamp room's content, the section rail) keeps it. */
 html.pt-out body > :not(.nav, .cursor, .cursor-trail) { opacity: 0 !important; transition: opacity .12s cubic-bezier(.4,0,1,1) !important; }
-html.pt-out.pt-nav body > :not(.nav, .cursor, .cursor-trail) { transition-duration: .2s !important; }
+html.pt-out.pt-nav body > :not(.nav, .cursor, .cursor-trail) { transition-duration: .32s !important; }
 html.pt-in:not(.pt-ready) body > :not(.nav, .cursor, .cursor-trail) { opacity: 0 !important; transition: none !important; }
-html.pt-in.pt-ready body > :not(.nav, .cursor, .cursor-trail) { transition: opacity .42s cubic-bezier(0,0,.4,1) !important; }
+html.pt-in.pt-ready body > :not(.nav, .cursor, .cursor-trail) { transition: opacity .45s cubic-bezier(.4,0,.6,1) !important; }
 /* Playground: the category pill sits inside the thumbnail, top right
    (20 Dec 2026, Jay), like the year on the home cards. A smoked pill with no
    backdrop blur: live blurs flickered under the cursor on the dark pages. */
