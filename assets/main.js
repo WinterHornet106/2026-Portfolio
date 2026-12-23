@@ -1240,6 +1240,268 @@
     requestAnimationFrame(frame);
   };
 
+  // ---------- Nav emotes (23 Dec 2026, Jay) ----------
+  // Hovering each nav link puts him in a costume: Work a painter (beret,
+  // palette, brush), About a reader (a scroll), Resume a
+  // suit with a red tie round the bottom of the cup, Contact on his phone with
+  // its light on him, the Playground his party hat. He has no hands, so props
+  // sit where hands would hold them. Bold flat shapes, like the horn and hat:
+  // he is only about 30px tall. They live inside the body, so they lean with
+  // him; the suit is behind his eyes, the rest in front. wear(name) swaps:
+  // the old one pops off as the new one pops on. Frames run only while
+  // something is worn.
+  // The party horn's blow, by the clock (ms): a short toot, then the big blow,
+  // held with a flutter, rolled back. Shared by the party and the hover.
+  const hornBlow = (t) => {
+    const ease = (v) => 1 - Math.pow(1 - clamp(v, 0, 1), 3);
+    if (t >= 560 && t < 760) return [0.5 * ease((t - 560) / 200), 0];
+    if (t >= 760 && t < 960) return [0.5 * (1 - E.inOut(clamp((t - 760) / 200, 0, 1))), 0];
+    if (t >= 1180 && t < 1380) return [ease((t - 1180) / 200), 0];
+    if (t >= 1380 && t < 2060) return [1, 0.18 * Math.sin((t - 1380) / 38) * (1 - (t - 1380) / 680)];
+    if (t >= 2060 && t < 2380) return [1 - E.inOut(clamp((t - 2060) / 320, 0, 1)), 0];
+    return [0, 0];
+  };
+  const addCostumes = (fig) => {
+    const CUP = "M529.466 576.294C529.466 610.586 418.575 638.385 281.784 638.385C144.993 638.385 34.1016 610.586 34.1016 576.294V133.448C34.1016 122.112 44.0917 112.922 56.4153 112.922H507.152C519.476 112.922 529.466 122.112 529.466 133.448Z";
+    const eyes = fig.svg.querySelector("[data-eyes]");
+    const layer = (html, before) => {
+      const g = document.createElementNS(NS, "g");
+      g.innerHTML = html;
+      if (before) eyes.before(g); else eyes.parentNode.appendChild(g);
+      return g;
+    };
+    // What he looks at (the phone, the scroll) is real 3D, projected: held up
+    // in front of him where he looks, turned 45 degrees to face him and tipped
+    // back like in a hand, seen from a little above. at(u, v, n): u across it
+    // towards us, v down it, n out of the side he sees. So we see its back.
+    const YAW = 45 / 57.3, TIP = 20 / 57.3, CAM = 14 / 57.3;
+    const n0 = [Math.cos(YAW), 0, -Math.sin(YAW)], tc = Math.cos(TIP), td = Math.sin(TIP);
+    const U3 = [Math.sin(YAW), 0, Math.cos(YAW)], N3 = [n0[0] * tc, -td, n0[2] * tc], V3 = [n0[0] * td, tc, n0[2] * td];
+    const proj = (u, v, n, far = 1100) => {                              // far: a little perspective (Infinity: none)
+      const [x, y, z] = [0, 1, 2].map((i) => U3[i] * u + V3[i] * v + N3[i] * n);
+      const y2 = y * Math.cos(CAM) + z * Math.sin(CAM), z2 = z * Math.cos(CAM) - y * Math.sin(CAM);
+      const k = 1 / (1 - z2 / far);
+      return [x * k, y2 * k];
+    };
+    const hull = (pts) => {                                              // the outline round a solid's faces
+      const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const half = (list) => list.reduce((h, q) => {
+        while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 0) h.pop();
+        h.push(q); return h;
+      }, []);
+      return [...half(p).slice(0, -1), ...half(p.reverse()).slice(0, -1)];
+    };
+    const D = (pts) => `M${pts.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join("L")}Z`;
+    const flat = (u, v, n) => proj(u, v, n, Infinity);
+    // a scroll's wooden roll: a cylinder across the paper, a knob on each end
+    const roll3d = () => {
+      const disc = (u, r) => Array.from({ length: 25 }, (_, i) => flat(u, r * Math.cos(i * 0.2618), r * Math.sin(i * 0.2618)));
+      const tube = (a, b, r) => D(hull([...disc(a, r), ...disc(b, r)]));
+      return `<path d="${tube(-176, -140, 15)}" fill="#8E5B2B"/><path d="${tube(-144, 144, 27)}" fill="#E3C184"/>
+        <path d="${D(disc(144, 27))}" fill="#C4995A"/><path d="${tube(142, 176, 15)}" fill="#8E5B2B"/><path d="${D(disc(176, 15))}" fill="#B27A42"/>`;
+    };
+    const phone3d = () => {
+      const W = 206, H = 356, T = 40, R = 46, at = proj;
+      const rr = (cu, cv, w, h, r, n) => {                               // a rounded rectangle lying at depth n
+        const pts = [];
+        [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].forEach(([sx, sy, a0]) => {
+          for (let i = 0; i <= 8; i++) {
+            const a = (a0 + i * 11.25) / 57.3;
+            pts.push(at(cu + sx * (w / 2 - r) + r * Math.cos(a), cv + sy * (h / 2 - r) + r * Math.sin(a), n));
+          }
+        });
+        return pts;
+      };
+      const face = (n, grow = 0) => rr(0, 0, W + grow, H + grow, R + grow / 2, n);
+      return `<path d="${D(hull([...face(T / 2), ...face(T / 2 + 16)]))}" fill="#D6F8FF" data-screen/>
+        <path d="${D(hull([...face(-T / 2), ...face(T / 2)]))}" fill="#A9B5CA"/>
+        <path d="${D(face(-T / 2))}" fill="#4A5366"/>
+        <path d="${D(rr(-W / 2 + 62, -H / 2 + 66, 84, 92, 26, -T / 2 - 6))}" fill="#262C3A"/>
+        <path d="${D(rr(-W / 2 + 62, -H / 2 + 46, 34, 34, 17, -T / 2 - 8))}" fill="#B9C6DC"/><path d="${D(rr(-W / 2 + 62, -H / 2 + 86, 34, 34, 17, -T / 2 - 8))}" fill="#B9C6DC"/>`;
+    };
+    // The suit's front is cut flat, then wrapped round the cup and turned to
+    // face where he looks: x goes round the cylinder, y follows its curve.
+    const TURN = 28 / 57.3, CX = 281, CR = 250;
+    const hem = (x) => { const k = (x - 20) / 524; return 168 * k * (1 - k); };   // the jacket's top edge, a curve round the cup
+    const wrap = (x, y) => { const x2 = CX + CR * Math.sin((x - CX) / CR - TURN); return [x2, y - hem(x) + hem(x2)]; };
+    const sew = (fill, ...xy) => {
+      const pts = [];
+      for (let i = 0; i < xy.length; i += 2) {
+        const j = (i + 2) % xy.length;
+        for (let k = 0; k < 8; k++) pts.push(wrap(xy[i] + (xy[j] - xy[i]) * k / 8, xy[i + 1] + (xy[j + 1] - xy[i + 1]) * k / 8));
+      }
+      return `<path d="${D(pts)}" fill="${fill}"/>`;
+    };
+    const back = layer(`<clipPath id="nc-cup"><path d="${CUP}"/></clipPath>
+      <g clip-path="url(#nc-cup)"><g data-c="suit" style="display:none"><g transform="translate(0 192) scale(1 .7)">
+        <path d="M20 436Q281 520 544 436V660H20Z" fill="#3F63A8"/>
+        <path d="M544 436Q500 453 452 465V660H544Z" fill="#2E4B85"/>
+        ${sew("#FFFFFF", 168, 474, 281, 478, 394, 474, 290, 660, 272, 660)}
+        ${sew("#26406F", 168, 474, 112, 466, 150, 548, 122, 566, 262, 660, 290, 660, 281, 640)}
+        ${sew("#26406F", 394, 474, 450, 466, 412, 548, 440, 566, 300, 660, 272, 660, 281, 640)}
+        <g data-tie>${sew("#E23B34", 250, 486, 312, 486, 302, 528, 260, 528)}${sew("#E23B34", 262, 530, 300, 530, 322, 622, 281, 660, 240, 622)}${sew("#B3221F", 281, 530, 300, 530, 322, 622, 281, 660)}</g>
+        ${sew("#FFFFFF", 424, 500, 474, 488, 470, 522, 430, 530)}
+      </g></g></g>`, true);
+    const front = layer(`<radialGradient id="nc-glow" cx="0" cy="410" r="470" gradientUnits="userSpaceOnUse"><stop stop-color="#C9F3FF" stop-opacity=".95"/><stop offset=".45" stop-color="#8FDCFF" stop-opacity=".5"/><stop offset="1" stop-color="#6FC8FF" stop-opacity="0"/></radialGradient>
+      <clipPath id="nc-lit"><path d="${CUP}"/><path d="${SCLERA}"/></clipPath><g clip-path="url(#nc-lit)"><rect data-glow x="-30" y="100" width="570" height="560" fill="url(#nc-glow)" style="display:none"/></g>
+      <g data-c="beret" style="display:none">
+        <path d="M8 -150Q8 -190 34 -200" stroke="#A32722" stroke-width="22" stroke-linecap="round"/>
+        <path d="M-196 -6C-262 -40 -250 -128 -130 -154C-30 -176 124 -162 180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6Z" fill="#E8493C"/>
+        <path d="M180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6C-60 -10 150 -10 180 -100Z" fill="#BC302A"/>
+        <path d="M-150 -104Q-110 -134 -46 -136" stroke="#FF8A7C" stroke-width="16" stroke-linecap="round"/>
+        <path d="M-178 -10Q0 24 166 -8L160 22Q0 50 -168 18Z" fill="#7E1D1B"/>
+      </g>
+      <g data-c="brush" style="display:none">
+        <path d="M-10 10Q0 22 10 10L18 -200H-18Z" fill="#3F9BFF"/><path d="M0 16Q6 16 10 10L18 -200H2Z" fill="#2575D0"/>
+        <path d="M-22 -200H22L26 -256H-26Z" fill="#E6EBF1"/>
+        <path d="M-26 -256C-42 -312 -14 -336 4 -372C18 -336 42 -308 26 -256Z" fill="#FF5A49"/><path d="M-26 -256Q-32 -278 -28 -296Q0 -280 30 -296Q32 -276 26 -256Z" fill="#FFF0D2"/>
+      </g>
+      <g data-c="palette" style="display:none">
+        <path d="M-152 24C-162 -56 -62 -98 38 -90C138 -82 190 -26 176 38C166 88 112 76 84 88C56 102 66 126 20 128C-70 130 -144 98 -152 24Z" fill="#C99A62"/>
+        <path d="M-152 8C-162 -72 -62 -114 38 -106C138 -98 190 -42 176 22C166 72 112 60 84 72C56 86 66 110 20 112C-70 114 -144 82 -152 8Z" fill="#FFF0D2"/>
+        <ellipse cx="116" cy="22" rx="24" ry="19" fill="#C99A62"/>
+        <circle cx="-94" cy="10" r="32" fill="#FF5A49"/><circle cx="-46" cy="-54" r="31" fill="#FFC42E"/><circle cx="36" cy="-60" r="31" fill="#3F9BFF"/><circle cx="-24" cy="56" r="31" fill="#3CC282"/>
+      </g>
+      <g data-c="scroll" style="display:none">
+        <path data-paper fill="#FFF0CF"/>
+        <g data-lines stroke="#C79F68" stroke-width="14" stroke-linecap="round">${[[-84, 84], [-84, 56], [-84, 84], [-84, 24]].map(([l, r], i) => `<path d="M${flat(l, -82 + 48 * i, 0).join(" ")}L${flat(r, -82 + 48 * i, 0).join(" ")}"/>`).join("")}</g>
+        <g transform="translate(${flat(0, -146, 0).join(" ")})">${roll3d()}</g>
+        <g data-roll>${roll3d()}</g>
+      </g>
+      <g data-c="phone" style="display:none">
+        ${phone3d()}
+      </g>`);
+    const q = (s) => back.querySelector(s) || front.querySelector(s);
+    const c = (n) => q(`[data-c="${n}"]`);
+    const parts = { suit: c("suit"), tie: q("[data-tie]"), glow: q("[data-glow]"), beret: c("beret"), palette: c("palette"), brush: c("brush"), scroll: c("scroll"), paper: q("[data-paper]"), lines: [...q("[data-lines]").children], roll: q("[data-roll]"), phone: c("phone"), screen: q("[data-screen]") };
+    const out3 = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    // place(el, k, x, y, rot, dx, dy): k 0 to 1 pops it in, coming from (dx, dy) away
+    const place = (el, k, x, y, rot = 0, dx = 0, dy = 0) => {
+      el.style.display = k > 0.01 ? "" : "none";
+      if (k <= 0.01) return;
+      el.setAttribute("transform", `translate(${(x + dx * (1 - k)).toFixed(1)} ${(y + dy * (1 - k)).toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${Math.max(0.05, 0.4 + 0.6 * k).toFixed(3)})`);
+      el.setAttribute("opacity", clamp(k * 1.8, 0, 1).toFixed(3));
+    };
+    // Each costume draws itself from how far on it is: at(delay, ms) eases one
+    // piece in (with a small overshoot) and all of them out together; t is
+    // seconds since it went on, for the little idle motion.
+    const POST = 0.95, LIGHT = [1, 0.7, 0.06, 0.85, 1, 0.45, 0.04, 0.9, 0.6];   // seconds a post; how bright each is
+    const TOY = 3300;                                     // one round on the horn
+    // his eyes while he's at it, from t seconds on (a track: each step eases
+    // the pose on from wherever the last one left it)
+    const track = (t, base, steps) => {
+      const v = { ...base };
+      for (const [t0, ms, to] of steps) {
+        if (t < t0) break;
+        const e = E.inOut(clamp((t - t0) / ms, 0, 1));
+        for (const p in to) v[p] += (to[p] - v[p]) * e;
+      }
+      return v;
+    };
+    const GAZE = {
+      // reading: along the line in small jumps, a quick flick back, a line down
+      about: (t) => {
+        const LINE = 1.15, T = t - 0.75;                  // the scroll has unrolled
+        if (T < 0) return null;
+        const n = Math.floor(T / LINE), f = T / LINE - n, row = n % 4;
+        const j = f * 5, step = Math.min(1, (Math.floor(j) + E.inOut(clamp((j % 1) * 2.2, 0, 1))) / 4);
+        const back = E.inOut(clamp((f - 0.82) / 0.18, 0, 1));
+        const down = (r) => 0.05 - 0.13 * r;
+        return { look: 0.46 * step * (1 - back), perk: down(row) + (down((row + 1) % 4) - down(row)) * back };
+      },
+      // a look down at the tie as he straightens it, then up, pleased
+      resume: (t) => track((t % 3) * 1000, { perk: 0.1, lid: 0.3, look: 0 }, [[300, 200, { perk: -0.5, lid: 0.42 }], [1250, 260, { perk: 0.3, lid: 0.16 }], [2100, 90, { lid: 1 }], [2210, 160, { lid: 0.3 }], [2500, 350, { perk: 0.1 }]]),
+      // eyes ride each post up as it scrolls, then drop to the next
+      contact: (t) => {
+        const f = (t / POST) % 1, up = f < 0.25 ? E.inOut(f / 0.25) : 1 - (f - 0.25) / 0.75;
+        return { perk: (-0.15 + 0.6 * (0.5 - up)) * clamp((t - 0.25) / 0.3, 0, 1) - 0.15 * (1 - clamp((t - 0.25) / 0.3, 0, 1)) };
+      },
+      // the party's own faces: breath in, toot, breath, the big blow, delight
+      toy: (t) => track((t * 1000) % TOY, { perk: 0.4, wide: 0.35, lid: 0 }, [[380, 160, { perk: 0.55, wide: 0.4 }], [560, 120, { lid: 0.5, wide: 0, perk: 0.2 }], [860, 180, { lid: 0, wide: 0.35, perk: 0.5 }], [1180, 140, { lid: 0.62, wide: 0, perk: 0.15 }], [2060, 220, { lid: 0, wide: 0.5, perk: 0.5 }], [2800, 300, { perk: 0.4, wide: 0.35 }]]),
+    };
+    // one-off nudges on the way: the drink sloshes and he leans with the blow
+    const CUES = { toy: [TOY, [[560, () => fig.kick(-0.5)], [1180, () => { fig.kick(-0.9); fig.key({ tilt: 2.5 }, 140, E.out); }], [2060, () => { fig.kick(0.8); fig.key({ tilt: 1.2 }, 420, E.inOut); }]]] };
+    const DRAW = {
+      work: (at, t) => {
+        place(parts.beret, at(0, 340), 222, 112, -9 + 1.2 * Math.sin(t * 2.6), 0, -170);
+        place(parts.palette, at(70, 340), 492, 556, 6 + 1.5 * Math.sin(t * 2.6 + 1), 90, 60);
+        const dab = Math.sin(t * 6.4) * (0.5 + 0.5 * Math.sin(t * 1.6));      // a few strokes, a pause, a few more
+        place(parts.brush, at(140, 340), -64 - 8 * dab, 580 - 10 * Math.abs(dab), -9 - 9 * dab, -80, 60);
+      },
+      about: (at, t) => {
+        place(parts.scroll, at(0, 320), -92, 432 + 4 * Math.sin(t * 2.2), 1.2 * Math.sin(t * 1.7), -70, 70);
+        const u = E.inOut(clamp((t - 0.2) / 0.5, 0, 1)), y = -100 + 254 * u;   // it unrolls downward
+        parts.paper.setAttribute("d", D([flat(-126, -146, 0), flat(126, -146, 0), flat(126, y, 0), flat(-126, y, 0)]));
+        parts.roll.setAttribute("transform", `translate(${flat(0, y, 0).map((v) => v.toFixed(1)).join(" ")})`);
+        parts.lines.forEach((l, i) => { l.style.opacity = clamp((y - (-82 + 48 * i) - 26) / 20, 0, 1); });
+      },
+      resume: (at, t) => {
+        const k = at(0, 380);
+        parts.suit.style.display = k > 0.01 ? "" : "none";
+        parts.suit.setAttribute("transform", `translate(0 ${(210 * (1 - k)).toFixed(1)})`);          // pulled up round the cup
+        const c = t % 3, w = c > 0.45 && c < 1.15 ? Math.sin((c - 0.45) * 18) * (1.15 - c) * 11 : 0;   // straightens his tie, every 3s
+        parts.tie.setAttribute("transform", `rotate(${w.toFixed(2)} ${wrap(CX, 490).map((v) => v.toFixed(1)).join(" ")})`);
+      },
+      contact: (at, t) => {
+        const k = at(0, 340);
+        place(parts.phone, k, -88, 430 + 4 * Math.sin(t * 2.1), 1.2 * Math.sin(t * 1.6), -90, 80);
+        // the screen's light on him, up a beat after the phone. He's scrolling a
+        // feed: each post has its own brightness and some are dark, and the
+        // light shivers a little all along (small, so it never strobes)
+        const n = Math.floor(t / POST), f = E.inOut(clamp((t / POST - n) * 5, 0, 1));
+        const lit = LIGHT[(n + LIGHT.length - 1) % LIGHT.length] * (1 - f) + LIGHT[n % LIGHT.length] * f;
+        const shiver = 1 - 0.07 * (Math.sin(t * 23) * Math.sin(t * 9.1) + 1) / 2 - 0.1 * Math.sin(Math.PI * f);
+        const g = 0.5 * k * clamp((t - 0.12) / 0.22, 0, 1) * lit * shiver;   // 0.5: how strong the light on him is (1 washed him out, Jay)
+        parts.screen.setAttribute("opacity", (0.12 + 0.88 * clamp(lit * shiver, 0, 1)).toFixed(3));
+        parts.glow.style.display = g > 0.01 ? "" : "none";
+        parts.glow.setAttribute("opacity", g.toFixed(3));
+      },
+      toy: (at, t) => {
+        // the entering-the-Playground act without the confetti, over and over
+        const k = at(0, 380), c = (t * 1000) % TOY, q = clamp((c - 1300) / 400, 0, 1);
+        const hop = Math.sin(Math.PI * q);
+        fig.hat(k > 0.01, -170 * (1 - k) - 60 * hop, 10 * (1 - k) + 9 * Math.sin(Math.PI * 2 * q) * (1 - q), Math.max(0.001, clamp(k * 1.4, 0, 1)));
+        const p = at(80, 260), [u, wob] = hornBlow(c);
+        fig.horn(u, wob, p > 0.01, Math.max(0.001, p));
+      },
+    };
+    const OUT = 150;
+    const on = new Map();                                 // name -> { t0, off }
+    let raf = 0;
+    const frame = () => {
+      const now = performance.now();
+      for (const [name, s] of on) {
+        const age = now - s.t0, off = s.off ? clamp((now - s.off) / OUT, 0, 1) : 0;
+        const at = (delay, ms) => {
+          const v = clamp((age - delay) / ms, 0, 1);
+          return (v > 0 ? E.back(v) : 0) * (1 - out3(off));
+        };
+        DRAW[name](at, age / 1000);
+        if (!s.off && age > 260) {                         // once the pose has eased in
+          const g = GAZE[name] && GAZE[name](age / 1000);
+          if (g) fig.set(g);
+          if (CUES[name]) {
+            const [every, list] = CUES[name], c = age % every;
+            for (const [ms, go] of list) if (c >= ms && (s.c === undefined || s.c < ms || s.c > c)) { if (s.c !== undefined) go(); }
+            s.c = c;
+          }
+        }
+        if (off >= 1) on.delete(name);
+      }
+      raf = on.size ? requestAnimationFrame(frame) : 0;
+    };
+    let worn = null;
+    return (name, now0) => {                              // now0: off at once (the party brings its own hat)
+      if (now0) { on.forEach((s, n) => DRAW[n](() => 0, 0)); on.clear(); worn = null; return; }
+      if (name === worn) return;
+      const now = performance.now();
+      if (worn && on.has(worn)) on.get(worn).off = now;
+      worn = DRAW[name] ? name : null;
+      if (worn) { on.delete(worn); on.set(worn, { t0: now, off: 0 }); }
+      if (!raf && on.size) raf = requestAnimationFrame(frame);
+    };
+  };
+
   // His handwritten name on hover was removed (3 Dec 2026, Jay); the code
   // is in .verbose-backup/main-before-no-hover-name.js.
 
@@ -1278,19 +1540,37 @@
         return 0.82 + 0.18 * clamp((d.left + d.width / 2 - (f.left + f.width / 2)) / 320, 0, 1);
       };
       const navLinks = navEl && navEl.querySelector(".nav__links");
+      let wear = () => {}, over = null, reEye = () => {};
       if (navLinks && !coarse) {
+        wear = addCostumes(fig);
+        // which costume a link gets, and the face that goes with it
+        const which = (a) => (a.matches(".nav__link--toy") ? "toy" : (a.getAttribute("href").match(/(work|about|resume|contact)/) || [])[1]);
+        // (eyes stay left, the way he's drawn: what he holds is on that side)
+        const FACE = {
+          work: { look: 0, lid: 0.28, perk: 0.15, wide: 0, tilt: 1.6, straw: 2 },        // eyes on the brush
+          about: { look: 0, lid: 0.3, perk: -0.3, wide: 0, tilt: 1.2, straw: 1.5 },      // reading
+          resume: { look: 0, lid: 0.3, perk: 0.1, wide: 0, tilt: 0, straw: 0 },          // composed
+          contact: { look: 0, lid: 0.22, perk: -0.15, wide: 0.1, tilt: -2, straw: -2 },  // leaning into the screen
+          toy: { look: 0, lid: 0, perk: 0.4, wide: 0.35, tilt: 1.2, straw: 1.2 },        // delighted
+        };
         const eye = (a) => {
           clearTimeout(backT);
+          over = a;
           if (jumping) return;
           if (!eyeing) { eyeing = true; fig.stop(); }
-          fig.key({ look: lookAt(a), lid: 0.5, perk: -0.12, wide: 0, lift: 0, squash: 0 }, 240, E.out);
-          fig.key({ tilt: -2.2, straw: -3 }, 420, E.inOut);
+          const name = which(a), f = FACE[name] || { look: 0, lid: 0.5, perk: -0.12, wide: 0, tilt: 1.6, straw: 2 };
+          fig.key({ look: f.look, lid: f.lid, perk: f.perk, wide: f.wide, lift: 0, squash: 0 }, 240, E.out);
+          fig.key({ tilt: f.tilt, straw: f.straw }, 420, E.inOut);
+          wear(name);
         };
+        reEye = () => { if (over) eye(over); };
         const unEye = () => {
+          over = null;
           backT = setTimeout(() => {
             if (!eyeing) return;
             eyeing = false;
-            fig.key({ look: 0, lid: 0, perk: 0, tilt: 0, straw: 0 }, 380, E.inOut);
+            wear(null);
+            fig.key({ look: 0, lid: 0, perk: 0, wide: 0, tilt: 0, straw: 0 }, 380, E.inOut);
           }, 90);                                          // gliding from link to link doesn't flick him back
         };
         navLinks.addEventListener("pointerover", (e) => {
@@ -1320,11 +1600,11 @@
         await fig.key({ look: 0, wide: 0, perk: 0 }, 380, E.inOut);
         if (me !== jumpTok) return;
         await fig.run("blink", true);
-        if (me === jumpTok) jumping = false;
+        if (me === jumpTok) { jumping = false; reEye(); }     // still over a link: back into its costume
       };
       const jump = async (look, leaving) => {
         const me = ++jumpTok;
-        jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
+        jumping = true; eyeing = false; clearTimeout(backT); wear(null); fig.stop();
         fig.key({ look, wide: 0.45, perk: 0.45, lid: 0, tilt: 0, straw: 0, squash: 0, lift: 0, sip: 0 }, 140, E.out);
         fig.kick(-0.8);                                      // the drink sloshes; he stays put
         // Leaving the page he holds the look while the next one loads, and
@@ -1340,19 +1620,14 @@
       // other nav moves: only his eyes, the drink and a little lean react.
       const party = async () => {
         const me = ++jumpTok;
-        jumping = true; eyeing = false; clearTimeout(backT); fig.stop();
+        jumping = true; eyeing = false; clearTimeout(backT); wear(null, true); fig.stop();
         const r = fig.svg.getBoundingClientRect();
         const ease = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
         const inOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
         // the horn's own timeline (ms): pops on, toot, big blow, held, rolls back, gone
         const hornAt = (t) => {
           const pop = t < 260 ? E.back(t / 260) : t > 2380 ? 1 - ease((t - 2380) / 220) : 1;
-          let u = 0, wob = 0;
-          if (t >= 560 && t < 760) u = 0.5 * ease((t - 560) / 200);            // a short toot
-          else if (t >= 760 && t < 960) u = 0.5 * (1 - inOut((t - 760) / 200));
-          else if (t >= 1180 && t < 1380) u = ease((t - 1180) / 200);           // the big blow
-          else if (t >= 1380 && t < 2060) { u = 1; wob = 0.18 * Math.sin((t - 1380) / 38) * (1 - (t - 1380) / 680); }
-          else if (t >= 2060 && t < 2380) u = 1 - inOut((t - 2060) / 320);
+          const [u, wob] = hornBlow(t);
           return [u, wob, t < 2600, Math.max(0.001, pop)];
         };
         const t0 = performance.now();
@@ -1390,7 +1665,7 @@
         await wait(700); if (!ok()) return;
         await fig.key({ look: 0, wide: 0, perk: 0 }, 420, E.inOut); if (!ok()) return;
         await fig.run("blink", true);
-        if (ok()) jumping = false;
+        if (ok()) { jumping = false; reEye(); }
         void r;
       };
       const PARTY = ".nav__link--toy";
@@ -1398,7 +1673,7 @@
         navEl.addEventListener("click", (e) => {
           const a = e.target.closest("a[href]");
           if (!a || !navEl.contains(a) || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
-          const look = lookAt(a);
+          const look = coarse || a === brand ? lookAt(a) : 0;   // with a mouse his eyes stay left, as in the costumes
           const url = new URL(a.href, location.href);
           const leaving = url.origin === location.origin && url.pathname !== location.pathname;
           if (leaving) {
@@ -1435,7 +1710,7 @@
             ready();
           }
         } catch (err) {}
-        addEventListener("pageshow", (e) => { if (e.persisted) { jumpTok++; jumping = false; fig.horn(0, 0, false); fig.hat(false); fig.key({ ...AIR, squash: 0, lift: 0, sip: 0, wide: 0, perk: 0, look: 0 }, 200, E.out); } });
+        addEventListener("pageshow", (e) => { if (e.persisted) { jumpTok++; jumping = false; wear(null, true); fig.horn(0, 0, false); fig.hat(false); fig.key({ ...AIR, squash: 0, lift: 0, sip: 0, wide: 0, perk: 0, look: 0 }, 200, E.out); } });
       }
       if (brand && !coarse) {
         brand.addEventListener("mouseenter", play);
@@ -1912,7 +2187,7 @@
     // playground page is loaded"): the lamp starts up out of view and, once
     // the page has loaded, is lowered in on the same spring as a replacement
     // lamp after a break, sways, then switches on; the cards follow as before.
-    const dropIn = !prefersReduced && !peelHidden && document.body.hasAttribute("data-secret");
+    const dropIn = !prefersReduced && !peelHidden;   // every lamp page since 23 Dec 2026 (Jay); the Playground only before
     if (dropIn) swingLamp(room, false, { dropIn: true, lit });
     else {
       if (!peelHidden) start(900);
@@ -1961,7 +2236,8 @@
     let rodY = 0, rodV = 0, raf = 0, last = 0, acc = 0;
     const STRENGTH = 12000, SNAP = 1.1;     // cord's safe pull, and seconds over it
     const UP = -270 - DROP, LOWER_W = 5.5;         // new lamp starts this far up; its spring
-    let mode = "hang";                      // hang, gone (broken off), lower (new one)
+    const TUG = 260, PULL = 4400;           // leaving: a tug down, then pulled up (out of view in about 0.45s)
+    let mode = "hang";                      // hang, gone (broken off), lower (new one), up (leaving)
     let strain = 0, turns = 0, pull = 0;    // wear on this cord
     let drop = 0, dropV = 0, wait = 0;      // how far the new lamp still is from place
     let litQueued = false;                  // its switch-on has been set going
@@ -1992,7 +2268,7 @@
         + G * ((M1 + M2) * L1 * (1 - Math.cos(t1)) + M2 * L2 * (1 - Math.cos(t2)));
     };
     const step = (h) => {
-      const e = Math.min(1, Math.max(0, (energy() / E_LOOP - 0.2) / 0.35));
+      const e = mode === "up" ? 0 : Math.min(1, Math.max(0, (energy() / E_LOOP - 0.2) / 0.35));
       const ra = ROD_W * ROD_W * (ROD * e * e * (3 - 2 * e) - rodY) - 2 * ROD_W * rodV;
       rodV += ra * h; rodY += rodV * h;
       if (rodY < 0) { rodY = 0; if (rodV < 0) rodV = 0; }
@@ -2000,6 +2276,9 @@
       if (mode === "lower") {
         da = -LOWER_W * LOWER_W * drop - 2 * 0.6 * LOWER_W * dropV;
         dropV += da * h; drop += dropV * h;
+      } else if (mode === "up") {
+        da = drop + rodY > UP ? -PULL : 0;                       // pulled up out of the room; it stops once out of view
+        if (da) { dropV += da * h; drop += dropV * h; } else dropV = 0;
       }
       const g = Math.max(G * 0.25, G - ra - da);
       const k1 = deriv(st, g), k2 = deriv(add(st, k1, h / 2), g);
@@ -2185,7 +2464,7 @@
       beam.style.transform = `translate(${((x + 84 * sx - 100) * s).toFixed(2)}px, ${((y + 84 * cx - 192 - DROP) * s).toFixed(2)}px) rotate(${deg.toFixed(3)}deg)`;
     };
     const tick = (now) => {
-      acc += Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+      acc += Math.min(mode === "up" ? 0.25 : 0.05, last ? (now - last) / 1000 : 1 / 60);   // leaving keeps real time even if frames drop: the page is about to change
       last = now;
       while (acc >= 1 / 240) { stepAny(1 / 240); acc -= 1 / 240; }
       if (mode === "gone") {
@@ -2206,7 +2485,7 @@
         // nearly in place: switch on now rather than waiting for the last
         // of the spring to die away
         litQueued = true;
-        setTimeout(() => { beam.style.visibility = ""; room.classList.add("is-on"); }, 250);
+        setTimeout(() => { if (mode === "up") return; beam.style.visibility = ""; room.classList.add("is-on"); }, 250);
         if (opts.lit) setTimeout(opts.lit, 750);   // the cards come up as the flicker peaks
       } else if (mode === "lower" && Math.abs(drop) < 1 && Math.abs(dropV) < 12) {
         mode = "hang"; drop = dropV = 0;
@@ -2319,7 +2598,29 @@
         breeze();
       });
     } else breeze();
-    window.addEventListener("pageshow", (e) => { if (e.persisted) breeze(); });
+    // Leaving a lamp page (23 Dec 2026, Jay: "the lamp should retract first
+    // and fade out fast and then go to the other page"): a small tug down, then
+    // it's pulled up out of view on the same physics (still swaying if it was),
+    // its light fading as it goes. Back to a kept page lowers it in again.
+    let fades = [];
+    {                                                      // every lamp page (Jay, same day: "all lamps should retract")
+      document.addEventListener("page:leave", () => {
+        if (mode !== "hang" && mode !== "lower") return;   // broken off: nothing to pull up
+        mode = "up"; dropV = TUG;
+        beam.style.willChange = "transform";
+        fades = [beam, room.querySelector(".lamp-halo")].map((el) =>
+          el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 300, delay: 90, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }));
+        if (!raf) raf = requestAnimationFrame(tick);
+      });
+    }
+    window.addEventListener("pageshow", (e) => {
+      if (!e.persisted) return;
+      if (mode !== "up") { breeze(); return; }
+      fades.forEach((f) => f.cancel()); fades = [];
+      room.classList.remove("is-on");
+      mode = "lower"; drop = UP; dropV = 0; litQueued = false; last = 0;
+      if (!raf) raf = requestAnimationFrame(tick);
+    });
 
     // Keyboard: a see-through button over the lamp, last in the tab order.
     const key = document.createElement("button");
@@ -3258,7 +3559,7 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = 460, LEAVE_MS = 400, MENU_MS = 600;   // the fold eases for 400ms; the page changes at 460               // the menu close morph ends at 560ms; the fold starts only after it
+    const SHUT_MS = document.body.matches(".page-side") ? 540 : 460, LEAVE_MS = 400, MENU_MS = 600;   // the fold eases for 400ms; the page changes at 460               // the menu close morph ends at 560ms; the fold starts only after it
     let leaving = null, menuWasOpen = false;
     // whether the phone menu was open before this click (its own link-tap
     // handler closes it before the click reaches the island)
@@ -3286,6 +3587,7 @@
         }
         // no overshoot, and settled before the page changes, so the next page
         // starts at exactly this size (a spring left it mid-bounce, 4 Dec 2026)
+        document.dispatchEvent(new CustomEvent("page:leave", { detail: "nav" }));   // the screen fades as it folds; the Playground's lamp goes up with it (540ms there)
         morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); }, LEAVE_MS, "is-leave");
         setTimeout(() => { location.href = leaving; }, SHUT_MS);
       };
@@ -5883,7 +6185,10 @@ document.querySelectorAll("[data-month]").forEach((el) => {
 (() => {
   const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const OUT = 170;
+  const lamp = document.body.matches(".page-side");   // the Playground and its projects: the lamp goes up first
+  const OUT = lamp ? 540 : 220;
+  let going = false;
+  document.addEventListener("page:leave", (e) => root.classList.add("pt-out", ...(e.detail === "nav" ? ["pt-nav"] : [])));
   document.addEventListener("click", (e) => {
     if (reduce || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest("a[href]");
@@ -5894,18 +6199,28 @@ document.querySelectorAll("[data-month]").forEach((el) => {
     const inNav = a.closest(".nav");
     if (e.defaultPrevented && !inNav) return;              // something else handled this click (a viewer, a modal)
     try { sessionStorage.ptNav = String(Date.now()); } catch (err) {}
-    root.classList.add("pt-out");
-    if (inNav && e.defaultPrevented) return;               // the nav changes page itself once it has folded
+    if (inNav && e.defaultPrevented) return;               // the nav fades the screen and changes page itself, as it folds (page:leave)
     e.preventDefault();
+    if (going) return;
+    going = true;
+    document.dispatchEvent(new Event("page:leave"));
     setTimeout(() => { location.href = url.href; }, OUT);
   });
-  // back to a page kept in memory: show it again
-  addEventListener("pageshow", () => root.classList.remove("pt-out"));
+  const show = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    root.classList.add("pt-ready");
+    setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 400);
+  }));
+  // back to a page kept in memory: fade it in again
+  addEventListener("pageshow", (e) => {
+    going = false;
+    const was = root.classList.contains("pt-out");
+    root.classList.remove("pt-out", "pt-nav");
+    if (e.persisted && was && !reduce) { root.classList.add("pt-in"); show(); }
+  });
   if (root.classList.contains("pt-in")) {
-    const show = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-      root.classList.add("pt-ready");
-      setTimeout(() => root.classList.remove("pt-in", "pt-ready"), 400);
-    }));
-    if (document.readyState === "complete") show(); else addEventListener("load", show, { once: true });
+    // a lamp page starts at once: its room comes up dark, and what's in it
+    // waits for the lamp, not for every picture
+    if (document.readyState === "complete" || root.classList.contains("lamp-wait")) show();
+    else addEventListener("load", show, { once: true });
   }
 })();

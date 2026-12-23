@@ -8004,13 +8004,19 @@ body.page-home .hero__led { margin-right: 8px; }
 /* Page changes (20 Dec 2026, Jay: "the page should fade out real quick, then
    the new page loads and the content quickly fades in all at once when fully
    loaded"). Leaving: a link to another page on the site fades the content out
-   over 0.16s (html.pt-out), then the page changes. Arriving that way: the
-   head script hides the content (html.pt-in) until the page has loaded, then
-   it fades in at once over 0.32s (pt-ready). The nav and the sky stay put;
-   the dark room pages keep their lamp's own reveal. */
-html.pt-out :is(main, .foot) { opacity: 0 !important; transition: opacity .16s cubic-bezier(.4,0,1,1) !important; }
-html.pt-in:not(.lamp-wait) :is(main, .foot) { opacity: 0; }
-html.pt-in.pt-ready:not(.lamp-wait) :is(main, .foot) { opacity: 1; transition: opacity .32s cubic-bezier(0,0,.4,1); }
+   (html.pt-out), then the page changes. Arriving that way: the head script
+   hides it (html.pt-in) until the page has loaded, then it fades in at once
+   over 0.32s (pt-ready). Since 23 Dec 2026 (Jay: "the backdrop also has to, so
+   it's like the whole screen fades") that is the whole screen: the content,
+   the liquid sky and the lamp's room, down to the bare page colour. Only the
+   nav and the cursor stay; the nav folds and opens on its own. Its links take
+   0.46s to leave, so their fade is longer (pt-nav) and never sits on black.
+   Fading in only drops the hiding, so anything with its own opacity (a dark
+   lamp room's content, the section rail) keeps it. */
+html.pt-out body > :not(.nav, .cursor, .cursor-trail) { opacity: 0 !important; transition: opacity .2s cubic-bezier(.4,0,1,1) !important; }
+html.pt-out.pt-nav body > :not(.nav, .cursor, .cursor-trail) { transition-duration: .36s !important; }
+html.pt-in:not(.pt-ready) body > :not(.nav, .cursor, .cursor-trail) { opacity: 0 !important; transition: none !important; }
+html.pt-in.pt-ready body > :not(.nav, .cursor, .cursor-trail) { transition: opacity .32s cubic-bezier(0,0,.4,1) !important; }
 /* Playground: the category pill sits inside the thumbnail, top right
    (20 Dec 2026, Jay), like the year on the home cards. A smoked pill with no
    backdrop blur: live blurs flickered under the cursor on the dark pages. */
@@ -8511,3 +8517,8 @@ html body.page-home .hero :is(.hero__tag, .hero__status, .hero__status *, .hero_
   .nav__island.is-unfurl { transition-duration: 1.1s !important; }
   .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-duration: .6s; animation-delay: .18s; }
 }
+
+/* Leaving any lamp page (23 Dec 2026, Jay): the room goes dark as its lamp is
+   pulled up, a touch after the tug, then the page changes at 0.54s (main.js). */
+html.pt-out body.page-side > :not(.nav, .cursor, .cursor-trail, .lamp-room) { transition: opacity .3s .09s cubic-bezier(.4,0,1,1) !important; }
+html.pt-out body.page-side > .lamp-room { opacity: 1 !important; transition: none !important; }   /* the lamp goes up instead */
