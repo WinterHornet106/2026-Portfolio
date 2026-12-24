@@ -1292,15 +1292,14 @@
   };
 
   // ---------- Nav emotes (23 Dec 2026, Jay) ----------
-  // Hovering each nav link puts him in a costume: Work a painter (beret,
-  // palette, brush), About a reader (a scroll), Resume a
-  // dark grey suit and light grey tie round the bottom of the cup, Contact on his phone with
+  // Hovering each nav link puts him in a costume: Work a painter
+  // (palette, brush), About scanned by a flying robot, Resume a reader (a scroll), Contact on his phone with
   // its light on him, the Playground his party hat. He has no hands, so props
   // sit where hands would hold them. Bold flat shapes, like the horn and hat:
   // he is only about 30px tall. They live inside the body, so they lean with
   // him; the suit is behind his eyes, the rest in front. wear(name) swaps:
   // the old one pops off as the new one pops on. Frames run only while
-  // something is worn.
+  // something is worn. (A finance bro's fleece vest is drawn too, unworn.)
   // The party horn's blow, by the clock (ms): a short toot, then the big blow,
   // held with a flutter, rolled back. Shared by the party and the hover.
   const hornBlow = (t) => {
@@ -1370,10 +1369,10 @@
         <path d="${D(rr(-W / 2 + 62, -H / 2 + 66, 84, 92, 26, -T / 2 - 6))}" fill="#262C3A"/>
         <path d="${D(rr(-W / 2 + 62, -H / 2 + 46, 34, 34, 17, -T / 2 - 8))}" fill="#B9C6DC"/><path d="${D(rr(-W / 2 + 62, -H / 2 + 86, 34, 34, 17, -T / 2 - 8))}" fill="#B9C6DC"/>`;
     };
-    // The suit's front is cut flat, then wrapped round the cup and turned to
+    // The vest's front is cut flat, then wrapped round the cup and turned to
     // face where he looks: x goes round the cylinder, y follows its curve.
     const TURN = 28 / 57.3, CX = 281, CR = 250;
-    const hem = (x) => { const k = (x - 20) / 524; return 168 * k * (1 - k); };   // the jacket's top edge, a curve round the cup
+    const hem = (x) => { const k = (x - 20) / 524; return 168 * k * (1 - k); };   // the vest's top edge, a curve round the cup
     const wrap = (x, y) => { const x2 = CX + CR * Math.sin((x - CX) / CR - TURN); return [x2, y - hem(x) + hem(x2)]; };
     const sew = (fill, ...xy) => {
       const pts = [];
@@ -1385,22 +1384,27 @@
     };
     const back = layer(`<clipPath id="nc-cup"><path d="${CUP}"/></clipPath>
       <g clip-path="url(#nc-cup)"><g data-c="suit" style="display:none"><g transform="translate(0 192) scale(1 .7)">
-        <path d="M20 436Q281 520 544 436V660H20Z" fill="#565552"/>
-        <path d="M544 436Q500 453 452 465V660H544Z" fill="#42413F"/>
-        ${sew("#FFFFFF", 168, 474, 281, 478, 394, 474, 290, 660, 272, 660)}
-        ${sew("#353432", 168, 474, 112, 466, 150, 548, 122, 566, 262, 660, 290, 660, 281, 640)}
-        ${sew("#353432", 394, 474, 450, 466, 412, 548, 440, 566, 300, 660, 272, 660, 281, 640)}
-        <g data-tie>${sew("#A3A19D", 250, 486, 312, 486, 302, 528, 260, 528)}${sew("#A3A19D", 262, 530, 300, 530, 322, 622, 281, 660, 240, 622)}${sew("#7E7C78", 281, 530, 300, 530, 322, 622, 281, 660)}</g>
-        ${sew("#FFFFFF", 424, 500, 474, 488, 470, 522, 430, 530)}
+        <path d="M20 436Q281 520 544 436V660H20Z" fill="#C3D6EC"/>
+        <path d="M544 436Q500 453 470 461V660H544Z" fill="#9FB8D6"/>
+        ${sew("#6B4825", 240, 474, 322, 474, 281, 560)}
+        ${sew("#6E7279", 70, 447, 214, 474, 281, 612, 281, 660, 60, 660, 88, 540)}
+        ${sew("#5C6067", 348, 474, 520, 443, 496, 540, 530, 660, 281, 660, 281, 612)}
+        ${sew("#EEF4FB", 240, 464, 281, 566, 254, 562, 204, 474)}${sew("#EEF4FB", 322, 464, 281, 566, 308, 562, 358, 474)}
+        ${sew("#33363C", 186, 464, 212, 464, 284, 606, 274, 632)}${sew("#33363C", 376, 464, 350, 464, 278, 606, 288, 632)}
+        ${sew("#33363C", 274, 606, 288, 606, 288, 660, 274, 660)}
+        ${sew("#33363C", 392, 500, 480, 494, 478, 574, 394, 580)}${sew("#F08A3C", 408, 516, 464, 512, 464, 534, 408, 538)}${sew("#F4F1EA", 408, 538, 464, 534, 464, 552, 408, 556)}
+        <g data-tie>${sew("#E4E6EA", 272, 602, 290, 602, 292, 640, 270, 640)}</g>
       </g></g></g>`, true);
     const front = layer(`<radialGradient id="nc-glow" cx="0" cy="410" r="470" gradientUnits="userSpaceOnUse"><stop stop-color="#C9F3FF" stop-opacity=".95"/><stop offset=".45" stop-color="#8FDCFF" stop-opacity=".5"/><stop offset="1" stop-color="#6FC8FF" stop-opacity="0"/></radialGradient>
       <clipPath id="nc-lit"><path d="${CUP}"/><path d="${SCLERA}"/></clipPath><g clip-path="url(#nc-lit)"><rect data-glow x="-30" y="100" width="570" height="560" fill="url(#nc-glow)" style="display:none"/></g>
-      <g data-c="beret" style="display:none">
-        <path d="M8 -150Q8 -190 34 -200" stroke="#6E6C69" stroke-width="22" stroke-linecap="round"/>
-        <path d="M-196 -6C-262 -40 -250 -128 -130 -154C-30 -176 124 -162 180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6Z" fill="#5F5E5B"/>
-        <path d="M180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6C-60 -10 150 -10 180 -100Z" fill="#474643"/>
-        <path d="M-150 -104Q-110 -134 -46 -136" stroke="#93918D" stroke-width="16" stroke-linecap="round"/>
-        <path d="M-178 -10Q0 24 166 -8L160 22Q0 50 -168 18Z" fill="#353432"/>
+      <g clip-path="url(#nc-lit)"><g data-scan style="display:none"><path data-far fill="#7DEBFF" opacity=".16"/><path data-near fill="#7DEBFF" opacity=".3"/><path data-line stroke="#D9FBFF" stroke-width="20" fill="none"/></g></g>
+      <path data-beam fill="#7DEBFF" style="display:none"/>
+      <g data-c="drone" style="display:none">
+        <path d="M-8 -104V-138" stroke="#8D95A3" stroke-width="16" stroke-linecap="round"/><circle cx="-8" cy="-146" r="20" data-lamp fill="#7DEBFF"/>
+        <circle r="110" fill="#F1F3F6"/>
+        <path d="M96 -54A110 110 0 0 1 -70 85A130 130 0 0 0 96 -54Z" fill="#B9C0CC"/>
+        <path d="M-108 22Q-30 62 100 46" stroke="#8D95A3" stroke-width="10" fill="none"/>
+        <g data-eye><ellipse cx="82" rx="27" ry="62" fill="#20242E"/><ellipse cx="95" rx="17" ry="38" data-lens fill="#7DEBFF"/><ellipse cx="96" cy="-14" rx="5" ry="9" fill="#FFFFFF"/></g>
       </g>
       <g data-c="brush" style="display:none">
         <path d="M-10 10Q0 22 10 10L18 -200H-18Z" fill="#3F9BFF"/><path d="M0 16Q6 16 10 10L18 -200H2Z" fill="#2575D0"/>
@@ -1424,7 +1428,8 @@
       </g>`);
     const q = (s) => back.querySelector(s) || front.querySelector(s);
     const c = (n) => q(`[data-c="${n}"]`);
-    const parts = { suit: c("suit"), tie: q("[data-tie]"), glow: q("[data-glow]"), beret: c("beret"), palette: c("palette"), brush: c("brush"), scroll: c("scroll"), paper: q("[data-paper]"), lines: [...q("[data-lines]").children], roll: q("[data-roll]"), phone: c("phone"), screen: q("[data-screen]") };
+    const parts = { suit: c("suit"), tie: q("[data-tie]"), glow: q("[data-glow]"), palette: c("palette"), brush: c("brush"), scroll: c("scroll"), paper: q("[data-paper]"), lines: [...q("[data-lines]").children], roll: q("[data-roll]"), phone: c("phone"), screen: q("[data-screen]"),
+      drone: c("drone"), scan: q("[data-scan]"), far: q("[data-far]"), near: q("[data-near]"), line: q("[data-line]"), beam: q("[data-beam]"), lens: q("[data-lens]"), eye: q("[data-eye]"), lamp: q("[data-lamp]") };
     const out3 = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
     // place(el, k, x, y, rot, dx, dy): k 0 to 1 pops it in, coming from (dx, dy) away
     const place = (el, k, x, y, rot = 0, dx = 0, dy = 0) => {
@@ -1449,9 +1454,28 @@
       }
       return v;
     };
+    // The drone's round: it swoops in from the left, then scans him down and up,
+    // blinks green, waits a beat and goes again. y: where the scan line is on
+    // him; dir: which way it's moving; on: how lit the beam is; ok: the green.
+    const FLY = 0.7, PASS = 1.15, ROUND = 3.3, TOP = 140, LOW = 590;
+    const scan = (t) => {
+      const T = t - FLY, f = T < 0 ? 0 : T % ROUND, up = f > PASS;
+      const e = E.inOut(clamp((up ? f - PASS : f) / PASS, 0, 1));
+      return {
+        y: up ? LOW - (LOW - TOP) * e : TOP + (LOW - TOP) * e, dir: up ? -1 : 1,
+        on: T < 0 ? 0 : clamp(f / 0.12, 0, 1) * clamp((PASS * 2 - f) / 0.12, 0, 1),
+        ok: T > 0 && f > PASS * 2 + 0.12 && f < PASS * 2 + 0.72,
+      };
+    };
     const GAZE = {
+      // watches it arrive, then his eyes ride the line, squinting as it crosses them
+      drone: (t) => {
+        const { y, on, ok } = scan(t), u = E.inOut(clamp((t - 0.4) / 0.45, 0, 1));
+        const glare = on * clamp(1 - Math.abs(y - 400) / 130, 0, 1);
+        return { look: 0, perk: 0.7 - 1.5 * u * (y - TOP) / (LOW - TOP), lid: 0.1 + 0.4 * glare + (ok ? 0.12 : 0) };
+      },
       // reading: along the line in small jumps, a quick flick back, a line down
-      about: (t) => {
+      scroll: (t) => {
         const LINE = 1.15, T = t - 0.75;                  // the scroll has unrolled
         if (T < 0) return null;
         const n = Math.floor(T / LINE), f = T / LINE - n, row = n % 4;
@@ -1460,8 +1484,8 @@
         const down = (r) => -1 - 0.14 * r;            // looking down at it, a little lower each line
         return { look: 0.3 * step * (1 - back), perk: down(row) + (down((row + 1) % 4) - down(row)) * back };
       },
-      // a look down at the tie as he straightens it, then up, pleased
-      resume: (t) => track((t % 3) * 1000, { perk: 0.1, lid: 0.3, look: 0 }, [[300, 200, { perk: -0.5, lid: 0.42 }], [1250, 260, { perk: 0.3, lid: 0.16 }], [2100, 90, { lid: 1 }], [2210, 160, { lid: 0.3 }], [2500, 350, { perk: 0.1 }]]),
+      // a look down at the zip as he fiddles with it, then up, pleased
+      vest: (t) => track((t % 3) * 1000, { perk: 0.1, lid: 0.3, look: 0 }, [[300, 200, { perk: -0.5, lid: 0.42 }], [1250, 260, { perk: 0.3, lid: 0.16 }], [2100, 90, { lid: 1 }], [2210, 160, { lid: 0.3 }], [2500, 350, { perk: 0.1 }]]),
       // eyes ride each post up as it scrolls, then drop to the next
       contact: (t) => {
         const f = (t / POST) % 1, up = f < 0.25 ? E.inOut(f / 0.25) : 1 - (f - 0.25) / 0.75;
@@ -1473,25 +1497,47 @@
     // one-off nudges on the way: the drink sloshes and he leans with the blow
     const CUES = { toy: [TOY, [[560, () => fig.kick(-0.5)], [1180, () => { fig.kick(-0.9); fig.key({ tilt: 2.5 }, 140, E.out); }], [2060, () => { fig.kick(0.8); fig.key({ tilt: 1.2 }, 420, E.inOut); }]]] };
     const DRAW = {
+      drone: (at, t) => {
+        const k = at(0, 200), u = E.inOut(clamp(t / FLY, 0, 1)), w = 1 - u;
+        const curve = (a, b, c2, d) => w * w * w * a + 3 * w * w * u * b + 3 * w * u * u * c2 + u * u * u * d;
+        const { y, dir, on, ok } = scan(t), follow = 0.5 * (y - TOP);   // it rises and sinks with the line, half as far
+        const nod = ok ? 10 * Math.sin((t - FLY) * 16) : 0;
+        const x = curve(-400, -330, -210, -150) + 5 * Math.sin(t * 1.9), dy = curve(60, 30, 270, 210) + follow + 7 * Math.sin(t * 2.7) + nod;
+        place(parts.drone, k, x, dy, 8 * Math.sin(Math.PI * u) + 2 * Math.sin(t * 2.1));   // leans into the flight
+        // its eye is on the side turned to him (Jay), seen nearly edge on: it
+        // looks at him as it flies in, then along the line it scans
+        const aim = Math.atan2(400 + (y - 400) * u + 35 - dy, 281 - x);
+        parts.eye.setAttribute("transform", `rotate(${(aim * 57.3 - 8 * Math.sin(Math.PI * u)).toFixed(1)})`);
+        const hue = ok ? "#6BE39A" : "#7DEBFF";
+        parts.lens.setAttribute("fill", hue); parts.lamp.setAttribute("fill", hue);
+        const g = on * clamp(k, 0, 1), show = g > 0.01 ? "" : "none";
+        parts.scan.style.display = parts.beam.style.display = show;
+        if (show) return;
+        const band = (h) => `M20 ${y}Q281 ${y + 70} 544 ${y}V${y - dir * h}Q281 ${y - dir * h + 70} 20 ${y - dir * h}Z`;   // the glow it leaves behind
+        parts.far.setAttribute("d", band(150)); parts.near.setAttribute("d", band(70));
+        parts.line.setAttribute("d", `M20 ${y}Q281 ${y + 70} 544 ${y}`);
+        parts.scan.setAttribute("opacity", g.toFixed(3));
+        parts.beam.setAttribute("d", `M${(x + 106 * Math.cos(aim)).toFixed(1)} ${(dy + 106 * Math.sin(aim)).toFixed(1)}L34 ${y}Q281 ${y + 70} 529 ${y}Z`);
+        parts.beam.setAttribute("opacity", (0.3 * g).toFixed(3));
+      },
       work: (at, t) => {
-        place(parts.beret, at(0, 340), 222, 112, -9 + 1.2 * Math.sin(t * 2.6), 0, -170);
         place(parts.palette, at(70, 340), 492, 556, 6 + 1.5 * Math.sin(t * 2.6 + 1), 90, 60);
         const dab = Math.sin(t * 6.4) * (0.5 + 0.5 * Math.sin(t * 1.6));      // a few strokes, a pause, a few more
         place(parts.brush, at(140, 340), -64 - 8 * dab, 580 - 10 * Math.abs(dab), -9 - 9 * dab, -80, 60);
       },
-      about: (at, t) => {
+      scroll: (at, t) => {
         place(parts.scroll, at(0, 320), -2, 530 + 4 * Math.sin(t * 2.2), 1.2 * Math.sin(t * 1.7), -70, 70);
         const u = E.inOut(clamp((t - 0.2) / 0.5, 0, 1)), y = -100 + 254 * u;   // it unrolls downward
         parts.paper.setAttribute("d", D([flat(-126, -146, 0), flat(126, -146, 0), flat(126, y, 0), flat(-126, y, 0)]));
         parts.roll.setAttribute("transform", `translate(${flat(0, y, 0).map((v) => v.toFixed(1)).join(" ")})`);
         parts.lines.forEach((l, i) => { l.style.opacity = clamp((y - (-82 + 48 * i) - 26) / 20, 0, 1); });
       },
-      resume: (at, t) => {
+      vest: (at, t) => {
         const k = at(0, 380);
         parts.suit.style.display = k > 0.01 ? "" : "none";
         parts.suit.setAttribute("transform", `translate(0 ${(210 * (1 - k)).toFixed(1)})`);          // pulled up round the cup
-        const c = t % 3, w = c > 0.45 && c < 1.15 ? Math.sin((c - 0.45) * 18) * (1.15 - c) * 11 : 0;   // straightens his tie, every 3s
-        parts.tie.setAttribute("transform", `rotate(${w.toFixed(2)} ${wrap(CX, 490).map((v) => v.toFixed(1)).join(" ")})`);
+        const c = t % 3, w = c > 0.45 && c < 1.15 ? Math.sin((c - 0.45) * 18) * (1.15 - c) * 24 : 0;   // fiddles with his zip, every 3s
+        parts.tie.setAttribute("transform", `rotate(${w.toFixed(2)} ${wrap(CX, 604).map((v) => v.toFixed(1)).join(" ")})`);
       },
       contact: (at, t) => {
         const k = at(0, 340);
@@ -1595,12 +1641,17 @@
       if (navLinks && !coarse) {
         wear = addCostumes(fig);
         // which costume a link gets, and the face that goes with it
-        const which = (a) => (a.matches(".nav__link--toy") ? "toy" : (a.getAttribute("href").match(/(work|about|resume|contact)/) || [])[1]);
+        // Resume reads the scroll (24 Dec 2026, Jay; it was About's). About gets
+        // scanned by a little flying robot (same day, Jay). "vest" (the
+        // finance bro) is drawn but no link wears it.
+        const WEARS = { work: "work", about: "drone", resume: "scroll", contact: "contact" };
+        const which = (a) => (a.matches(".nav__link--toy") ? "toy" : WEARS[(a.getAttribute("href").match(/(work|about|resume|contact)/) || [])[1]]);
         // (eyes stay left, the way he's drawn: what he holds is on that side)
         const FACE = {
           work: { look: 0, lid: 0.28, perk: 0.15, wide: 0, tilt: 1.6, straw: 2 },        // eyes on the brush
-          about: { look: 0, lid: 0.38, perk: -1, wide: 0, tilt: 1.2, straw: 1.5 },      // reading
-          resume: { look: 0, lid: 0.3, perk: 0.1, wide: 0, tilt: 0, straw: 0 },          // composed
+          scroll: { look: 0, lid: 0.38, perk: -1, wide: 0, tilt: 1.2, straw: 1.5 },      // reading
+          drone: { look: 0, lid: 0.1, perk: 0.7, wide: 0.1, tilt: 1.4, straw: 1.6 },  // watching it fly in
+          vest: { look: 0, lid: 0.3, perk: 0.1, wide: 0, tilt: 0, straw: 0 },          // composed
           contact: { look: 0, lid: 0.22, perk: -0.15, wide: 0.1, tilt: -2, straw: -2 },  // leaning into the screen
           toy: { look: 0, lid: 0, perk: 0.4, wide: 0.35, tilt: 1.2, straw: 1.2 },        // delighted
         };
