@@ -409,8 +409,20 @@
       if (!held) { px = cx; py = cy; held = true; }
     };
     if (!coarse) {
+      // Coming back to the page (another tab or app, or the mouse leaving the
+      // window) starts fresh where the cursor is now. It used to count as one
+      // huge move from where it left, dragging a streak through the sky
+      // (24 Dec 2026, Jay). A real mouse never skips far after a pause, so a
+      // long jump after one is a return too, whatever the browser told us.
+      let ex = 0, ey = 0, et = 0;
+      const letGo = () => { if (!held) cx = cy = px = py = null; };
+      document.documentElement.addEventListener("mouseleave", letGo);
+      document.addEventListener("visibilitychange", letGo);
+      ["blur", "focus", "pageshow"].forEach((n) => window.addEventListener(n, letGo));
       window.addEventListener("pointermove", (e) => {
         if (e.pointerType === "touch" || held) return;
+        if (e.timeStamp - et > 200 && Math.hypot(e.clientX - ex, e.clientY - ey) > 80) letGo();
+        ex = e.clientX; ey = e.clientY; et = e.timeStamp;
         const r = canvas.getBoundingClientRect();
         cx = (e.clientX - r.left) / r.width;
         cy = 1 - (e.clientY - r.top) / r.height;
@@ -3907,8 +3919,15 @@
     document.documentElement.addEventListener("mouseleave", hide);
     document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
     window.addEventListener("pageshow", (e) => { if (e.persisted) hide(); });
+    // Another app: hidden too, so on return it appears where the pointer is
+    // instead of flying over from where it left (24 Dec 2026, Jay).
+    window.addEventListener("blur", hide);
+    window.addEventListener("focus", hide);
+    let moved = 0;
 
     const apply = (e) => {
+      if (e.timeStamp - moved > 200 && Math.hypot(e.clientX - px, e.clientY - py) > 80) hide();   // a jump after a pause is a return
+      moved = e.timeStamp;
       px = e.clientX;
       py = e.clientY;
       if (!dot.classList.contains("is-active")) {
