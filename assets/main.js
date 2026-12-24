@@ -287,7 +287,7 @@ const whenReached = (() => {
     // (#9A6A3C, #D6AE83, #EBD6B4), which look yellow as tiny dots on black.
     const DOT = {
       cell: 8.5,                                    // grid spacing, px
-      min: 0.6, max: 2.1,                           // radius of the smallest and biggest lit dot, px
+      min: 0.6, max: 1.9,                           // radius of the smallest and biggest lit dot, px
       dim: 0.4,                                     // brightness of the smallest (the biggest is 1)
       thin: 0.13, thick: 0.45,                      // liquid that gives the smallest and the biggest dot
       off: 0.15, grain: 0.04,                       // below this a dot is off; each dot differs by up to grain
@@ -302,13 +302,16 @@ const whenReached = (() => {
     const ink3 = (hex) => `vec3(${[1, 3, 5].map((k) => n2(parseInt(hex.slice(k, k + 2), 16) / 255 * DOT.strength)).join(", ")})`;
     const dotFrag = hp + `
       uniform sampler2D uS; uniform vec2 uBox;   // uBox: the canvas in CSS px
+      uniform float uPx, uCell;                  // screen pixels per CSS px; the grid's spacing, a whole number of screen pixels so every dot is cut the same
       float liquid(vec2 c){ return texture2D(uS, vec2(c.x / uBox.x, 1.0 - c.y / uBox.y)).a; }
       void main(){
         gl_FragColor = vec4(0.0);
         vec2 px = vec2(uv.x, 1.0 - uv.y) * uBox - ${PAD.toFixed(1)};          // from the layer's top left
         vec2 view = uBox - ${(PAD * 2).toFixed(1)};
-        vec2 id = floor(px / ${n2(DOT.cell)}), c = (id + 0.5) * ${n2(DOT.cell)};
-        if (px.x < 0.0 || px.y < 0.0 || c.x + ${n2(DOT.cell / 2)} > view.x) return;   // no half dots at the edge
+        vec2 id = floor(px / uCell), c = (id + 0.5) * uCell;
+        float far = distance(px, c);
+        if (far > ${n2(DOT.max + 1)}) return;                                     // between dots: done, nothing to work out
+        if (px.x < 0.0 || px.y < 0.0 || c.x + uCell * 0.5 > view.x) return;   // no half dots at the edge
         float fall = clamp((0.95 - c.y / view.y) / 0.5, 0.0, 1.0);             // fades out down the page
         if (fall <= 0.0) return;
         vec2 m = c + ${PAD.toFixed(1)}; float o = ${n2(DOT.blend)};
@@ -317,8 +320,8 @@ const whenReached = (() => {
         if (here < ${n2(DOT.off)} + (own - 0.5) * ${n2(DOT.grain)}) return;    // off: nothing at all
         float around = (here * 2.0 + liquid(m + vec2(o, 0.0)) + liquid(m - vec2(o, 0.0)) + liquid(m + vec2(0.0, o)) + liquid(m - vec2(0.0, o))) / 6.0;
         float h = clamp((around - ${n2(DOT.thin)}) / ${n2(DOT.thick - DOT.thin)}, 0.0, 1.0);
-        float rad = mix(${n2(DOT.min)}, ${n2(DOT.max)}, h), far = distance(px, c);
-        float a = exp(-far * far / (rad * rad * 0.95)) * (1.0 - smoothstep(${n2(DOT.cell / 2 - 1)}, ${n2(DOT.cell / 2)}, far));   // a soft glow, inside its own cell
+        float rad = mix(${n2(DOT.min)}, ${n2(DOT.max)}, h);
+        float a = clamp((rad - far) * uPx + 0.5, 0.0, 1.0);                     // a solid circle, its edge one screen pixel wide
         a *= mix(${n2(DOT.dim)}, 1.0, h) * fall;
         vec3 ink = h < 0.45 ? mix(${ink3(DOT.tea[0])}, ${ink3(DOT.tea[1])}, h / 0.45) : mix(${ink3(DOT.tea[1])}, ${ink3(DOT.tea[2])}, (h - 0.45) / 0.55);
         gl_FragColor = vec4(ink * a, a);
@@ -383,14 +386,23 @@ const whenReached = (() => {
     ];
     let level = 0, SCALE = LEVELS[0].scale;
     let vel = [], col = [], prs = [], milk = [], div = null, seen = null, simW = 0, simH = 0, fresh = true, milkFresh = true;
+    let dpx = 1, boxW = 0, boxH = 0;                 // the dots: pixels per CSS px, and the canvas in CSS px
     const resize = () => {
-      const w = Math.max(2, Math.round(canvas.clientWidth * SCALE));
-      const h = Math.max(2, Math.round(canvas.clientHeight * SCALE));
+      const cw = layer.clientWidth + PAD * 2, ch = layer.clientHeight + PAD * 2;
+      const w = Math.max(2, Math.round(cw * SCALE));
+      const h = Math.max(2, Math.round(ch * SCALE));
       // The canvas itself is full size, for crisp dots; the liquid keeps its
-      // own small size. Machines that had to step down draw the dots at 1x.
-      const d = level > 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-      const W = Math.max(2, Math.round(canvas.clientWidth * d)), H = Math.max(2, Math.round(canvas.clientHeight * d));
+      // own small size. Only the slowest machines draw the dots at 1x.
+      // One canvas pixel is exactly one screen pixel (24 Dec 2026, Jay: "make
+      // the dot matrix HD"): up to 3x, for phones, and the CSS size is set from
+      // the pixels, since 90vh is rarely a whole number and stretching smears.
+      dpx = level > 2 ? 1 : Math.min(window.devicePixelRatio || 1, 3);
+      const W = Math.max(2, Math.round(cw * dpx)), H = Math.max(2, Math.round(ch * dpx));
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      if (boxW !== W / dpx || boxH !== H / dpx) {
+        boxW = W / dpx; boxH = H / dpx;
+        canvas.style.width = boxW + "px"; canvas.style.height = boxH + "px";
+      }
       if (simW === w && simH === h && vel.length) return true;
       simW = w; simH = h;
       // A new size (the window, the scrollbar coming back after the intro,
@@ -646,7 +658,7 @@ const whenReached = (() => {
       col.reverse();
       fresh = false;
       pass(showP, seen, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / canvas.clientWidth, 4 / canvas.clientHeight); });
-      pass(dotP, null, (u) => { tex(0, seen, u.uS); gl.uniform2f(u.uBox, canvas.clientWidth, canvas.clientHeight); });   // the dots
+      pass(dotP, null, (u) => { tex(0, seen, u.uS); gl.uniform2f(u.uBox, boxW, boxH); gl.uniform1f(u.uPx, dpx); gl.uniform1f(u.uCell, Math.round(DOT.cell * dpx) / dpx); });   // the dots
       if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
       if (!shown) {
         shown = true;
@@ -1688,8 +1700,8 @@ const whenReached = (() => {
         // Resume reads the scroll (24 Dec 2026, Jay; it was About's). About gets
         // scanned by a little flying robot (same day, Jay). "vest" (the
         // finance bro) is drawn but no link wears it.
-        const WEARS = { work: "work", about: "drone", resume: "scroll", contact: "contact" };
-        const which = (a) => (a.matches(".nav__link--toy") ? "toy" : WEARS[(a.getAttribute("href").match(/(work|about|resume|contact)/) || [])[1]]);
+        const WEARS = { work: "work", about: "drone", contact: "contact" };
+        const which = (a) => (a.matches(".nav__link--toy") ? "toy" : WEARS[(a.getAttribute("href").match(/(work|about|contact)/) || [])[1]]);
         // (eyes stay left, the way he's drawn: what he holds is on that side)
         const FACE = {
           work: { look: 0, lid: 0.28, perk: 0.15, wide: 0, tilt: 1.6, straw: 2 },        // eyes on the brush
@@ -4242,11 +4254,11 @@ const whenReached = (() => {
      Used by the resume PDF and the MEC ethnography poster. */
   const bindModal = (modalId, openSel, closeSel) => {
     const modal = document.getElementById(modalId);
-    const opener = document.querySelector(openSel);
-    if (!modal || !opener) return;
+    const openers = [...document.querySelectorAll(openSel)];
+    if (!modal || !openers.length) return;
     const media = modal.querySelector("[data-src]");
     const scroller = modal.querySelector(".pdf-modal__scroll");
-    let lastFocused = null;
+    let lastFocused = null, behind = [];
 
     /* The modal stays laid out but invisible and inert while closed (rather
        than display:none), so the PDF viewer or poster can render ahead of time
@@ -4261,17 +4273,14 @@ const whenReached = (() => {
     const load = () => {
       if (media && !media.src) media.src = media.dataset.src;
     };
-    if (modal.dataset.preload === "idle" && !(modalId === "pdf-modal" && window.matchMedia("(max-width: 720px)").matches)) {
-      (window.requestIdleCallback || ((fn) => setTimeout(fn, 1200)))(load, { timeout: 2500 });
-    } else {
-      opener.addEventListener("pointerenter", load, { once: true });
-      opener.addEventListener("focus", load, { once: true });
-    }
+    openers.forEach((o) => ["pointerenter", "pointerdown", "focus"].forEach((t) => o.addEventListener(t, load, { once: true })));
 
-    const open = () => {
+    const open = (from) => {
       load();
-      lastFocused = document.activeElement;
+      lastFocused = from;
       modal.inert = false;
+      behind = [...document.body.children].filter((el) => el !== modal && !el.inert && !el.contains(modal));
+      behind.forEach((el) => { el.inert = true; });       // Tab stays in the window
       modal.classList.add("is-open");
       document.body.style.overflow = "hidden";
       document.documentElement.classList.add("has-modal");
@@ -4281,6 +4290,8 @@ const whenReached = (() => {
     const close = () => {
       modal.classList.remove("is-open");
       modal.inert = true;
+      behind.forEach((el) => { el.inert = false; });
+      behind = [];
       document.body.style.overflow = "";
       document.documentElement.classList.remove("has-modal");
       media?.classList.remove("is-zoomed");
@@ -4341,24 +4352,36 @@ const whenReached = (() => {
       });
     }
 
-    opener.addEventListener("click", open);
+    openers.forEach((o) => o.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // a new tab still gets the file itself
+      e.preventDefault();
+      open(o);
+    }));
     modal.querySelectorAll(closeSel).forEach((el) => el.addEventListener("click", close));
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && modal.classList.contains("is-open")) close();
     });
   };
-  /* Phones open the résumé PDF itself instead of the image viewer: the
-     viewer shrank the page to the screen width (about 4px text), while the
-     phone's own PDF viewer pinch-zooms (mobile audit, 10 Nov 2026). This
-     listener runs first (capture) and stops the viewer from opening. */
-  const phonePdf = window.matchMedia("(max-width: 720px)");
-  document.addEventListener("click", (e) => {
-    const opener = e.target.closest && e.target.closest("[data-pdf-open]");
-    if (!opener || !phonePdf.matches) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.location.href = opener.dataset.pdfHref || "assets/resume.pdf?v=20261210a";
-  }, true);
+  /* The résumé's window (24 Dec 2026, Jay: "just open a window that shows the
+     resume and downloadable"). Every [data-pdf-open] link points at the PDF, so
+     it still works without this; with it, the link opens the page as a picture
+     with a Download button. Tap or click the page to zoom, drag to move it. */
+  const pdfLink = document.querySelector("[data-pdf-open]");
+  if (pdfLink) {
+    const file = pdfLink.href, win = document.createElement("div");
+    win.className = "pdf-modal";
+    win.id = "pdf-modal";
+    win.innerHTML = `<div class="pdf-modal__backdrop" data-pdf-close></div>
+      <div class="pdf-modal__panel" role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title">
+        <div class="pdf-modal__bar"><h2 class="pdf-modal__title" id="pdf-modal-title">Resume<span class="pdf-modal__hint">Tap to zoom</span></h2>
+          <a class="pdf-modal__get" href="${file}" download="Jay-Ho-Resume.pdf">Download <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg></a>
+          <button type="button" class="pdf-modal__close" data-pdf-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+        <div class="pdf-modal__scroll pdf-modal__scroll--page"><img class="pdf-modal__img pdf-modal__page" draggable="false" width="1970" height="2550"
+          data-src="${file.replace("resume.pdf", "resume-page.webp")}"
+          alt="Jay Ho's resume: a BA in Interactive Arts and Technology at Simon Fraser University, projects Costco CarePath and MEC Connect, experience at World Duty Free Group and Extreme Air Park, and design, operations and language skills. Download it for a version with selectable text."></div>
+      </div>`;
+    document.body.append(win);
+  }
   bindModal("pdf-modal", "[data-pdf-open]", "[data-pdf-close]");
   bindModal("poster-modal", "[data-poster-open]", "[data-poster-close]");
 
