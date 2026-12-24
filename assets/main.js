@@ -1,3 +1,33 @@
+/* ---------- Start when scrolled to (24 Dec 2026, Jay: "only start the
+   animations when scrolled to on both phone and desktop for all 3 projects")
+   ----------
+   The one rule for everything that moves on the case studies: enter() runs
+   once all but its last quarter is on screen (at most 160px still hidden; the
+   window's height stands in for anything taller), leave() once none of it is.
+   Nothing starts while the page is still fading in. */
+const whenReached = (() => {
+  const els = new Map();
+  let queued = false;
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+  const check = () => {
+    queued = false;
+    const c = document.documentElement.classList, vh = innerHeight;
+    if (c.contains("has-intro") || (c.contains("pt-in") && !c.contains("pt-ready"))) { setTimeout(ask, 120); return; }
+    els.forEach((o, el) => {
+      const r = el.getBoundingClientRect();
+      const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      const off = el.closest(".cs-carousel__slide.is-off");          // a slide out of view waits its turn
+      if (!o.on && !off && r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) { o.on = true; o.enter(); }
+      else if (o.on && (off || shown <= 0)) { o.on = false; if (o.leave) o.leave(); }
+    });
+  };
+  return (el, enter, leave) => {
+    if (!els.size) ["scroll", "resize", "load", "pageshow"].forEach((t) => addEventListener(t, ask, { passive: true }));
+    els.set(el, { on: false, enter, leave });
+    ask();
+  };
+})();
+
 /* ============================================================
    Portfolio 2026 — interactions
    Keep it lean: reveal, nav state, cursor, magnetic, copy, VT.
@@ -3989,19 +4019,40 @@
     // Smoother pages (25 Nov 2026): clips further down (video[data-loop],
     // their file in data-src) load only when about a screen away, and every
     // looping clip pauses while it's off screen, so nothing decodes unseen.
+    // Loading no longer starts them (24 Dec 2026: they were set to autoplay as
+    // they loaded, so they were part way through when you got there).
     const clips = document.querySelectorAll("video[autoplay][loop], video[data-loop]");
     const near = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       const v = e.target;
-      if (v.dataset.src && !v.getAttribute("src")) { v.src = v.dataset.src; v.autoplay = true; }
+      if (v.dataset.src && !v.getAttribute("src")) { v.preload = "auto"; v.src = v.dataset.src; if (v._seen) go(v); }
       near.unobserve(v);
     }), { rootMargin: "100% 0px" });
+    const go = (v) => { const p = v.play(); return p ? p.catch(() => {}) : Promise.resolve(); };
     const seen = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target;
+      v._seen = e.isIntersecting;
       if (!v.getAttribute("src")) return;
-      if (e.isIntersecting) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause();
+      if (e.isIntersecting) go(v); else v.pause();
     }));
-    clips.forEach((v) => { near.observe(v); seen.observe(v); });
+    const study = document.body.classList.contains("has-toc");
+    clips.forEach((v) => {
+      near.observe(v);
+      if (!study) { seen.observe(v); return; }
+      // On the case studies a clip rests on its still until you reach it, then
+      // fades through the red behind it and plays from its first frame.
+      v.removeAttribute("autoplay");
+      v.pause();
+      whenReached(v, async () => {
+        const run = v._run = {};
+        if (v.dataset.src && !v.getAttribute("src")) v.src = v.dataset.src;
+        const out = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" });
+        await out.finished.catch(() => {});
+        if (v._run === run) { if (v.currentTime) v.currentTime = 0; await go(v); }
+        v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-in" });
+        out.cancel();
+      }, () => { v._run = null; v.pause(); });
+    });
   }
 
   /* ---------- Magnetic effect on primary CTAs ---------- */
@@ -5223,11 +5274,32 @@ const loopToggle = (host, onPause, onPlay) => {
     u.classList.remove("no-t", "is-fading");
     later(u, () => run(u), 350);
   };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => {
-    const u = e.target;
-    u._seen = e.isIntersecting;
-    if (u._seen && (u._idle || u._held) && !u._paused && !u._frozen) { u._idle = u._held = false; state(u, "run"); u.classList.add("is-fading"); later(u, () => restart(u), FADE); }
-  }));
+  // Reached: play from the start. Gone from the screen: settle on the finished
+  // state, so coming back always shows a fresh run, never the middle of one.
+  const reached = (u) => {
+    u._seen = true;
+    if (!u._began) {
+      const first = () => { if (u._seen && !u._began) { u._began = true; play(u); } };
+      if (u.closest(".cs-carousel__slide")) first(); else setTimeout(first, 250);
+      return;
+    }
+    if (u._paused || u._frozen) return;
+    clearAll(u);
+    u._idle = u._held = false;
+    state(u, "run");
+    u.classList.add("is-fading");
+    later(u, () => restart(u), FADE);
+  };
+  const left = (u) => {
+    u._seen = false;
+    if (!u._began || u._paused || u._frozen || u._held) return;
+    clearAll(u);
+    u.classList.remove("no-t", "is-fading");
+    u.classList.add("is-on");
+    settle(u);
+    u._idle = true;
+    state(u, "idle");
+  };
   // The carousel's play button: a slide holding after its one run plays again and loops.
   uis.forEach((u) => u.addEventListener("ui:resume", () => {
     if (!u._held || u._paused || u._frozen) return;
@@ -5257,8 +5329,11 @@ const loopToggle = (host, onPause, onPlay) => {
       state(u, u._was === "frozen" ? "run" : (u._was || "run"));
     });
   });
+  const settle = (u) => u.querySelectorAll("[data-count]").forEach((n) => {
+    const k = n.dataset.at.split(",").length;
+    n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[k] : k;
+  });
   const play = (u) => {
-    seen.observe(u);
     run(u);
     loopToggle(u.closest("figure"), () => {
       u._paused = true;
@@ -5266,10 +5341,7 @@ const loopToggle = (host, onPause, onPlay) => {
       if (!u.classList.contains("is-on")) {
         // Paused in the beat between two runs: show the finished state, not the blank start.
         u.classList.add("no-t", "is-on");
-        u.querySelectorAll("[data-count]").forEach((n) => {
-          const k = n.dataset.at.split(",").length;
-          n.textContent = n.dataset.seq ? n.dataset.seq.split(",")[k] : k;
-        });
+        settle(u);
         void u.offsetWidth;
         u.classList.remove("no-t");
         u.getAnimations({ subtree: true }).forEach((a) => {
@@ -5290,27 +5362,7 @@ const loopToggle = (host, onPause, onPlay) => {
     u.classList.add("is-armed");
     u.querySelectorAll("[data-count]").forEach((n) => { n.textContent = first(n); });
   });
-  const pending = new Set(uis);
-  const check = () => {
-    queued = false;
-    const vh = innerHeight;
-    pending.forEach((u) => {
-      const r = u.getBoundingClientRect();
-      const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-      if (u.closest(".cs-carousel__slide.is-off")) return;   // a carousel slide out of view waits its turn
-      if (r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) {
-        pending.delete(u);
-        u._seen = true;
-        setTimeout(() => play(u), u.closest(".cs-carousel__slide") ? 0 : 250);   // a carousel slide plays as soon as it lands
-      }
-    });
-    if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }
-  };
-  let queued = false;
-  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll);
-  onScroll();
+  uis.forEach((u) => whenReached(u, () => reached(u), () => left(u)));
 })();
 
 
@@ -5384,7 +5436,7 @@ const loopToggle = (host, onPause, onPlay) => {
     });
     const nav = document.createElement("div");
     nav.className = "flow__nav";
-    let i = 0, seen = false, paused = reduce, timers = [], btn = null;
+    let i = 0, paused = reduce, timers = [], btn = null;
     const clear = () => { timers.forEach(clearTimeout); timers = []; };
     const later = (fn, t) => timers.push(setTimeout(fn, t));
     const bars = caps.map((li, k) => {
@@ -5429,15 +5481,11 @@ const loopToggle = (host, onPause, onPlay) => {
     f.querySelector(".flow__in").append(nav);
     f.classList.add("is-ready");
     if (reduce) return;
-    new IntersectionObserver(([e]) => {
-      const now = e.intersectionRatio >= .6;
-      if (now === seen) return;
-      seen = now;
-      if (!seen) { halt(); return; }
+    whenReached(f, () => {
       if (!btn) btn = loopToggle(f, () => { paused = true; halt(); },
         () => { paused = false; show(i); restart(); run(); });
-      if (!paused) { show(i); restart(); run(); }
-    }, { threshold: [0, .6] }).observe(f);
+      if (!paused) { show(0); restart(); run(); }          // always from step one
+    }, () => { if (!paused) { halt(); show(0); restart(); } });
   });
 })();
 
@@ -5831,45 +5879,42 @@ const loopToggle = (host, onPause, onPlay) => {
       sc._t = setTimeout(() => cycle(sc), FADE_IN * 0.5);
     };
   };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => {
-    const sc = e.target;
-    sc._seen = e.isIntersecting;
-    if (sc._seen && sc._idle && !sc._man && !sc._paused) { sc._idle = false; again(sc); }
-  }));
+  const reached = (sc) => {
+    sc._seen = true;
+    if (!sc._began) {
+      sc._began = true;
+      // Only the phones that loop get play / pause (Before / After ones play once).
+      if (!sc._ba) loopToggle(sc.closest("figure"), () => {
+        sc._paused = true;
+        clearTimeout(sc._t);
+        sc._A.forEach((a) => a.pause());
+        sc._fit.getAnimations().forEach((a) => a.cancel());   // paused mid-fade: back to full view
+      }, () => {
+        sc._paused = false; sc._idle = false;
+        again(sc);
+      });
+    } else if (!sc._idle) return;                            // Before / After: played, stays on its final screen
+    if (sc._paused || sc._man) return;
+    sc._idle = false;
+    clearTimeout(sc._t);
+    sc._t = setTimeout(() => cycle(sc), 250);
+  };
+  // Off screen: back to the first screen, unless it's done (Before / After),
+  // paused or in the person's hands. It plays from the top next time.
+  const left = (sc) => {
+    sc._seen = false;
+    if (sc._man || sc._paused || (sc._ba && sc._A[0].playState === "finished")) return;
+    clearTimeout(sc._t);
+    clearTimeout(sc._bt);
+    sc._fit.getAnimations().forEach((a) => a.cancel());
+    rewind(sc);
+    if (sc._ba) setBA(sc, "before");
+    sc._idle = true;
+  };
 
   document.fonts.ready.then(() => {
     scrs.forEach(build);
-    const pending = new Set(scrs);
-    let queued = false;
-    const check = () => {
-      queued = false;
-      const vh = innerHeight;
-      pending.forEach((sc) => {
-        const r = sc.getBoundingClientRect();
-        const full = Math.min(r.height, vh), shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-        if (r.height > 0 && shown >= full - Math.min(0.25 * full, 160) - 2) {
-          pending.delete(sc);
-          sc._seen = true;
-          seen.observe(sc);
-          setTimeout(() => cycle(sc), 250);
-          // Only the phones that loop get play / pause (Before / After ones play once).
-          if (!sc._ba) loopToggle(sc.closest("figure"), () => {
-            sc._paused = true;
-            clearTimeout(sc._t);
-            sc._A.forEach((a) => a.pause());
-            sc._fit.getAnimations().forEach((a) => a.cancel());   // paused mid-fade: back to full view
-          }, () => {
-            sc._paused = false; sc._idle = false;
-            again(sc);
-          });
-        }
-      });
-      if (!pending.size) { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); }
-    };
-    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    onScroll();
+    scrs.forEach((sc) => whenReached(sc, () => reached(sc), () => left(sc)));
   });
 })();
 
@@ -6115,11 +6160,7 @@ const loopToggle = (host, onPause, onPlay) => {
       track.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") stop(); }, { passive: true });
       track.addEventListener("touchstart", () => stop(), { passive: true });
       track.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) stop(); }, { passive: true });
-      new IntersectionObserver((es) => es.forEach((e) => {
-        sVisible = e.isIntersecting && e.intersectionRatio >= 0.5;
-        if (!sAnim) { if (sVisible && auto) startFill(); return; }
-        if (sVisible && auto) sAnim.play(); else sAnim.pause();
-      }), { threshold: [0, 0.5] }).observe(c);
+      whenReached(c, () => { sVisible = true; if (auto) startFill(); }, () => { sVisible = false; if (sAnim) sAnim.pause(); });
     }
 
     const maxX = () => track.scrollWidth - track.clientWidth;
