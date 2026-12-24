@@ -4067,6 +4067,142 @@ const whenReached = (() => {
     });
   }
 
+  /* ---------- DDA's card: crisp grid lines ----------
+     (24 Dec 2026, Jay: some lines looked grey and uneven on ordinary screens.)
+     A 1px line in the 2560px video lands at about half a pixel on the card, so
+     where it fell between two pixels it turned grey. The video now has no lines;
+     data-lines holds where they are on every frame (recorded from the page the
+     video is made from), and they're drawn here on whole screen pixels, all one
+     thickness, at any size. If the list can't load, the old video plays. */
+  const lined = document.querySelector("video[data-lines]");
+  if (lined && !prefersReduced) {
+    const SW = 1440, SH = 1024, SX = 560, SY = 162;   // the site's place in the 2560 x 1348 picture
+    const CUR = [[4, 2], [4, 24], [9.6, 18.8], [13.2, 27.2], [17, 25.6], [13.4, 17.4], [21, 17.4]];
+    const box = lined.parentElement;
+    const cv = document.createElement("canvas");
+    cv.className = "proj__lines";
+    cv.setAttribute("aria-hidden", "true");
+    lined.after(cv);
+    const c = cv.getContext("2d");
+    let data = null, at = [], geo = null, drawn = "", last = -1;
+    const measure = () => {
+      const d = window.devicePixelRatio || 1;
+      const b = box.getBoundingClientRect(), v = lined.getBoundingClientRect();
+      // the canvas itself starts on a whole screen pixel
+      const px = (b.left + window.scrollX) * d, py = (b.top + window.scrollY) * d;
+      const ox = Math.ceil(px - 0.01) - px, oy = Math.ceil(py - 0.01) - py;
+      const w = Math.floor(b.width * d - ox), h = Math.floor(b.height * d - oy);
+      if (w < 2 || h < 2) { geo = null; return; }
+      if (cv.width !== w) cv.width = w;
+      if (cv.height !== h) cv.height = h;
+      cv.style.cssText = `left:${ox / d}px;top:${oy / d}px;width:${w / d}px;height:${h / d}px`;
+      const k = Math.max(v.width / 2560, v.height / 1348) * d;   // object-fit: cover
+      geo = {
+        k, lw: Math.max(1, Math.round(k)),
+        x: (v.left + v.width / 2 - b.left) * d - ox + (SX - 1280) * k,
+        y: (v.top + v.height / 2 - b.top) * d - oy + (SY - 674) * k,
+      };
+      drawn = "";
+    };
+    const paint = (n) => {
+      if (!data || !geo) return;
+      n = Math.max(0, Math.min(at.length - 1, n));
+      last = n;
+      const cur = data.k[n], id = at[n] + "|" + cur;
+      if (id === drawn) return;
+      drawn = id;
+      const [segs, cards, labs] = data.s[at[n]];
+      const { k, lw } = geo;
+      const X = (v) => Math.floor(geo.x + v * k), Y = (v) => Math.floor(geo.y + v * k);
+      // an edge that meets a line shares that line's exact pixel
+      const ups = [], flats = [];
+      segs.forEach((s) => (s[0] ? ups : flats).push(s[1]));
+      const near = (v, set) => { for (const q of set) if (Math.abs(q - v) < 1.6) return q; return v; };
+      const nx = (v) => X(near(v, ups)), ny = (v) => Y(near(v, flats));
+      c.globalCompositeOperation = "source-over";
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.save();
+      c.beginPath();
+      const ex = Math.round(geo.x), ey = Math.round(geo.y);
+      c.rect(ex, ey, Math.round(geo.x + SW * k) - ex, Math.round(geo.y + SH * k) - ey);
+      c.clip();
+      c.fillStyle = "#a7f0e3";
+      // a line that has only just started growing would show as a stray dot, so it
+      // comes in over its first few pixels (settled lines are all longer than this)
+      const grown = (len) => Math.min(1, Math.max(0, (len - 4) / 14));
+      segs.forEach(([up, q, lo, hi, a]) => {
+        const g = grown(hi - lo);
+        if (!g) return;
+        c.globalAlpha = a * g;
+        if (up) { const y = ny(lo); c.fillRect(X(q), y, lw, ny(hi) + lw - y); }
+        else { const x = nx(lo); c.fillRect(x, Y(q), nx(hi) + lw - x, lw); }
+      });
+      // cards and labels cover the lines behind them, then draw their own edge;
+      // t: how much of that edge is traced, from the top left corner both ways round
+      const frame = (x0, y0, x1, y1, t, fill, edge) => {
+        const w = x1 - x0, h = y1 - y0, L = (w + h) * t, g = grown(L / k);
+        if (!g) return;
+        c.globalCompositeOperation = "destination-out";
+        c.globalAlpha = fill;
+        c.save();
+        c.beginPath(); c.rect(x0, y0, w + lw, h + lw); c.clip();
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + L + 2 * lw, y0); c.lineTo(x0, y0 + L + 2 * lw); c.fill();
+        c.restore();
+        c.globalCompositeOperation = "source-over";
+        c.globalAlpha = edge * g;
+        const a = Math.round(Math.min(L, w)), b = Math.round(Math.min(L, h));
+        c.fillRect(x0, y0, a + lw, lw);
+        c.fillRect(x0, y0 + lw, lw, b);
+        const r = Math.round(L - w), m = Math.round(L - h);
+        if (r > 0) c.fillRect(x1, y0 + lw, lw, Math.min(r, h - lw));
+        if (m > 0) c.fillRect(x0 + lw, y1, Math.min(m, w), lw);
+      };
+      cards.forEach(([x, y, w, h, t, f, e]) => frame(nx(x + 0.5), ny(y + 0.5), nx(x + w - 0.5), ny(y + h - 0.5), t, f, e));
+      labs.forEach(([x, y, w, h, a]) => frame(nx(x + 0.5), ny(y + 0.5), nx(x + w - 0.5), ny(y + h - 0.5), 1, a, a));
+      c.restore();
+      if (cur) {   // the pointer in the video passes over the lines
+        const [px, py, s, a] = cur;
+        c.globalCompositeOperation = "destination-out";
+        c.globalAlpha = a;
+        c.lineJoin = "round";
+        c.lineWidth = 1.6 * s * k;
+        c.beginPath();
+        CUR.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](geo.x + (px + (x - 4) * s) * k, geo.y + (py + (y - 2) * s) * k));
+        c.closePath(); c.fill(); c.stroke();
+        c.globalCompositeOperation = "source-over";
+      }
+    };
+    const frameOf = (t) => Math.round(t * 60);
+    const follow = () => {
+      if (lined.requestVideoFrameCallback) {
+        const f = (_, m) => { paint(frameOf(m.mediaTime)); lined.requestVideoFrameCallback(f); };
+        lined.requestVideoFrameCallback(f);
+      } else {
+        const f = () => { if (!lined.paused || last < 0) paint(Math.floor(lined.currentTime * 60 + 0.01)); requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+      }
+    };
+    const again = () => { measure(); if (last >= 0) paint(last); };
+    const get = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      get.disconnect();
+      fetch(lined.dataset.lines).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((j) => {
+        j.f.forEach(([s, len]) => { for (let i = 0; i < len; i++) at.push(s); });
+        data = j;
+        measure();
+        if (lined.readyState > 1) paint(frameOf(lined.currentTime));
+        follow();
+        new ResizeObserver(again).observe(box);
+        window.addEventListener("resize", again);
+      }).catch(() => {
+        cv.remove();
+        lined.dataset.src = lined.dataset.lined;
+        if (lined.getAttribute("src")) { lined.src = lined.dataset.lined; if (lined._seen) lined.play().catch(() => {}); }
+      });
+    }, { rootMargin: "100% 0px" });
+    get.observe(box);
+  }
+
   /* ---------- Magnetic effect on primary CTAs ---------- */
   if (!coarse && !prefersReduced) {
     const magnets = document.querySelectorAll("[data-magnet]");
