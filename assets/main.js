@@ -248,6 +248,50 @@
       gl_FragColor = c * min(1.0, (DARK ? ${MAX_LIGHT} : ${MAX_DARK}) / max(dark, 1e-4));
     }`;
 
+    // The dot grid (24 Dec 2026, Jay). The liquid above is no longer shown: it's
+    // drawn into a small texture, and a grid of dots reads it. Each dot looks at
+    // the liquid under its own centre, and that sets the whole dot: bigger,
+    // brighter and milkier where the liquid is thick, small and dark where it's
+    // thin, off where the cursor (or the intro's glass) has pushed it away.
+    // The colours are Hojicha's drink, a little redder than his real browns
+    // (#9A6A3C, #D6AE83, #EBD6B4), which look yellow as tiny dots on black.
+    const DOT = {
+      cell: 8.5,                                    // grid spacing, px
+      min: 0.6, max: 2.1,                           // radius of the smallest and biggest lit dot, px
+      dim: 0.4,                                     // brightness of the smallest (the biggest is 1)
+      thin: 0.13, thick: 0.45,                      // liquid that gives the smallest and the biggest dot
+      off: 0.15, grain: 0.04,                       // below this a dot is off; each dot differs by up to grain
+      blend: 13,                                    // how far neighbours share their liquid, px (smoother shapes)
+      strength: 0.78,                               // overall brightness
+      tea: ["#A05A2C", "#D08A52", "#EBC49A"],       // thin to thick: roasted, latte, milk foam
+    };
+    const PAD = 48;                                 // the canvas overhangs its layer by this much (styles.css)
+    const n2 = (v) => v.toFixed(4);
+    const ink3 = (hex) => `vec3(${[1, 3, 5].map((k) => n2(parseInt(hex.slice(k, k + 2), 16) / 255 * DOT.strength)).join(", ")})`;
+    const dotFrag = hp + `
+      uniform sampler2D uS; uniform vec2 uBox;   // uBox: the canvas in CSS px
+      float liquid(vec2 c){ return texture2D(uS, vec2(c.x / uBox.x, 1.0 - c.y / uBox.y)).a; }
+      void main(){
+        gl_FragColor = vec4(0.0);
+        vec2 px = vec2(uv.x, 1.0 - uv.y) * uBox - ${PAD.toFixed(1)};          // from the layer's top left
+        vec2 view = uBox - ${(PAD * 2).toFixed(1)};
+        vec2 id = floor(px / ${n2(DOT.cell)}), c = (id + 0.5) * ${n2(DOT.cell)};
+        if (px.x < 0.0 || px.y < 0.0 || c.x + ${n2(DOT.cell / 2)} > view.x) return;   // no half dots at the edge
+        float fall = clamp((0.95 - c.y / view.y) / 0.5, 0.0, 1.0);             // fades out down the page
+        if (fall <= 0.0) return;
+        vec2 m = c + ${PAD.toFixed(1)}; float o = ${n2(DOT.blend)};
+        float here = liquid(m);
+        float own = fract(52.9829189 * fract(dot(id, vec2(0.06711056, 0.00583715))));   // this dot's fixed switch point
+        if (here < ${n2(DOT.off)} + (own - 0.5) * ${n2(DOT.grain)}) return;    // off: nothing at all
+        float around = (here * 2.0 + liquid(m + vec2(o, 0.0)) + liquid(m - vec2(o, 0.0)) + liquid(m + vec2(0.0, o)) + liquid(m - vec2(0.0, o))) / 6.0;
+        float h = clamp((around - ${n2(DOT.thin)}) / ${n2(DOT.thick - DOT.thin)}, 0.0, 1.0);
+        float rad = mix(${n2(DOT.min)}, ${n2(DOT.max)}, h), far = distance(px, c);
+        float a = exp(-far * far / (rad * rad * 0.95)) * (1.0 - smoothstep(${n2(DOT.cell / 2 - 1)}, ${n2(DOT.cell / 2)}, far));   // a soft glow, inside its own cell
+        a *= mix(${n2(DOT.dim)}, 1.0, h) * fall;
+        vec3 ink = h < 0.45 ? mix(${ink3(DOT.tea[0])}, ${ink3(DOT.tea[1])}, h / 0.45) : mix(${ink3(DOT.tea[1])}, ${ink3(DOT.tea[2])}, (h - 0.45) / 0.55);
+        gl_FragColor = vec4(ink * a, a);
+      }`;
+
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const program = (frag) => {
       const pr = gl.createProgram();
@@ -266,11 +310,11 @@
     // A tiny render of the bare flow's three values, read back to steady it.
     const probeFrag = head + flow + `void main(){ gl_FragColor = vec4(flowField(uv), 1.0); }`;
     const probeP = program(probeFrag);
-    const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), milkP = program(milkFrag);
+    const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), dotP = program(dotFrag), milkP = program(milkFrag);
     const divP = program(divFrag), jacP = program(jacFrag), gradP = program(gradFrag);
     // copies one texture into another of a different size (see resize())
     const copyP = program(head + "uniform sampler2D uT; void main(){ gl_FragColor = texture2D(uT, uv); }");
-    if (!velP || !colP || !showP || !milkP || !divP || !jacP || !gradP || !probeP) return fallback();
+    if (!velP || !colP || !showP || !dotP || !milkP || !divP || !jacP || !gradP || !probeP) return fallback();
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -306,25 +350,31 @@
       { scale: 1 / 4, jacobi: 6 },
     ];
     let level = 0, SCALE = LEVELS[0].scale;
-    let vel = [], col = [], prs = [], milk = [], div = null, fresh = true, milkFresh = true;
+    let vel = [], col = [], prs = [], milk = [], div = null, seen = null, simW = 0, simH = 0, fresh = true, milkFresh = true;
     const resize = () => {
       const w = Math.max(2, Math.round(canvas.clientWidth * SCALE));
       const h = Math.max(2, Math.round(canvas.clientHeight * SCALE));
-      if (canvas.width === w && canvas.height === h && vel.length) return true;
-      canvas.width = w; canvas.height = h;
+      // The canvas itself is full size, for crisp dots; the liquid keeps its
+      // own small size. Machines that had to step down draw the dots at 1x.
+      const d = level > 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(2, Math.round(canvas.clientWidth * d)), H = Math.max(2, Math.round(canvas.clientHeight * d));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      if (simW === w && simH === h && vel.length) return true;
+      simW = w; simH = h;
       // A new size (the window, the scrollbar coming back after the intro,
       // or a step down in quality) used to start the liquid over, filled
       // straight from the flow, so the sky visibly reset (10 Dec 2026, Jay:
       // "the liquid sky shouldn't reload after the loading animation is
       // done"). Now what's there is stretched into the new textures and
       // carries on.
-      const old = { vel, col, prs, milk, div };
+      const old = { vel, col, prs, milk, div, seen };
       vel = [target(w, h), target(w, h)];
       col = [target(w, h), target(w, h)];
       prs = [target(w, h), target(w, h)];
       milk = [target(w, h), target(w, h)];
       div = target(w, h);
-      const ok = [...vel, ...col, ...prs, ...milk, div].every(Boolean);
+      seen = target(w, h);
+      const ok = [...vel, ...col, ...prs, ...milk, div, seen].every(Boolean);
       const keep = ok && old.col.length && old.col[0] && old.vel[0] && copyP;
       if (keep) {
         const copy = (from, to) => { gl.useProgram(copyP.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.viewport(0, 0, w, h);
@@ -336,7 +386,7 @@
         milkFresh = true;
         fresh = true;                                 // fill the colour straight from the flow
       }
-      [...old.vel, ...old.col, ...old.prs, ...old.milk, old.div].forEach(free);
+      [...old.vel, ...old.col, ...old.prs, ...old.milk, old.div, old.seen].forEach(free);
       return ok;
     };
     if (!resize()) return fallback();
@@ -443,7 +493,7 @@
     const pass = (p, out, bind) => {
       gl.useProgram(p.pr);
       gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.viewport(0, 0, out ? simW : canvas.width, out ? simH : canvas.height);
       bind(p.u);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
@@ -489,7 +539,7 @@
       if (atRest && !calmed) { vel.forEach(clear); calmed = true; }
       if (!atRest) calmed = false;
       if (!resize()) return fallback();
-      const aspect = canvas.width / canvas.height;
+      const aspect = simW / simH;
       if (now - probed > 250) { probed = now; probe((now - start) / 1000, aspect); }
       easeLifts(1 - Math.pow(0.04, step / 60));   // eases most of the way in about a second
       // This frame's push, capped so a flick doesn't tear the water.
@@ -517,7 +567,7 @@
       // cursor (it calms to nothing within a few seconds).
       if (on) lastPush = now;
       if (now - lastPush < 5000) {
-        const tw = 1 / canvas.width, th = 1 / canvas.height;
+        const tw = 1 / simW, th = 1 / simH;
         pass(divP, div, (u) => { tex(0, vel[0], u.uV); gl.uniform2f(u.uTx, tw, th); });
         for (let i = 0; i < LEVELS[level].jacobi; i++) {
           pass(jacP, prs[1], (u) => { tex(0, prs[0], u.uP); tex(1, div, u.uD); gl.uniform2f(u.uTx, tw, th); });
@@ -551,7 +601,8 @@
       px = cx; py = cy;
       col.reverse();
       fresh = false;
-      pass(showP, null, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / canvas.clientWidth, 4 / canvas.clientHeight); });
+      pass(showP, seen, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / canvas.clientWidth, 4 / canvas.clientHeight); });
+      pass(dotP, null, (u) => { tex(0, seen, u.uS); gl.uniform2f(u.uBox, canvas.clientWidth, canvas.clientHeight); });   // the dots
       if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
       if (!shown) {
         shown = true;
@@ -1243,7 +1294,7 @@
   // ---------- Nav emotes (23 Dec 2026, Jay) ----------
   // Hovering each nav link puts him in a costume: Work a painter (beret,
   // palette, brush), About a reader (a scroll), Resume a
-  // suit with a red tie round the bottom of the cup, Contact on his phone with
+  // dark grey suit and light grey tie round the bottom of the cup, Contact on his phone with
   // its light on him, the Playground his party hat. He has no hands, so props
   // sit where hands would hold them. Bold flat shapes, like the horn and hat:
   // he is only about 30px tall. They live inside the body, so they lean with
@@ -1334,22 +1385,22 @@
     };
     const back = layer(`<clipPath id="nc-cup"><path d="${CUP}"/></clipPath>
       <g clip-path="url(#nc-cup)"><g data-c="suit" style="display:none"><g transform="translate(0 192) scale(1 .7)">
-        <path d="M20 436Q281 520 544 436V660H20Z" fill="#3F63A8"/>
-        <path d="M544 436Q500 453 452 465V660H544Z" fill="#2E4B85"/>
+        <path d="M20 436Q281 520 544 436V660H20Z" fill="#565552"/>
+        <path d="M544 436Q500 453 452 465V660H544Z" fill="#42413F"/>
         ${sew("#FFFFFF", 168, 474, 281, 478, 394, 474, 290, 660, 272, 660)}
-        ${sew("#26406F", 168, 474, 112, 466, 150, 548, 122, 566, 262, 660, 290, 660, 281, 640)}
-        ${sew("#26406F", 394, 474, 450, 466, 412, 548, 440, 566, 300, 660, 272, 660, 281, 640)}
-        <g data-tie>${sew("#E23B34", 250, 486, 312, 486, 302, 528, 260, 528)}${sew("#E23B34", 262, 530, 300, 530, 322, 622, 281, 660, 240, 622)}${sew("#B3221F", 281, 530, 300, 530, 322, 622, 281, 660)}</g>
+        ${sew("#353432", 168, 474, 112, 466, 150, 548, 122, 566, 262, 660, 290, 660, 281, 640)}
+        ${sew("#353432", 394, 474, 450, 466, 412, 548, 440, 566, 300, 660, 272, 660, 281, 640)}
+        <g data-tie>${sew("#A3A19D", 250, 486, 312, 486, 302, 528, 260, 528)}${sew("#A3A19D", 262, 530, 300, 530, 322, 622, 281, 660, 240, 622)}${sew("#7E7C78", 281, 530, 300, 530, 322, 622, 281, 660)}</g>
         ${sew("#FFFFFF", 424, 500, 474, 488, 470, 522, 430, 530)}
       </g></g></g>`, true);
     const front = layer(`<radialGradient id="nc-glow" cx="0" cy="410" r="470" gradientUnits="userSpaceOnUse"><stop stop-color="#C9F3FF" stop-opacity=".95"/><stop offset=".45" stop-color="#8FDCFF" stop-opacity=".5"/><stop offset="1" stop-color="#6FC8FF" stop-opacity="0"/></radialGradient>
       <clipPath id="nc-lit"><path d="${CUP}"/><path d="${SCLERA}"/></clipPath><g clip-path="url(#nc-lit)"><rect data-glow x="-30" y="100" width="570" height="560" fill="url(#nc-glow)" style="display:none"/></g>
       <g data-c="beret" style="display:none">
-        <path d="M8 -150Q8 -190 34 -200" stroke="#A32722" stroke-width="22" stroke-linecap="round"/>
-        <path d="M-196 -6C-262 -40 -250 -128 -130 -154C-30 -176 124 -162 180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6Z" fill="#E8493C"/>
-        <path d="M180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6C-60 -10 150 -10 180 -100Z" fill="#BC302A"/>
-        <path d="M-150 -104Q-110 -134 -46 -136" stroke="#FF8A7C" stroke-width="16" stroke-linecap="round"/>
-        <path d="M-178 -10Q0 24 166 -8L160 22Q0 50 -168 18Z" fill="#7E1D1B"/>
+        <path d="M8 -150Q8 -190 34 -200" stroke="#6E6C69" stroke-width="22" stroke-linecap="round"/>
+        <path d="M-196 -6C-262 -40 -250 -128 -130 -154C-30 -176 124 -162 180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6Z" fill="#5F5E5B"/>
+        <path d="M180 -100C210 -64 198 -22 168 -4C60 20 -90 20 -196 -6C-60 -10 150 -10 180 -100Z" fill="#474643"/>
+        <path d="M-150 -104Q-110 -134 -46 -136" stroke="#93918D" stroke-width="16" stroke-linecap="round"/>
+        <path d="M-178 -10Q0 24 166 -8L160 22Q0 50 -168 18Z" fill="#353432"/>
       </g>
       <g data-c="brush" style="display:none">
         <path d="M-10 10Q0 22 10 10L18 -200H-18Z" fill="#3F9BFF"/><path d="M0 16Q6 16 10 10L18 -200H2Z" fill="#2575D0"/>
