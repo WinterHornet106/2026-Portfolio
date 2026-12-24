@@ -8,19 +8,20 @@
   <script>try{if(/[?&]intro\b/.test(location.search)){var r=document.documentElement;r.classList.add("has-intro");setTimeout(function(){r.classList.remove("has-intro")},4000)}}catch(e){}</script>
   <title>MEC Connect · Jay Ho</title>
   <meta name="description" content="MEC Connect · an events app for a co-op coming home. Designed in collaboration with Mountain Equipment Company at SFU IAT." />
+  <link rel="canonical" href="https://jayho.fyi/projects/mec.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Jay Ho" />
   <meta property="og:title" content="MEC Connect · Jay Ho" />
   <meta property="og:description" content="MEC Connect · an events app for a co-op coming home. Designed in collaboration with Mountain Equipment Company at SFU IAT." />
   <meta property="og:url" content="https://jayho.fyi/projects/mec.html" />
-  <meta property="og:image" content="https://jayho.fyi/assets/og.png" />
+  <meta property="og:image" content="https://jayho.fyi/assets/og/mec.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
+  <meta property="og:image:alt" content="MEC Connect, an events app with Mountain Equipment Company, by Jay Ho." />
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
   <script>/* the page fades in however it is opened (23 Dec 2026): from a link on this site it waits hidden until it has fully loaded; opened directly or refreshed (pt-cold) it fades in as soon as main.js runs, not held up by pictures. Not under the home intro. */try{var r=document.documentElement,t=+sessionStorage.ptNav,warm=t&&Date.now()-t<5000;if(!r.classList.contains("has-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){r.classList.add("pt-in");if(!warm)r.classList.add("pt-cold");setTimeout(function(){if(!window.ptRuns)r.classList.remove("pt-in","pt-cold")},warm?5000:2500)}sessionStorage.removeItem("ptNav")}catch(e){}</script>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261226g" />
+  <link rel="stylesheet" href="../assets/styles.min.css?v=2f746177" />
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
   <noscript><style>.flow__cap { display: grid; gap: 16px } .flow__cap li { opacity: 1 !important; grid-area: auto !important; transform: none !important }</style></noscript>
@@ -28,6 +29,7 @@
   <style>html { background: #0b0c0f; color-scheme: dark; }</style>  <!-- dark from the first frame -->
 </head>
 <body class="page-dark has-toc cs--mec">
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav has-island is-compact" data-tone="dark" aria-label="Primary">
     <div class="nav__island">
@@ -47,7 +49,7 @@
   </nav>
   <script>try{var s=+sessionStorage.navShut,n=document.currentScript.previousElementSibling;if(s&&Date.now()-s<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches)n.classList.add("is-shut")}catch(e){}</script>
 
-  <main>
+  <main id="main" tabindex="-1">
 
     <aside class="cs-toc is-hidden" aria-label="Sections in this case study">
       <ul class="cs-toc__list">
@@ -283,7 +285,7 @@
         <!-- Walkthrough exported from Figma Motion (Portfolio file, "Walkthrough video" page). -->
         <figure class="cs-image">
           <div class="cs-frame cs-frame--wide">
-            <video src="../assets/mec/walkthrough.mp4" poster="../assets/mec/walkthrough-poster.webp"
+            <video src="../assets/mec/walkthrough.mp4?v=2" poster="../assets/mec/walkthrough-poster.webp"
                    width="1920" height="1080" controls muted playsinline preload="none"
                    aria-label="MEC Connect walkthrough: onboarding, home, discover, event details, reserving a spot, the event community, rewards and profile."></video>
           </div>
@@ -339,6 +341,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div></div>
   </footer>
 
-  <script src="../assets/main.js?v=20261226r"></script>
+  <script src="../assets/main.min.js?v=14a682f8"></script>
 </body>
 </html>

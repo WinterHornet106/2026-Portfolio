@@ -262,7 +262,9 @@
       thin: 0.13, thick: 0.45,                      // liquid that gives the smallest and the biggest dot
       off: 0.15, grain: 0.04,                       // below this a dot is off; each dot differs by up to grain
       blend: 13,                                    // how far neighbours share their liquid, px (smoother shapes)
-      strength: 0.78,                               // overall brightness
+      // overall brightness; softer on phones, where the text sits right on
+      // the dots (24 Dec 2026, phone audit), a little less so on Home
+      strength: matchMedia("(max-width: 720px)").matches ? (document.body.classList.contains("page-home") ? 0.62 : 0.46) : 0.78,
       tea: ["#A05A2C", "#D08A52", "#EBC49A"],       // thin to thick: roasted, latte, milk foam
     };
     const PAD = 48;                                 // the canvas overhangs its layer by this much (styles.css)
@@ -3660,7 +3662,7 @@
       nav.classList.toggle("is-open", !open);             // measure from the old shape
       // Opening is softer (17 Dec 2026, Jay: "the info comes out too
       // abruptly"): its own slower, no-bounce growth and staggered links.
-      morph(() => nav.classList.toggle("is-open", open), open ? 640 : undefined, open ? "is-menu" : undefined);
+      morph(() => nav.classList.toggle("is-open", open), open ? 480 : undefined, open ? "is-menu" : undefined);
     }).observe(nav, { attributes: true, attributeFilter: ["class"] });
 
     // Leaving and arriving (3 Dec 2026, Jay: "when clicking to a new link it
@@ -3673,7 +3675,7 @@
     // once that page has loaded it opens back out on a calm ease-out
     // (.is-return), its name, menu button or links fading in. Modified
     // clicks, new tabs, same-page links and reduced motion are left alone.
-    const SHUT_MS = 510, LEAVE_MS = 470, MENU_MS = 360;   /* the menu card has all but closed by then; morph() takes over cleanly from there */   // the fold eases for 470ms; the page changes at 510 (280 and 410 felt too quick, Jay, 23 Dec 2026)               // the menu close morph ends at 560ms; the fold starts only after it
+    const SHUT_MS = 510, LEAVE_MS = 470, MENU_MS = 240, QUICK = 300;   /* the menu card has all but closed by then; morph() takes over cleanly from there */   // the fold eases for 470ms; the page changes at 510 (280 and 410 felt too quick, Jay, 23 Dec 2026)               // the menu close morph ends at 560ms; the fold starts only after it
     let leaving = null, menuWasOpen = false;
     // whether the phone menu was open before this click (its own link-tap
     // handler closes it before the click reaches the island)
@@ -3687,6 +3689,9 @@
       if (leaving) { leaving = url.href; return; }       // a second click just changes where it goes
       leaving = url.href;
       try { sessionStorage.navShut = String(Date.now()); } catch (err) {}
+      // start fetching the next page now, so it's ready by the time the bar has folded
+      fetch(url.href.split("#")[0], { credentials: "same-origin" }).catch(() => {});
+      const quick = menuWasOpen;                         // from the phone menu both beats are shorter (24 Dec 2026)
       // From the open phone menu it plays the menu's own close first (the
       // card back to the pill), then the whole bar folds (3 Dec 2026, Jay:
       // folding both at once squeezed the card into a tall stick).
@@ -3702,8 +3707,8 @@
         // no overshoot, and settled before the page changes, so the next page
         // starts at exactly this size (a spring left it mid-bounce, 4 Dec 2026)
         document.dispatchEvent(new CustomEvent("page:leave", { detail: "nav" }));   // the screen fades as it folds; the Playground's lamp goes up with it (540ms there)
-        morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); }, LEAVE_MS, "is-leave");
-        setTimeout(() => { location.href = leaving; }, SHUT_MS);
+        morph(() => { nav.classList.remove("is-open"); nav.classList.add("is-shut"); }, quick ? QUICK : LEAVE_MS, quick ? "is-leave-quick" : "is-leave");
+        setTimeout(() => { location.href = leaving; }, quick ? QUICK + 30 : SHUT_MS);
       };
       if (menuWasOpen) {
         nav.classList.remove("is-open");                  // already closing if its tap handler ran
@@ -4344,17 +4349,17 @@
     box.appendChild(bar);
     const [outBtn, pctBtn, inBtn] = bar.querySelectorAll("button");
     const STEP = 1.5;
-    let back = null, base = 0, z = 1, ZMAX = 4;
+    let back = null, base = 0, z = 1, ZMAX = 4, ZMIN = 1, strip = false;
     const apply = () => {
       big.style.width = `${base * z}px`;
       pctBtn.textContent = `${Math.round(z * 100)}%`;
       box.classList.toggle("is-zoomed", z > 1.01);
-      outBtn.disabled = z <= 1.001;
+      outBtn.disabled = z <= ZMIN + 0.001;
       inBtn.disabled = z >= ZMAX - 0.001;
     };
     // Zoom to nz keeping the point (cx, cy) on screen where it was.
     const zoomTo = (nz, cx, cy) => {
-      nz = Math.min(ZMAX, Math.max(1, nz));
+      nz = Math.min(ZMAX, Math.max(ZMIN, nz));
       const sr = scroller.getBoundingClientRect();
       if (cx == null) { cx = sr.left + sr.width / 2; cy = sr.top + sr.height / 2; }
       const ir = big.getBoundingClientRect();
@@ -4373,12 +4378,19 @@
       // Under 1000px wide it opens fitted, the whole picture on screen
       // (4 Dec 2026, Jay: on a phone it opened zoomed in, up to 1400px wide,
       // with no way below 100%); zooming in still reaches the old size.
+      ZMIN = 1;
       if (vw >= 1000) { base = Math.min(css, vw - 96); ZMAX = 4; }
       else {
         const ratio = (big.naturalHeight || nat) / nat;
         const roomH = window.innerHeight - 152;            // the close button above, the zoom bar below
         base = Math.max(120, Math.min(css, vw - 32, roomH / ratio));
         ZMAX = Math.max(4, Math.min(css, 1400) / base);
+        // A row of phone screens (the strips you swipe on the page) fitted to
+        // the width came out smaller than on the page (108px tall, from 300).
+        // It opens nearly as tall as the screen and swipes sideways; that is
+        // its 100%, and - goes down to the whole row (24 Dec 2026).
+        const tall = (roomH * 0.86) / ratio;
+        if (strip && tall > base * 1.15) { ZMIN = base / tall; base = tall; ZMAX = 2.5; }
       }
       z = Math.min(z, ZMAX);
       apply();
@@ -4442,6 +4454,7 @@
       z = 1;
       big.src = img.currentSrc || img.src;
       big.alt = img.alt;
+      strip = Boolean(img.closest(".cs-swipe, .side-swipe"));
       // transparent pictures marked data-zoom-bare (MEC's screen strip) show
       // straight on the dark backdrop, without the usual white backing
       big.classList.toggle("zoom__img--bare", img.hasAttribute("data-zoom-bare"));

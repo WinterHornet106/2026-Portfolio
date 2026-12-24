@@ -8599,3 +8599,64 @@ html body .foot.foot :is(.brand-line, .foot__h) { font-weight: 500 !important; f
 :is(.btn--primary, .copy-email)::selection, .btn--primary .arr::selection { -webkit-text-fill-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .copy-email { transition: none; } }
 @media (forced-colors: active) { .btn--primary, .btn--primary .arr, .copy-email { background: none; -webkit-text-fill-color: currentColor; } }
+
+/* ---------- Phone audit, second round (24 Dec 2026, Jay: "fix all") ----------
+   Before: .verbose-backup/before-mobile-audit-2/ */
+/* The phone menu's links come in with the card, not after it: the card grows
+   in 0.46s (was 0.62) and the last link is in by about half a second. */
+.nav__island.is-leave-quick { transition: width .3s cubic-bezier(.35,.3,.25,1), height .3s cubic-bezier(.35,.3,.25,1), border-radius .3s cubic-bezier(.35,.3,.25,1) !important; }
+@media (max-width: 720px) {
+  .nav__island.is-menu { transition-duration: .46s !important; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links { transition: opacity .18s var(--ease), filter .22s var(--ease), transform .4s cubic-bezier(.25,.8,.3,1), visibility 0s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a { animation-duration: .36s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(1) { animation-delay: .02s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(2) { animation-delay: .055s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(3) { animation-delay: .09s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(4) { animation-delay: .125s; }
+  .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(5) { animation-delay: .16s; }
+
+  /* Home's headline is the biggest title on the site, as on wide screens
+     (it was 26px beside every other page's 30). */
+  html body.page-home .hero > .hero__lead.hero__lead { font-size: clamp(1.75rem, 8.7vw, 2.5rem) !important; }
+
+  /* The Playground's lamp hangs clear above the title, not on it. */
+  body[data-secret] main > .hero { margin-top: 36px; }
+
+  /* View Resume opens the PDF itself here, so Download is the same thing twice. */
+  .cv-download { display: none; }
+
+  /* About opens where every other page does (it sat 72px lower). */
+  body.page-about main > .hero.shell { padding-top: 24px !important; }
+
+  /* Contact: the footer repeated the page's own email and LinkedIn. */
+  body.page-contact .foot > div:has(.foot__links) { display: none; }
+}
+/* Contact on phones: tapping the address copies it; this opens the mail app. */
+.contact-write { display: none; }
+@media (max-width: 720px) { .contact-write { display: inline-flex; margin-top: var(--s-3); } }
+
+/* ---------- Second audit (24 Dec 2026, Jay) ----------
+   Before: .verbose-backup/before-audit-3/ */
+/* Skip to content: the first Tab on every page; hidden until it has focus. */
+.skip-link {
+  position: fixed; left: 16px; top: 16px; z-index: 400; padding: 12px 16px; border-radius: 999px;
+  background: #f5f5f7; color: #1d1d1f; font-size: 14px; font-weight: 500; line-height: 1; text-decoration: none;
+  transform: translateY(-80px); opacity: 0 !important;
+}
+.skip-link:focus { transform: none; opacity: 1 !important; }
+main:focus { outline: none; }
+/* Tablets: the case studies use the whole page. The section rail took a fifth
+   of the width on both sides, so everything sat in just over half of it. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  body.has-toc { --case-m: max(var(--gutter), calc((100vw - var(--content)) / 2)); }
+  body.has-toc .cs-toc { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  /* The enlarge button sat on the strip's last phone; tapping the picture opens it. */
+  .cs-swipe > .zoom-btn { display: none; }
+  /* Pause sits in its own strip under MEC's app pieces, not on them. */
+  .cs-story-pair .cs-tile--ui { padding-bottom: 48px; }
+  .cs-story-pair .cs-tile--ui > .loop-btn { top: auto; bottom: 8px; right: 8px; }
+}
+/* The Playground's lamp hangs clear of the title on tablets and sideways phones too. */
+@media (min-width: 721px) and (max-width: 1199px) { body[data-secret] main > .hero { margin-top: 64px; } }

@@ -1,0 +1,22 @@
+<!doctype html><!-- Source of the link preview images in assets/og/. Open on the local server as
+/tools/og.html?p=home|mec|carepath|dda|playground at 1200 x 630 and save the picture. -->
+<meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#0b0c0f;color:#f5f5f7;font-family:-apple-system,"SF Pro Display",Inter,sans-serif;position:relative}
+canvas{position:absolute;inset:0}.t{position:absolute;left:72px;bottom:68px;z-index:2}h1{font-size:76px;font-weight:550;letter-spacing:-.025em;line-height:1.04}
+p{font-size:30px;color:#c9cbd0;margin-top:16px}.by{position:absolute;left:72px;top:60px;z-index:2;display:flex;align-items:center;gap:16px;font-size:26px;font-weight:500}.by img{height:52px}
+.a{position:absolute;z-index:1}.r{position:absolute;right:72px;top:74px;font-size:24px;color:#d9c7a4;z-index:2}
+</style><body><canvas width="1200" height="630"></canvas><script>
+const p=new URLSearchParams(location.search).get("p")||"home";
+const D={home:["Jay Ho","Product &amp; interaction designer"],mec:["MEC Connect","An events app with Mountain Equipment Company"],carepath:["Costco CarePath","A medication companion for pharmacy members"],dda:["Dutch Design Awards","Posters and a microsite"],playground:["Playground","Things I make for fun"]}[p];
+const x=document.querySelector("canvas").getContext("2d"),C=["160,90,44","208,138,82","235,196,154"];
+if(p!=="playground")for(let i=0;i<100;i++)for(let j=0;j<53;j++){const X=i*12+6,Y=j*12+6;let v=.5+.5*Math.sin(X*.0062+Math.sin(Y*.008)*1.6+1.2)*Math.cos(Y*.0085-X*.0028);v*=Math.max(0,1-Y/(p==="home"?610:430));if(v<.16)continue;const h=Math.min(1,(v-.16)/.6),r=1+h*2.1;x.fillStyle=`rgba(${C[h<.35?0:h<.7?1:2]},${.22+h*.5})`;x.beginPath();x.arc(X,Y,r,0,7);x.fill()}
+else{const g=x.createRadialGradient(600,-10,10,600,-10,760);g.addColorStop(0,"rgba(255,222,170,.55)");g.addColorStop(1,"rgba(255,214,160,0)");x.filter="blur(14px)";x.fillStyle=g;x.beginPath();x.moveTo(556,-20);x.lineTo(644,-20);x.lineTo(1180,700);x.lineTo(20,700);x.fill()}
+let h=`<div class="t"><h1>${D[0]}</h1><p>${D[1]}</p></div>`;
+if(p==="home")h+=`<img class="a" src="/assets/logo.svg" style="right:110px;top:120px;height:390px">`;else h+=`<div class="by"><img src="/assets/logo.svg">Jay Ho</div>`;
+const strip=(s,w,l,t)=>`<div class="a" style="left:${l}px;top:${t}px;width:${1200-l}px;height:${630-t}px;overflow:hidden"><img src="${s}" style="height:${w}px;display:block"></div>`;
+if(p==="mec")h+=strip("/assets/mec/06-final-concept.webp",430,470,-24);
+if(p==="carepath")h+=strip("/assets/carepath/screens.webp",430,470,-24);
+if(p==="dda")h+=["/assets/dda/02-poster-1.jpg", "/assets/dda/02-poster-2.jpg", "/assets/dda/02-poster-3.jpg"].map((f,i)=>`<img class="a" src="${f}" style="left:${400+i*272}px;top:-20px;height:400px">`).join("");
+if(p==="playground")h+=[["dominos.jpg",72,0],["jackalope.jpg",432,0],["daylog.jpg",792,0]].map(([f,l])=>`<img class="a" src="/assets/side/thumbs/${f}" style="left:${l}px;top:142px;width:336px;border-radius:14px">`).join("");
+document.body.insertAdjacentHTML("beforeend",h);
+</script>

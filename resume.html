@@ -8,25 +8,27 @@
   <script>try{if(/[?&]intro\b/.test(location.search)){var r=document.documentElement;r.classList.add("has-intro");setTimeout(function(){r.classList.remove("has-intro")},4000)}}catch(e){}</script>
   <title>Resume · Jay Ho</title>
   <meta name="description" content="Resume of Jay Ho · product designer based in Vancouver." />
+  <link rel="canonical" href="https://jayho.fyi/resume.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Jay Ho" />
   <meta property="og:title" content="Resume · Jay Ho" />
   <meta property="og:description" content="Resume of Jay Ho · product designer based in Vancouver." />
   <meta property="og:url" content="https://jayho.fyi/resume.html" />
-  <meta property="og:image" content="https://jayho.fyi/assets/og.png" />
+  <meta property="og:image" content="https://jayho.fyi/assets/og/home.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Jay Ho, product and interaction designer: MEC Connect, Costco CarePath, Dutch Design Awards." />
+  <meta property="og:image:alt" content="Jay Ho, product and interaction designer." />
   <meta name="twitter:card" content="summary_large_image" />
   <script>/* Inter stands in for SF Pro off Apple devices; loaded without holding up the first paint, and not at all on Apple devices, which use SF Pro (13 Dec 2026) */if(!/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)){var f=document.createElement("link");f.rel="stylesheet";f.href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap";document.head.appendChild(f)}</script>
   <script>/* the page fades in however it is opened (23 Dec 2026): from a link on this site it waits hidden until it has fully loaded; opened directly or refreshed (pt-cold) it fades in as soon as main.js runs, not held up by pictures. Not under the home intro. */try{var r=document.documentElement,t=+sessionStorage.ptNav,warm=t&&Date.now()-t<5000;if(!r.classList.contains("has-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){r.classList.add("pt-in");if(!warm)r.classList.add("pt-cold");setTimeout(function(){if(!window.ptRuns)r.classList.remove("pt-in","pt-cold")},warm?5000:2500)}sessionStorage.removeItem("ptNav")}catch(e){}</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261226g" />
+  <link rel="stylesheet" href="assets/styles.min.css?v=2f746177" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <noscript><style>.nav__toggle{display:none!important}.nav.has-island .nav__island .nav__links{position:static!important;opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important;pointer-events:auto!important;flex-direction:row!important;flex:0 1 auto!important;padding:0!important}</style></noscript>
   <style>html { background: #0b0c0f; color-scheme: dark; }</style>  <!-- dark from the first frame -->
 </head>
 <body class="page-dark">
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav has-island is-compact" data-tone="dark" aria-label="Primary">
     <div class="nav__island">
@@ -46,7 +48,7 @@
   </nav>
   <script>try{var s=+sessionStorage.navShut,n=document.currentScript.previousElementSibling;if(s&&Date.now()-s<5000&&!matchMedia("(prefers-reduced-motion: reduce)").matches)n.classList.add("is-shut")}catch(e){}</script>
 
-  <main>
+  <main id="main" tabindex="-1">
     <header class="hero shell">
       <div class="hero__rail hero__rail--top reveal">
         <span>Resume</span>
@@ -68,7 +70,7 @@
             <button type="button" class="btn btn--primary" data-pdf-open>
               View Resume <span class="arr" aria-hidden="true">&rarr;</span>
             </button>
-            <a href="assets/resume.pdf?v=20261210a" class="btn btn--ghost" download>
+            <a href="assets/resume.pdf?v=20261210a" class="btn btn--ghost cv-download" download>
               Download PDF <span class="arr" aria-hidden="true">&darr;</span>
             </a>
             <a href="contact.html" class="btn btn--ghost">
@@ -96,80 +98,6 @@
     </div>
 
     <section class="shell section--first">
-      <div class="sec-head reveal">
-        <div>
-          <h2>Where I&rsquo;ve worked, most-recent first.</h2>
-        </div>
-      </div>
-
-      <div class="stack reveal" data-delay="1">
-        <div class="cv-row">
-          <div class="when">Sept 2023 &ndash; Jan 2026</div>
-          <div class="what">
-            <div class="role">Assistant Supervisor</div>
-            <div class="org">World Duty Free Group &middot; Vancouver International Airport (YVR)</div>
-            <p>
-              Led a team of 10+ serving thousands of international travellers a day, running daily operations and scheduling. Analyzed shopper behaviour and trends to inform merchandising and product decisions. Owned opening, closing and compliance routines, and trained associates to improve service quality and workflow.
-            </p>
-          </div>
-          <div class="where">YVR &middot; Vancouver</div>
-        </div>
-
-        <div class="cv-row">
-          <div class="when">March 2023 &ndash; Sept 2023</div>
-          <div class="what">
-            <div class="role">Sales Associate</div>
-            <div class="org">World Duty Free Group &middot; Vancouver International Airport (YVR)</div>
-            <p>
-              Learned what travellers needed and recommended products to match. Kept cash handling and audits accurate, and documented incidents and maintenance issues so staff and supervisors could resolve them.
-            </p>
-          </div>
-          <div class="where">YVR &middot; Vancouver</div>
-        </div>
-
-        <div class="cv-row cv-row--no-rule">
-          <div class="when">Feb 2022 &ndash; Sept 2022</div>
-          <div class="what">
-            <div class="role">Floor Supervisor</div>
-            <div class="org">Extreme Air Park &middot; Richmond, BC</div>
-            <p>
-              Managed 100+ reservations in Microsoft Office to keep weekly operations running. Resolved customer issues on the floor, enforced safety standards and onboarded new staff.
-            </p>
-          </div>
-          <div class="where">Richmond, BC</div>
-        </div>
-      </div>
-    </section>
-
-    <div class="section-divider section-divider--cv reveal" aria-hidden="true">
-      <span class="section-divider__line"></span>
-    </div>
-
-    <section class="shell section--roomy">
-      <div class="sec-head reveal">
-        <div>
-          <h2>Where I&rsquo;m learning to ask better questions.</h2>
-        </div>
-      </div>
-
-      <div class="stack reveal" data-delay="1">
-        <div class="cv-row">
-          <div class="when">Sept 2021 &ndash; Present</div>
-          <div class="what">
-            <div class="role">Bachelor of Arts, Interactive Arts &amp; Technology</div>
-            <div class="org">Simon Fraser University &middot; Vancouver, BC</div>
-            <p>
-              Concentration in Design Interactions.
-              Coursework spanning UX research, interface design, prototyping,
-              interaction studies, and computational creativity.
-            </p>
-          </div>
-          <div class="where">Vancouver, BC</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="shell section--roomy">
       <div class="sec-head reveal">
         <div>
           <h2>Selected projects from school and beyond.</h2>
@@ -209,9 +137,9 @@
           <div class="when">2024</div>
           <div class="what">
             <div class="role">Dutch Design Awards &middot; Microsite &amp; posters</div>
-            <div class="org">Student brief &middot; <span class="nobr">5-person</span> team, SFU</div>
+            <div class="org"><span class="nobr">5-person</span> team, SFU</div>
             <p>
-              A poster series and event microsite for the Young Designers category. Owned
+              A poster series and event microsite for the Young Designer category. Owned
               client and exhibition research, poster explorations and the microsite
               screens. <a href="projects/dda.html" class="ulink">Read the case study &rarr;</a>
             </p>
@@ -221,10 +149,84 @@
       </div>
     </section>
 
+    <div class="section-divider section-divider--cv reveal" aria-hidden="true">
+      <span class="section-divider__line"></span>
+    </div>
+
     <section class="shell section--roomy">
       <div class="sec-head reveal">
         <div>
-          <h2>What I bring, in pills and plain English.</h2>
+          <h2>Where I&rsquo;ve worked, most recent first.</h2>
+        </div>
+      </div>
+
+      <div class="stack reveal" data-delay="1">
+        <div class="cv-row">
+          <div class="when">Sept 2023 &ndash; Jan 2026</div>
+          <div class="what">
+            <div class="role">Assistant Supervisor</div>
+            <div class="org">World Duty Free Group &middot; Vancouver International Airport (YVR)</div>
+            <p>
+              Led a team of 10+ serving thousands of international travellers a day, running daily operations and scheduling. Analyzed shopper behaviour and trends to inform merchandising and product decisions. Owned opening, closing and compliance routines, and trained associates to improve service quality and workflow.
+            </p>
+          </div>
+          <div class="where">YVR &middot; Richmond, BC</div>
+        </div>
+
+        <div class="cv-row">
+          <div class="when">March 2023 &ndash; Sept 2023</div>
+          <div class="what">
+            <div class="role">Sales Associate</div>
+            <div class="org">World Duty Free Group &middot; Vancouver International Airport (YVR)</div>
+            <p>
+              Learned what travellers needed and recommended products to match. Kept cash handling and audits accurate, and documented incidents and maintenance issues so staff and supervisors could resolve them.
+            </p>
+          </div>
+          <div class="where">YVR &middot; Richmond, BC</div>
+        </div>
+
+        <div class="cv-row cv-row--no-rule">
+          <div class="when">Feb 2022 &ndash; Sept 2022</div>
+          <div class="what">
+            <div class="role">Floor Supervisor</div>
+            <div class="org">Extreme Air Park &middot; Richmond, BC</div>
+            <p>
+              Managed 100+ reservations in Microsoft Office to keep weekly operations running. Resolved customer issues on the floor, enforced safety standards and onboarded new staff.
+            </p>
+          </div>
+          <div class="where">Richmond, BC</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section--roomy">
+      <div class="sec-head reveal">
+        <div>
+          <h2>Where I&rsquo;m learning to ask better questions.</h2>
+        </div>
+      </div>
+
+      <div class="stack reveal" data-delay="1">
+        <div class="cv-row">
+          <div class="when">Sept 2021 &ndash; Present</div>
+          <div class="what">
+            <div class="role">Bachelor of Arts, Interactive Arts &amp; Technology</div>
+            <div class="org">Simon Fraser University &middot; Vancouver, BC</div>
+            <p>
+              Concentration in Design Interactions.
+              Coursework spanning UX research, interface design, prototyping,
+              interaction studies, and computational creativity.
+            </p>
+          </div>
+          <div class="where">Vancouver, BC</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section--roomy">
+      <div class="sec-head reveal">
+        <div>
+          <h2>What I bring to a team.</h2>
         </div>
       </div>
 
@@ -275,6 +277,6 @@
     <div><h2 class="foot__h">Contact</h2><div class="foot__links"><a href="mailto:jayho5403@gmail.com">jayho5403@gmail.com</a><a href="https://www.linkedin.com/in/jay-ho-520134220/" target="_blank" rel="noopener">LinkedIn</a></div></div>
   </footer>
 
-  <script src="assets/main.js?v=20261226r"></script>
+  <script src="assets/main.min.js?v=14a682f8"></script>
 </body>
 </html>
