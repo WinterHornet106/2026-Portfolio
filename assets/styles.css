@@ -8705,3 +8705,8 @@ body.page-side .side .side-quote.side-quote p { font-size: 18px !important; line
    main.js whenReached): the first frame of the load-in is this same red. */
 body.cs--dda figure > video[data-loop], body.cs--dda .cs-frame > video[data-loop] { position: relative; }
 body.cs--dda :is(figure, .cs-frame):has(> video[data-loop]) { background: #8f1c1f; }
+
+/* Résumé entries as short bullets (24 Dec 2026, Jay). */
+.cv-points { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.cv-points li { position: relative; padding-left: 14px; font-size: 14px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.cv-points li::before { content: ""; position: absolute; left: 1px; top: calc(.75em - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55; }
