@@ -2528,7 +2528,7 @@ gl.viewport(0, 0, gridW, gridH);
     // 2026, Jay: "make lamp hang lower in playground"): 90 extra units on
     // the cord, about 54px on desktop and 38 on phones. The drawing, the
     // swing physics (L1) and the beam all take it from here.
-    const DROP = document.body.hasAttribute("data-secret") ? 90 : 0;
+    const DROP = document.body.hasAttribute("data-secret") || innerWidth > 720 ? 90 : 0;   // the project pages too, on wide screens (25 Dec 2026, Jay)
     const room = document.createElement("div");
     room.className = "lamp-room";
     room.style.setProperty("--lamp-drop", DROP);
