@@ -293,15 +293,17 @@ const whenReached = (() => {
     // drawn into a small texture, and a grid of dots reads it. Each dot looks at
     // the liquid under its own centre, and that sets the whole dot: bigger,
     // brighter and milkier where the liquid is thick, small and dark where it's
-    // thin, off where the cursor (or the intro's glass) has pushed it away.
+    // thin, faint (floor) where the cursor (or the intro's glass) has pushed it away.
     // The colours are Hojicha's drink, a little redder than his real browns
     // (#9A6A3C, #D6AE83, #EBD6B4), which look yellow as tiny dots on black.
     const DOT = {
-      cell: 8.5,                                    // grid spacing, px
-      min: 0.6, max: 1.9,                           // radius of the smallest and biggest lit dot, px
-      dim: 0.4,                                     // brightness of the smallest (the biggest is 1)
+      cell: 4.5,                                    // grid spacing, px
+      min: 0.6, max: 1.01,                          // radius of the smallest and biggest lit dot, px
+      dim: 0.6,                                     // brightness of the smallest (the biggest is 1)
       thin: 0.13, thick: 0.45,                      // liquid that gives the smallest and the biggest dot
-      off: 0.15, grain: 0.04,                       // below this a dot is off; each dot differs by up to grain
+      off: 0.15, grain: 0.04,                       // below this a dot is pushed away; each dot differs by up to grain
+      floor: 0.52,                                  // brightness of a dot with no liquid at all, so where the cursor
+                                                    // has been is dim, never black (25 Dec 2026, Jay); 0 is off
       blend: 13,                                    // how far neighbours share their liquid, px (smoother shapes)
       // overall brightness; softer on phones, where the text sits right on
       // the dots (24 Dec 2026, phone audit), a little less so on Home
@@ -313,7 +315,7 @@ const whenReached = (() => {
     const ink3 = (hex) => `vec3(${[1, 3, 5].map((k) => n2(parseInt(hex.slice(k, k + 2), 16) / 255 * DOT.strength)).join(", ")})`;
     // Lighter (25 Dec 2026, Jay: less graphics load, same look): what each dot
     // shows is worked out once, in a texture with one pixel per dot (cellFrag:
-    // its thickness, or -1 for off). It used to be worked out again, with six
+    // its thickness, or below 0 for pushed away: -1 is no liquid at all). It used to be worked out again, with six
     // reads of the liquid, for every screen pixel of every dot.
     const cellFrag = hp + `
       uniform sampler2D uS; uniform vec2 uBox; uniform float uCell;   // uBox: the canvas in CSS px
@@ -325,7 +327,7 @@ const whenReached = (() => {
         float own = fract(52.9829189 * fract(dot(id, vec2(0.06711056, 0.00583715))));   // this dot's fixed switch point
         float around = (here * 2.0 + liquid(m + vec2(o, 0.0)) + liquid(m - vec2(o, 0.0)) + liquid(m + vec2(0.0, o)) + liquid(m - vec2(0.0, o))) / 6.0;
         float h = clamp((around - ${n2(DOT.thin)}) / ${n2(DOT.thick - DOT.thin)}, 0.0, 1.0);
-        gl_FragColor = vec4(here < ${n2(DOT.off)} + (own - 0.5) * ${n2(DOT.grain)} ? -1.0 : h, 0.0, 0.0, 1.0);
+        gl_FragColor = vec4(here < ${n2(DOT.off)} + (own - 0.5) * ${n2(DOT.grain)} ? min(here / ${n2(DOT.off)}, 0.99) - 1.0 : h, 0.0, 0.0, 1.0);
       }`;
     const dotFrag = hp + `
       uniform sampler2D uCells; uniform vec2 uBox, uGrid;   // uBox: the canvas in CSS px; uGrid: dots across and down
@@ -341,18 +343,125 @@ const whenReached = (() => {
         float fall = clamp((0.95 - c.y / view.y) / 0.5, 0.0, 1.0);             // fades out down the page
         if (fall <= 0.0) return;
         float h = texture2D(uCells, (id + 0.5) / uGrid).x;
-        if (h < 0.0) return;                                                   // off: nothing at all
+        float low = clamp(h + 1.0, 0.0, 1.0);                                  // pushed away: how much liquid is left, 0 to 1
+        h = max(h, 0.0);
         float rad = mix(${n2(DOT.min)}, ${n2(DOT.max)}, h);
         float a = clamp((rad - far) * uPx + 0.5, 0.0, 1.0);                     // a solid circle, its edge one screen pixel wide
-        a *= mix(${n2(DOT.dim)}, 1.0, h) * fall;
+        a *= (h > 0.0 ? mix(${n2(DOT.dim)}, 1.0, h) : mix(${n2(DOT.floor)}, ${n2(DOT.dim)}, low * low)) * fall;
         vec3 ink = h < 0.45 ? mix(${ink3(DOT.tea[0])}, ${ink3(DOT.tea[1])}, h / 0.45) : mix(${ink3(DOT.tea[1])}, ${ink3(DOT.tea[2])}, (h - 0.45) / 0.55);
         gl_FragColor = vec4(ink * a, a);
       }`;
 
+    // The cursor drags a sheet of real jelly (25 Dec 2026, Jay: "make it as real
+    // as u can"). The dots are printed on a rubbery solid stuck to a soft bed.
+    // u is how far each point has moved, F = 1 + grad u how the jelly there is
+    // stretched and turned, J = det F how much its area has grown:
+    //   u'' = div P - bed u - drag u' + finger
+    //   P   = mu (F - F^-T) + lam ln(J) F^-T + thick (grad u' + its transpose)
+    // P is a neo-Hookean solid's stress at any size of stretch (rubber, gels),
+    // plus its viscosity. Squeezing it runs ahead at `squeeze` px/s, shearing it
+    // follows at `shear`, and ln(J) pushes back harder the more it's squashed. The
+    // finger rubs where the jelly is now, not where it was at rest, and grips
+    // only so hard (`slip`): on a very fast flick it skids, like skin on jelly.
+    // Nothing else shapes the trail. Solved with square finite elements between
+    // the dots. A small texture holds u and u' (xy, zw), one pixel per dot; while
+    // anything is out of place the grid is drawn as points (fxVert), not by dotFrag.
+    const JELLY = {
+      shear: 200, squeeze: 450,                     // how fast sideways and squeezing waves cross it, px/s (shear slower: a narrower cone; squeeze higher: harder to compress, but past about 600 the sum needs shorter steps)
+      bed: 40,                                      // the pull home, 1/s^2
+      drag: 3,                                      // friction with the bed, 1/s (lower: it lingers)
+      thick: 500,                                   // the jelly's viscosity, px^2/s (higher: fewer small ripples)
+      grip: 16, slip: 48000, reach: 13,             // the finger: how fast it takes the jelly along, 1/s; the most it can push before it skids, px/s^2; its radius, px
+      spare: 90,                                    // how far the sheet runs on past the screen, px; waves die out there instead of bouncing back
+      follow: 60, lead: 0.7,                        // the mouse only reports uneven hops; a point on a stiff spring to it (1/s) gives back a smooth path and speed. lead: how much it goes by the hand's own speed (0: about 100px late on a quick reach; 1: overshoots when the hand stops)
+      step: 1 / 240,                                // the longest time step, s: with these numbers and this dot spacing the sum stays stable
+    };
+    const fxMu = JELLY.shear ** 2, fxLam = JELLY.squeeze ** 2 - 2 * fxMu;
+    const fxFrag = hp + `
+      uniform sampler2D uS; uniform vec2 uGrid, uM, uM0, uMv; uniform float uCell, uIn, uDt, uSpare;   // uSpare: dots past the screen on each side
+      // the finger's soft round print, averaged over the stretch it covered
+      // in this step (uM0 to uM), with upTo() the running total along the way.
+      float upTo(float x){ return 1.0 / (1.0 + exp(-clamp(x * ${n2(1.7 / JELLY.reach)}, -30.0, 30.0))); }
+      float print(vec2 at){
+        vec2 way = uM - uM0; float len = length(way);
+        if (len < 1.0) { vec2 d = uM - at; return exp(-dot(d, d) / ${n2(2 * JELLY.reach * JELLY.reach)}); }
+        way /= len;
+        vec2 q = at - uM0; float along = dot(q, way), side = q.x * way.y - q.y * way.x;
+        return exp(-side * side / ${n2(2 * JELLY.reach * JELLY.reach)}) * ${n2(JELLY.reach * 2.5066)} * (upTo(along) - upTo(along - len)) / len;
+      }
+      // One square of jelly between four dots, and its push on the dot at the
+      // corner it reaches out from in the direction c.
+      vec2 push(vec4 sw, vec4 se, vec4 nw, vec4 ne, vec2 c){
+        vec4 dx = (se + ne - sw - nw) / (2.0 * uCell), dy = (nw + ne - sw - se) / (2.0 * uCell);
+        vec4 F = vec4(1.0 + dx.x, dy.x, dx.y, 1.0 + dy.y);                        // xx, xy, yx, yy
+        float J = max(F.x * F.w - F.y * F.z, 0.6);                               // squashed past 0.6 it gets no stiffer: real jelly would, but the sum would need shorter steps or blow up
+        vec4 P = ${n2(fxMu)} * F + (${n2(fxLam)} * log(J) - ${n2(fxMu)}) * vec4(F.w, -F.z, -F.y, F.x) / J
+          + ${n2(JELLY.thick)} * vec4(2.0 * dx.z, dy.z + dx.w, dy.z + dx.w, 2.0 * dy.w);
+        return vec2(P.x * c.x + P.y * c.y, P.z * c.x + P.w * c.y) / (2.0 * uCell);
+      }
+      void main(){
+        vec2 id = floor(gl_FragCoord.xy), t = 1.0 / uGrid;
+        vec4 s = texture2D(uS, uv),
+          w = texture2D(uS, uv - vec2(t.x, 0.0)), e = texture2D(uS, uv + vec2(t.x, 0.0)), so = texture2D(uS, uv - vec2(0.0, t.y)), no = texture2D(uS, uv + vec2(0.0, t.y)),
+          sw = texture2D(uS, uv - t), ne = texture2D(uS, uv + t), se = texture2D(uS, uv + vec2(t.x, -t.y)), nw = texture2D(uS, uv + vec2(-t.x, t.y));
+        vec2 acc = push(s, e, no, ne, vec2(1.0)) + push(w, s, nw, no, vec2(-1.0, 1.0)) + push(so, se, s, e, vec2(1.0, -1.0)) + push(sw, so, w, s, vec2(-1.0));
+        // these squares can't feel a checkerboard of dots; a little stiffness against it (standard for them)
+        vec4 check = 4.0 * s - 2.0 * (w + e + so + no) + sw + se + nw + ne;
+        acc -= (${n2(0.1 * fxMu)} * check.xy + ${n2(0.1 * JELLY.thick)} * check.zw) / (uCell * uCell);
+        vec2 past = clamp(max(uSpare - id, id - uGrid + uSpare) / uSpare, 0.0, 1.0);
+        float drag = ${n2(JELLY.drag)} + 40.0 * dot(past, past);
+        vec2 vel = s.zw + uDt * (acc - ${n2(JELLY.bed)} * s.xy - drag * s.zw);
+        float on = print((id - uSpare + 0.5) * uCell + s.xy) * uIn;
+        vec2 rub = (uMv - vel) * (1.0 - exp(-${n2(JELLY.grip)} * uDt * on));        // sticking, solved exactly over the step
+        vel += rub * min(1.0, ${n2(JELLY.slip)} * uDt * on / max(length(rub), 1e-4));   // or skidding
+        gl_FragColor = vec4(s.xy + vel * uDt, vel);
+      }`;
+    const fxVert = `precision highp float; attribute float p;
+      uniform sampler2D uCells, uS; uniform vec2 uBox, uGrid, uSheet; uniform float uPx, uCell, uSpare;   // uGrid: dots on screen; uSheet: in the whole sheet
+      varying vec3 vDot; varying vec4 vInk, vBack;                              // centre and radius, in screen pixels; vBack undoes the jelly's stretch
+      void main(){
+        float row = floor((p + 0.5) / uSheet.x);
+        vec2 at0 = vec2(p - row * uSheet.x, row), id = at0 - uSpare, home = (id + 0.5) * uCell, view = uBox - ${(PAD * 2).toFixed(1)};
+        float fall = clamp((0.95 - home.y / view.y) / 0.5, 0.0, 1.0);
+        vDot = vec3(0.0); vInk = vec4(0.0); vBack = vec4(1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+        if (fall <= 0.0) return;
+        vec4 cl = texture2D(uCells, (id + 0.5) / uGrid), s = texture2D(uS, (at0 + 0.5) / uSheet);   // past the screen: as the nearest dot on it
+        if (abs(home.x - view.x) < uCell * 0.5 && length(s.xy) < 0.5) return;       // no half dots at the edge, as in dotFrag
+        vec2 off = s.xy; float lit = clamp((length(off) - 0.6) / 17.0, 0.0, 1.0);   // a dot that's been moved lights up
+        float h = max(cl.x, 0.0), low = clamp(cl.x + 1.0, 0.0, 1.0);
+        float a = h > 0.0 ? mix(${n2(DOT.dim)}, 1.0, h) : mix(${n2(DOT.floor)}, ${n2(DOT.dim)}, low * low);
+        a = mix(a, 1.0, lit) * fall; h = mix(h, 1.0, lit * 0.85);
+        float rad = mix(${n2(DOT.min)}, ${n2(DOT.max)}, h);
+        // the dot is printed on the jelly, so it stretches and squashes with it
+        float wide = 1.0;
+        if (dot(off, off) > 0.01) {
+        vec2 t = 1.0 / uSheet, mid = (at0 + 0.5) * t;
+        vec2 dx = (texture2D(uS, mid + vec2(t.x, 0.0)).xy - texture2D(uS, mid - vec2(t.x, 0.0)).xy) / (2.0 * uCell);
+        vec2 dy = (texture2D(uS, mid + vec2(0.0, t.y)).xy - texture2D(uS, mid - vec2(0.0, t.y)).xy) / (2.0 * uCell);
+        dx = clamp(dx, -0.45, 0.45); dy = clamp(dy, -0.45, 0.45);
+        vec4 F = vec4(1.0 + dx.x, dy.x, dx.y, 1.0 + dy.y);
+        vBack = vec4(F.w, -F.y, -F.z, F.x) / max(F.x * F.w - F.y * F.z, 0.1);
+        wide = max(length(F.xy), length(F.zw));
+        }
+        vec3 ink = h < 0.45 ? mix(${ink3(DOT.tea[0])}, ${ink3(DOT.tea[1])}, h / 0.45) : mix(${ink3(DOT.tea[1])}, ${ink3(DOT.tea[2])}, (h - 0.45) / 0.55);
+        vec2 at = home + off + ${PAD.toFixed(1)};
+        gl_Position = vec4((at / uBox * 2.0 - 1.0) * vec2(1.0, -1.0), 0.0, 1.0);
+        gl_PointSize = 2.0 * (rad * uPx * wide + 1.5);
+        vDot = vec3(at.x * uPx, (uBox.y - at.y) * uPx, rad * uPx);
+        vInk = vec4(ink * a, a);
+      }`;
+    const fxDotFrag = `precision highp float; varying vec3 vDot; varying vec4 vInk, vBack;
+      void main(){
+        vec2 d = gl_FragCoord.xy - vDot.xy, q = vec2(d.x, -d.y);                  // the sheet's y runs down the page
+        q = vec2(dot(vBack.xy, q), dot(vBack.zw, q));
+        float far = length(q), px = far > 1e-3 ? length(d) / far : 1.0;           // px: back to screen pixels, so the edge stays one pixel soft
+        gl_FragColor = vInk * clamp((vDot.z - far) * px + 0.5, 0.0, 1.0);
+      }`;
+
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-    const program = (frag) => {
+    const program = (frag, vs = vert) => {
       const pr = gl.createProgram();
-      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vert));
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
       gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag));
       gl.bindAttribLocation(pr, 0, "p");
       gl.linkProgram(pr);
@@ -372,6 +481,8 @@ const whenReached = (() => {
     // copies one texture into another of a different size (see resize())
     const copyP = program(head + "uniform sampler2D uT; void main(){ gl_FragColor = texture2D(uT, uv); }");
     if (!velP || !colP || !showP || !cellP || !dotP || !milkP || !divP || !duoP || !jacP || !gradP || !probeP) return fallback();
+    const canFx = !coarse && !matchMedia("(prefers-reduced-motion: reduce)").matches && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2;
+    const fxP = canFx && program(fxFrag), fxDotP = canFx && program(fxDotFrag, fxVert);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -408,6 +519,65 @@ const whenReached = (() => {
     ];
     let level = 0, SCALE = LEVELS[0].scale;
     let vel = [], col = [], prs = [], milk = [], div = null, duo = null, seen = null, cells = null, gridW = 0, gridH = 0, simW = 0, simH = 0, fresh = true, milkFresh = true;
+    // the dots' own springs (see JELLY above): made the first time the mouse moves
+    let fxOk = !!(fxP && fxDotP), fx = null, fxN = 0, fxBuf = null, fxW = 0, fxH = 0, spare = 0;
+    let fxIn = 0, fxMoved = -1e9, fxT = 0, mx = 0, my = 0, tx = 0, ty = 0, mvx = 0, mvy = 0, hvx = 0, hvy = 0, fxHere = false, fxFlat = true;   // m: the press, t: the mouse, hv: the hand's speed
+    const fxClear = () => { if (fx) fx.forEach(free); fx = null; };
+    const fxMake = () => {
+      spare = Math.ceil(JELLY.spare / cell); fxW = gridW + spare * 2; fxH = gridH + spare * 2;
+      fx = [target(fxW, fxH), target(fxW, fxH)];
+      if (!fx.every(Boolean)) { fxClear(); fxOk = false; return false; }
+      if (fxN !== fxW * fxH) {
+        fxN = fxW * fxH; fxBuf = fxBuf || gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, fxBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: fxN }, (_, i) => i), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      }
+      return true;
+    };
+    const fxOn = (now) => fxOk && !held && now - fxMoved < 3500;   // settled by then, also under a cursor that stays put
+    const fxStep = (now) => {
+      const dt = Math.min(1 / 24, Math.max(1 / 240, (now - fxT) / 1000)); fxT = now;
+      const here = cx !== null;
+      const x = here ? cx * boxW - PAD : tx, y = here ? (1 - cy) * boxH - PAD : ty;
+      if (here && !fxHere) { mx = tx = x; my = ty = y; mvx = mvy = hvx = hvy = 0; }          // just arrived: no streak from where it left
+      fxHere = here;
+      fxIn += ((here ? 1 : 0) - fxIn) * Math.min(1, dt * 14);
+      const n = Math.max(Math.ceil(dt / JELLY.step - 0.12), Math.min(10, Math.ceil(Math.hypot(x - tx, y - ty) / 12))), h = dt / n;   // extra steps on fast moves keep the path round
+      gl.viewport(0, 0, fxW, fxH);
+      const u = fxP.u;
+      gl.useProgram(fxP.pr);
+      gl.uniform1i(u.uS, 0); gl.uniform2f(u.uGrid, fxW, fxH); gl.uniform1f(u.uSpare, spare); gl.uniform1f(u.uCell, cell);
+      gl.uniform1f(u.uIn, fxIn); gl.uniform1f(u.uDt, dt / n);
+      gl.activeTexture(gl.TEXTURE0);
+      for (let i = 0; i < n; i++) {
+        const f = (i + 1) / n, gx = tx + (x - tx) * f, gy = ty + (y - ty) * f, w = JELLY.follow, k = 1 - Math.exp(-h / 0.015);
+        hvx += ((x - tx) / dt - hvx) * k; hvy += ((y - ty) / dt - hvy) * k;
+        mvx += (w * w * (gx - mx) - 2 * w * (mvx - hvx * JELLY.lead)) * h; mvy += (w * w * (gy - my) - 2 * w * (mvy - hvy * JELLY.lead)) * h;
+        const ox = mx, oy = my;
+        mx += mvx * h; my += mvy * h;
+        gl.uniform2f(u.uM, mx, my); gl.uniform2f(u.uM0, ox, oy); gl.uniform2f(u.uMv, mvx, mvy);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fx[1].fb); gl.bindTexture(gl.TEXTURE_2D, fx[0].tex);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        fx.reverse();
+      }
+      tx = x; ty = y;
+    };
+    const fxDraw = () => {
+      const u = fxDotP.u;
+      gl.useProgram(fxDotP.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      tex(0, cells, u.uCells); tex(1, fx[0], u.uS);
+      gl.uniform2f(u.uBox, boxW, boxH); gl.uniform2f(u.uSheet, fxW, fxH); gl.uniform1f(u.uSpare, spare); gl.uniform2f(u.uGrid, gridW, gridH);
+      gl.uniform1f(u.uPx, dpx); gl.uniform1f(u.uCell, cell);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxBuf); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0);
+      // only the rows that can be seen: a few past the top, down to the fade
+      const top = Math.max(0, spare - 8), end = Math.min(fxH, spare + Math.ceil(0.95 * (boxH - PAD * 2) / cell) + 1);
+      gl.drawArrays(gl.POINTS, top * fxW, (end - top) * fxW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.disable(gl.BLEND);
+    };
     let dpx = 1, boxW = 0, boxH = 0, cell = DOT.cell, sized = false, ratio = 0;                 // the dots: pixels per CSS px, and the canvas in CSS px
     const resize = () => {
       sized = true; ratio = window.devicePixelRatio;
@@ -431,6 +601,7 @@ const whenReached = (() => {
       if (gw !== gridW || gh !== gridH || !cells) {
         free(cells); cells = target(gw, gh); gridW = gw; gridH = gh;
         if (!cells) return false;
+        fxClear();
       }
       if (simW === w && simH === h && vel.length) return true;
       simW = w; simH = h;
@@ -493,7 +664,7 @@ const whenReached = (() => {
       // (24 Dec 2026, Jay). A real mouse never skips far after a pause, so a
       // long jump after one is a return too, whatever the browser told us.
       let ex = 0, ey = 0, et = 0;
-      const letGo = () => { if (!held) cx = cy = px = py = null; };
+      const letGo = () => { if (held) return; if (cx !== null) { fxMoved = performance.now(); rouse(); } cx = cy = px = py = null; fxHere = false; };
       document.documentElement.addEventListener("mouseleave", letGo);
       document.addEventListener("visibilitychange", letGo);
       ["blur", "focus", "pageshow"].forEach((n) => window.addEventListener(n, letGo));
@@ -501,10 +672,24 @@ const whenReached = (() => {
         if (e.pointerType === "touch" || held) return;
         if (e.timeStamp - et > 200 && Math.hypot(e.clientX - ex, e.clientY - ey) > 80) letGo();
         ex = e.clientX; ey = e.clientY; et = e.timeStamp;
+        touchAt();
+      }, { passive: true });
+      const touchAt = () => {
         const r = canvas.getBoundingClientRect();
-        cx = (e.clientX - r.left) / r.width;
-        cy = 1 - (e.clientY - r.top) / r.height;
+        cx = (ex - r.left) / r.width;
+        cy = 1 - (ey - r.top) / r.height;
+        fxMoved = performance.now();
         rouse();
+      };
+      // Scrolling slides the jelly under a cursor that stays put, so it rubs
+      // just the same (it used to be left behind, then jump into a streak at
+      // the next move). A leap down the page isn't a rub.
+      let sy = window.scrollY;
+      window.addEventListener("scroll", () => {
+        const by = Math.abs(window.scrollY - sy); sy = window.scrollY;
+        if (cx === null || held) return;
+        if (by > 250) fxHere = false;
+        touchAt();
       }, { passive: true });
     }
 
@@ -629,25 +814,26 @@ const whenReached = (() => {
     // stroke settles in about 3s. Its last crawl, under a third of a pixel a
     // frame, needs only 8 pressure steps.
     const STILL = 1e-5, CRAWL = 2.5e-4;
-    let drawn = 0, calmed = false, speed = 0, nap = 0, slept = false;
+    let drawn = 0, liquidAt = -1e9, calmed = false, speed = 0, nap = 0, slept = false;
     const rouse = () => { if (nap) { clearTimeout(nap); nap = 0; kick(); } };
     const pushing = () => {
       if (cx === null || px === null || Math.hypot(cx - px, cy - py) <= 0.0004) return false;
       // the mouse further down the page than the sky reaches moves no water
-      return held || Math.max(cy, py) > -0.08;
+      return held;                                  // only the intro's glass pushes the liquid now; the cursor plays with the dots (see JELLY)
     };
     const frame = (now) => {
       raf = 0;
       if (!visible || document.hidden) { lastT = 0; return; }
       const atRest = (speed < STILL || now - lastPush > 5000) && !held && !pushing();
-      if (!slept && now - drawn < (atRest ? 30 : 14)) { raf = requestAnimationFrame(frame); return; }
+      const still = atRest && !(fxOk && now - fxMoved < 3500);           // moving jelly is drawn on every frame, even at 120 a second, so it keeps up with the hand
+      if (!slept && now - drawn < (still ? 30 : atRest && !level ? 6 : 14)) { raf = requestAnimationFrame(frame); return; }
       slept = false;
       const step = drawn ? Math.min(4, (now - drawn) / (1000 / 60)) : 1;
       drawn = now;
-      if (!atRest) adapt(now); else lastT = 0;
+      if (!still) adapt(now); else lastT = 0;
       if (atRest && !calmed) { vel.forEach(clear); calmed = true; }
       if (!atRest) calmed = false;
-      if ((!sized || ratio !== window.devicePixelRatio) && !resize()) return fallback();
+      if (!sized || ratio !== window.devicePixelRatio) { if (!resize()) return fallback(); liquidAt = -1e9; }
       const aspect = simW / simH;
       if (now - probed > 250) { probed = now; probe((now - start) / 1000, aspect); }
       easeLifts(1 - Math.pow(0.04, step / 60));   // eases most of the way in about a second
@@ -657,7 +843,7 @@ const whenReached = (() => {
         vx = cx - px; vy = cy - py;
         const sp = Math.hypot(vx * aspect, vy), cap = 0.03;
         if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
-        on = sp > 0.0004 && (held || Math.max(cy, py) > -0.08) ? 1 : 0;
+        on = sp > 0.0004 && held ? 1 : 0;
         // the glass clears the liquid only as fast as it moves through it
         // (cubed: crawling off the start it barely touches it)
         if (held) { const f = Math.min(1, sp / (0.1 * fingerR)); clr = f * f * f; }
@@ -694,13 +880,18 @@ const whenReached = (() => {
         vel.reverse();
         speed *= 0.97;
       } else if (lastPush > 0) { prs.forEach(clear); lastPush = -1e9; speed = 0; }
+      // The liquid drifts slowly, so at rest 30 pictures a second are enough
+      // (as when nothing moves), even while the jelly is drawn at 60 or 120
+      // (25 Dec 2026, Jay: "make it lighter").
+      if (!atRest || still || fresh || now - liquidAt > 28) {
+      const flowed = Math.min(4, (now - liquidAt) / (1000 / 60)); liquidAt = now;
       pass(colP, col[1], (u) => {
         tex(0, col[0], u.uC);
         tex(1, vel[0], u.uV);
         gl.uniform1f(u.uAspect, aspect);
         gl.uniform1f(u.uTime, (now - start) / 1000);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, liftTex); gl.uniform1i(u.uLiftT, 2);
-        gl.uniform1f(u.uK, fresh ? 1 : 1 - Math.pow(1 - 0.012, step));       // dissolves back over a few seconds
+        gl.uniform1f(u.uK, fresh ? 1 : 1 - Math.pow(1 - 0.012, flowed));       // dissolves back over a few seconds
         gl.uniform1f(u.uOn, on);
         gl.uniform1f(u.uR, fingerR); gl.uniform1f(u.uDisc, disc); gl.uniform1f(u.uClr, clr);
         gl.uniform4f(u.uSeg, px ?? 0, py ?? 0, cx ?? 0, cy ?? 0);
@@ -716,7 +907,6 @@ const whenReached = (() => {
         gl.uniform1f(u.uFresh, milkFresh ? 1 : 0);
       });
       if (MILK > 0) { milkFresh = false; milk.reverse(); }
-      px = cx; py = cy;
       col.reverse();
       fresh = false;
       pass(showP, seen, (u) => { tex(0, col[0], u.uC); tex(1, milk[0], u.uM); gl.uniform2f(u.uOff, 4 / boxW, 4 / boxH); });
@@ -725,12 +915,18 @@ gl.viewport(0, 0, gridW, gridH);
       gl.bindFramebuffer(gl.FRAMEBUFFER, cells.fb);
       tex(0, seen, cellP.u.uS); gl.uniform2f(cellP.u.uBox, boxW, boxH); gl.uniform1f(cellP.u.uCell, cell);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      px = cx; py = cy;
+      const moving = fxOn(now) && (fx || fxMake());
+      if (moving) { fxStep(now); fxDraw(); fxFlat = false; } else {
+      if (fx && !fxFlat) { fx.forEach(clear); fxFlat = true; }              // all but flat by now: rest there until it's touched again
       // the dots, only where there can be any: not the overhang, nor below the fade
       const reach = Math.ceil((PAD + 0.95 * (boxH - PAD * 2) + cell) * dpx);
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(Math.floor(PAD * dpx), Math.max(0, canvas.height - reach), Math.ceil((boxW - PAD * 2) * dpx) + 1, reach - Math.floor(PAD * dpx));
       pass(dotP, null, (u) => { tex(0, cells, u.uCells); gl.uniform2f(u.uBox, boxW, boxH); gl.uniform2f(u.uGrid, gridW, gridH); gl.uniform1f(u.uPx, dpx); gl.uniform1f(u.uCell, cell); });
       gl.disable(gl.SCISSOR_TEST);
+      }
       if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
       if (!shown) {
         shown = true;
@@ -738,7 +934,7 @@ gl.viewport(0, 0, gridW, gridH);
         else requestAnimationFrame(() => layer.classList.add("is-on"));                      // fade in once there's a picture
         try { sessionStorage.setItem("skySeen", "1"); } catch {}
       }
-      if (atRest) nap = setTimeout(() => { nap = 0; slept = true; kick(); }, 28);
+      if (still) nap = setTimeout(() => { nap = 0; slept = true; kick(); }, 28);
       else raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf && !nap && visible && !document.hidden && !(waiting && warmed)) raf = requestAnimationFrame(frame); };

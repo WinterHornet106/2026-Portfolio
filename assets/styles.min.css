@@ -6253,8 +6253,8 @@ body.page-dark .sky--static {
 background:
 radial-gradient(60% 60% at 20% 20%, rgba(208, 138, 82, .6), transparent 70%),
 radial-gradient(50% 50% at 80% 25%, rgba(235, 196, 154, .4), transparent 70%);
--webkit-mask: radial-gradient(circle, #000 1.2px, transparent 1.7px) 0 0 / 8.5px 8.5px;
-mask: radial-gradient(circle, #000 1.2px, transparent 1.7px) 0 0 / 8.5px 8.5px;
+-webkit-mask: radial-gradient(circle, #000 0.65px, transparent 0.95px) 0 0 / 4.5px 4.5px;
+mask: radial-gradient(circle, #000 0.65px, transparent 0.95px) 0 0 / 4.5px 4.5px;
 }
 body.page-dark:not(.has-toc) { --ink-2: oklch(87% 0.006 250); --ink-3: oklch(80% 0.008 250); }
 body.page-dark:not(.has-toc) main { --ink-2: oklch(84% 0.006 250); }
