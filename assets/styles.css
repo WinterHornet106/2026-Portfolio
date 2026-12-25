@@ -7433,7 +7433,7 @@ html body.has-toc main .cs-carousel__slide > figure.cs-tile--cp { overflow: visi
 .cs-carousel__dot[aria-current="true"] .cs-carousel__track-pill { width: 44px; background: rgba(29,29,31,.42); }
 .cs-carousel__fill {
   position: absolute; inset: 0; border-radius: 4px; background: #1d1d1f;
-  clip-path: inset(0 100% 0 0 round 4px);
+  transform: translateX(-101%);   /* slides in under the pill's own rounded clip; it was a growing clip-path, redrawn on the processor every frame (25 Dec 2026) */
 }
 .cs-carousel__dot:not([aria-current="true"]) .cs-carousel__fill { visibility: hidden; }
 .cs-carousel__play {
@@ -8744,3 +8744,11 @@ body.cs--dda :is(figure, .cs-frame):has(> video[data-loop]) { background: #8f1c1
 
 /* DDA's card: its grid lines are drawn by main.js on this canvas, over a video without them */
 #work .proj__img > canvas.proj__lines { position: absolute; display: block; pointer-events: none; }
+
+/* Nothing moves out of sight (25 Dec 2026, Jay: less graphics and processor
+   load, same look). MEC's drifting glows and grain, and the headline's caret,
+   hold still while they're off screen (main.js adds .is-away) and carry on from
+   the same spot. Before: .verbose-backup/before-gpu/ */
+.mec-live.is-away .mec-live__blob,
+.mec-live.is-away .mec-live__grain,
+.role-swap.is-away .role-swap__caret { animation-play-state: paused; }

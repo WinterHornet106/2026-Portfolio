@@ -5460,7 +5460,7 @@ transition: width .5s cubic-bezier(.32,.72,0,1), background-color var(--duration
 .cs-carousel__dot[aria-current="true"] .cs-carousel__track-pill { width: 44px; background: rgba(29,29,31,.42); }
 .cs-carousel__fill {
 position: absolute; inset: 0; border-radius: 4px; background: #1d1d1f;
-clip-path: inset(0 100% 0 0 round 4px);
+transform: translateX(-101%);
 }
 .cs-carousel__dot:not([aria-current="true"]) .cs-carousel__fill { visibility: hidden; }
 .cs-carousel__play {
@@ -6386,3 +6386,6 @@ body.cs--dda :is(figure, .cs-frame):has(> video[data-loop]) { background: #8f1c1
 #pdf-modal .pdf-modal__page.is-zoomed { width: 780px; max-width: none; }
 }
 #work .proj__img > canvas.proj__lines { position: absolute; display: block; pointer-events: none; }
+.mec-live.is-away .mec-live__blob,
+.mec-live.is-away .mec-live__grain,
+.role-swap.is-away .role-swap__caret { animation-play-state: paused; }
