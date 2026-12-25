@@ -46,15 +46,63 @@ function strip(src, js) {
   return out.replace(/\u0001(\d+)\u0002/g, (_, k) => keep[k]);
 }
 
+// Leaves out style rules no page can use (25 Dec 2026, Jay: smoother site): a
+// selector goes only if it needs a class that no page's HTML and nothing in
+// main.js mentions. Classes main.js builds from parts (is-…) always stay, and
+// anything inside :not(), :is() or :has() is ignored. styles.css keeps them all.
+const pages = execSync("git ls-files '*.html'", { cwd: root, encoding: "utf8" }).trim().split("\n");
+const used = new Set((pages.map((p) => fs.readFileSync(root + p, "utf8")).join("\n") + strip(fs.readFileSync(`${root}assets/main.js`, "utf8"), true)).match(/[\w-]+/g));
+const alive = (sel) => {
+  let t = sel.replace(/"[^"]*"|'[^']*'/g, ""), u;
+  while ((u = t.replace(/\([^()]*\)/g, "")) !== t) t = u;
+  return [...t.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].every(([, c]) => c.startsWith("is-") || used.has(c));
+};
+function prune(css) {
+  let out = "", i = 0;
+  const skip = (j) => { const q = css[j]; for (j++; css[j] !== q; j++) if (css[j] === "\\") j++; return j; };
+  while (i < css.length) {
+    let j = i, round = 0;
+    for (; j < css.length; j++) {
+      const c = css[j];
+      if (c === '"' || c === "'") j = skip(j); else if (c === "(") round++; else if (c === ")") round--;
+      else if (!round && (c === "{" || c === ";")) break;
+    }
+    if (j >= css.length) return out + css.slice(i);
+    if (css[j] === ";") { out += css.slice(i, j + 1); i = j + 1; continue; }
+    const head = css.slice(i, j);
+    let k = j + 1;
+    for (let deep = 1; ; k++) {
+      const c = css[k];
+      if (k >= css.length) throw new Error("unclosed rule: " + head.slice(0, 80));
+      if (c === '"' || c === "'") k = skip(k); else if (c === "{") deep++; else if (c === "}" && !--deep) break;
+    }
+    const body = css.slice(j + 1, k), h = head.trim();
+    if (/^@(media|supports|container|layer)\b/.test(h)) { const inner = prune(body); if (inner.trim()) out += `${head}{${inner}}`; }
+    else if (h[0] === "@") out += css.slice(i, k + 1);
+    else {
+      const parts = [];
+      let deep = 0, from = 0;
+      for (let n = 0; n <= h.length; n++) {
+        const c = h[n];
+        if (c === '"' || c === "'") { const q = c; for (n++; h[n] !== q; n++) if (h[n] === "\\") n++; } else if (c === "(" || c === "[") deep++; else if (c === ")" || c === "]") deep--;
+        else if (n === h.length || (c === "," && !deep)) { parts.push(h.slice(from, n)); from = n + 1; }
+      }
+      const keep = parts.filter(alive);
+      if (keep.length) out += (head.match(/^\s*/) || [""])[0] + (keep.length === parts.length ? h : keep.map((x) => x.trim()).join(", ")) + ` {${body}}`;
+    }
+    i = k + 1;
+  }
+  return out;
+}
+
 const stamp = {};
 for (const [from, to, js] of [["styles.css", "styles.min.css", false], ["main.js", "main.min.js", true]]) {
-  const src = fs.readFileSync(`${root}assets/${from}`, "utf8"), min = strip(src, js);
+  const src = fs.readFileSync(`${root}assets/${from}`, "utf8"), min = js ? strip(src, true) : prune(strip(src, false)) + "\n";
   fs.writeFileSync(`${root}assets/${to}`, min);
   stamp[from.split(".")[0]] = createHash("sha1").update(min).digest("hex").slice(0, 8);
   console.log(`${to}: ${(src.length / 1024).toFixed(0)}K -> ${(min.length / 1024).toFixed(0)}K`);
 }
 execSync(`node --check "${root}assets/main.min.js"`);
-const pages = execSync("git ls-files '*.html'", { cwd: root, encoding: "utf8" }).trim().split("\n");
 let n = 0;
 for (const p of pages) {
   const s = fs.readFileSync(root + p, "utf8");

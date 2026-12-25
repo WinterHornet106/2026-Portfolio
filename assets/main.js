@@ -465,24 +465,33 @@ const whenReached = (() => {
       gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag));
       gl.bindAttribLocation(pr, 0, "p");
       gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-      const u = {};
+      return { pr, u: null };
+    };
+    // Every program is started before any result is asked for (25 Dec 2026,
+    // Jay: smoother site), so the browser can prepare them side by side
+    // instead of holding the page up for each in turn.
+    const ready = (P) => {
+      const pr = P.pr;
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+      const u = P.u = {};
       for (let i = 0, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < n; i++) {
         const name = gl.getActiveUniform(pr, i).name;
         u[name] = gl.getUniformLocation(pr, name);
       }
-      return { pr, u };
+      return true;
     };
     // A tiny render of the bare flow's three values, read back to steady it.
     const probeFrag = head + flow + `void main(){ gl_FragColor = vec4(flowField(uv), 1.0); }`;
     const probeP = program(probeFrag);
-    const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), cellP = program(cellFrag), dotP = program(dotFrag), milkP = program(milkFrag);
+    const velP = program(velFrag), colP = program(colFrag), showP = program(showFrag), cellP = program(cellFrag), dotP = program(dotFrag), milkP = MILK > 0 ? program(milkFrag) : null;
     const divP = program(divFrag), duoP = program(duoFrag), jacP = program(jacFrag), gradP = program(gradFrag);
     // copies one texture into another of a different size (see resize())
     const copyP = program(head + "uniform sampler2D uT; void main(){ gl_FragColor = texture2D(uT, uv); }");
-    if (!velP || !colP || !showP || !cellP || !dotP || !milkP || !divP || !duoP || !jacP || !gradP || !probeP) return fallback();
     const canFx = !coarse && !matchMedia("(prefers-reduced-motion: reduce)").matches && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2;
-    const fxP = canFx && program(fxFrag), fxDotP = canFx && program(fxDotFrag, fxVert);
+    let fxP = canFx && program(fxFrag), fxDotP = canFx && program(fxDotFrag, fxVert);
+    if (![velP, colP, showP, cellP, dotP, ...(milkP ? [milkP] : []), divP, duoP, jacP, gradP, probeP, copyP].every(ready)) return fallback();
+    if (fxP && !ready(fxP)) fxP = null;
+    if (fxDotP && !ready(fxDotP)) fxDotP = null;
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -4315,9 +4324,12 @@ gl.viewport(0, 0, gridW, gridH);
     // Loading no longer starts them (24 Dec 2026: they were set to autoplay as
     // they loaded, so they were part way through when you got there).
     const clips = document.querySelectorAll("video[autoplay][loop], video[data-loop]");
-    const near = new IntersectionObserver((es) => es.forEach((e) => {
+    // The page's own pictures come first: clips start downloading once it has loaded.
+    const loaded = document.readyState === "complete" ? null : new Promise((r) => addEventListener("load", r, { once: true }));
+    const near = new IntersectionObserver((es) => es.forEach(async (e) => {
       if (!e.isIntersecting) return;
       const v = e.target;
+      if (loaded) await loaded;
       if (v.dataset.src && !v.getAttribute("src")) { v.preload = "auto"; v.src = v.dataset.src; if (v._seen) go(v); }
       near.unobserve(v);
     }), { rootMargin: "100% 0px" });
@@ -6363,8 +6375,18 @@ const loopToggle = (host, onPause, onPlay) => {
   };
 
   document.fonts.ready.then(() => {
-    scrs.forEach(build);
-    scrs.forEach((sc) => whenReached(sc, () => reached(sc), () => left(sc)));
+    // One at a time, in spare moments (25 Dec 2026, Jay: smoother site):
+    // building all three at once held a phone up for about a third of a second.
+    const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 120);
+    const queue = [...scrs];
+    const next = () => {
+      const sc = queue.shift();
+      if (!sc) return;
+      build(sc);
+      whenReached(sc, () => reached(sc), () => left(sc));
+      idle(next);
+    };
+    idle(next);
   });
 })();
 
@@ -6831,6 +6853,20 @@ document.querySelectorAll("[data-month]").forEach((el) => {
     document.dispatchEvent(new Event("page:leave"));
     setTimeout(() => { location.href = url.href; }, OUT);
   });
+  // Fetch the next page as soon as a link is pointed at, touched or focused
+  // (25 Dec 2026, Jay: smoother site), so it's here by the time the click lands.
+  const ahead = new Set([location.pathname]);
+  const saving = navigator.connection && navigator.connection.saveData;
+  const early = (e) => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || saving) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || ahead.has(url.pathname) || !/(\/|\.html)$/.test(url.pathname)) return;
+    ahead.add(url.pathname);
+    fetch(url.pathname, { credentials: "same-origin" }).catch(() => {});
+  };
+  ["pointerover", "touchstart", "focusin"].forEach((t) => document.addEventListener(t, early, { passive: true }));
+
   // Start only once the page is drawing smoothly: building the sky can hold a
   // fresh page up for a moment, and a fade begun before that was over by the
   // time anything showed (a pop). Three quick frames in a row, or 1.5s at most.
