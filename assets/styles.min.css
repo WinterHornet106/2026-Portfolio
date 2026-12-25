@@ -6347,7 +6347,7 @@ body.has-toc .cs-toc { display: none; }
 }
 @media (min-width: 721px) and (max-width: 1199px) { body[data-secret] main > .hero { margin-top: 64px; } }
 body:not(.has-toc):not(.page-home) main .sec-head h2:not(.x),
-body.page-side:not([data-secret]) main section > h2:not(.x) { font-size: 22px !important; letter-spacing: -.012em; }
+body.page-side:not([data-secret]) main section > h2:not(.x) { font-size: 20px !important; letter-spacing: -.012em; }
 body:not(.has-toc):not(.page-home) main .hero .hero__tag.hero__tag { font-size: 16px !important; line-height: 1.55; }
 body:not(.has-toc) .cv-row.cv-row .what .role,
 body.page-about .principle .principle__title.principle__title,
@@ -6363,7 +6363,7 @@ body.page-about .copy-block.copy-block { gap: 16px; }
 body.page-side .side .side-quote.side-quote p { font-size: 18px !important; line-height: 1.35; }
 @media (max-width: 720px) {
 body:not(.has-toc):not(.page-home) main .sec-head h2:not(.x),
-body.page-side:not([data-secret]) main section > h2:not(.x) { font-size: 19px !important; }
+body.page-side:not([data-secret]) main section > h2:not(.x) { font-size: 18px !important; }
 body:not(.has-toc):not(.page-home) main .hero .hero__tag.hero__tag { font-size: 15px !important; }
 body.page-about .copy-block.copy-block .lede { font-size: 17px !important; }
 body.page-side .side .side-quote.side-quote p { font-size: 17px !important; }
@@ -6405,3 +6405,16 @@ body.cs--dda :is(figure, .cs-frame):has(> video[data-loop]) { background: #8f1c1
 .mec-live.is-away .mec-live__blob,
 .mec-live.is-away .mec-live__grain,
 .role-swap.is-away .role-swap__caret { animation-play-state: paused; }
+body.has-toc .flow { border-radius: var(--thumb-r); }
+@supports (corner-shape: squircle) { body.has-toc .flow { corner-shape: superellipse(1.5); } }
+.foot { --ink-2: oklch(87% 0.006 250); --ink-3: oklch(80% 0.008 250); }
+html body main .hero__rail--top.hero__rail--top { color: oklch(80% 0.008 250); }
+html body:not(.page-home) main .hero__tag.hero__tag { color: oklch(84% 0.006 250); }
+html body.page-about main > .hero.shell.hero { padding-top: var(--section-y) !important; }
+html body.has-toc main .cs-flow h2:not(.x):not(.y), html body.has-toc main .cs-story--close h3:not(.x):not(.y),
+html body.page-home main .section--roomy h2:not(.x):not(.y) { font-size: 20px !important; }
+@media (max-width: 720px) {
+html body.has-toc main .cs-flow h2:not(.x):not(.y), html body.has-toc main .cs-story--close h3:not(.x):not(.y),
+html body.page-home main .section--roomy h2:not(.x):not(.y) { font-size: 18px !important; }
+}
+body.has-toc main .cs-story--close .cs-story__text > p:not(.cs-kicker) { font-size: 15px; line-height: 1.55; }
