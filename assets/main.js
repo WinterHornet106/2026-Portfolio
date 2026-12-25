@@ -2543,7 +2543,6 @@ gl.viewport(0, 0, gridW, gridH);
     room.style.setProperty("--lamp-drop", DROP);
     room.setAttribute("aria-hidden", "true");
     room.innerHTML = `
-      <div class="lamp-light"></div>
       <svg class="lamp" viewBox="0 0 200 ${250 + DROP}" width="200" height="${250 + DROP}">
         <defs>
           <linearGradient id="lampShade" x1="0" y1="0" x2="1" y2="0">
@@ -2599,6 +2598,15 @@ gl.viewport(0, 0, gridW, gridH);
         </g>
       </svg>`;
     document.body.prepend(room);
+    // The beam is its own layer in front of the page, so the light lands on
+    // the cards instead of passing behind them (25 Dec 2026, Jay). The lamp
+    // itself stays behind; the beam follows the room's classes through CSS.
+    const glow = document.createElement("div");
+    glow.className = "lamp-beam";
+    glow.style.setProperty("--lamp-drop", DROP);
+    glow.setAttribute("aria-hidden", "true");
+    glow.innerHTML = '<div class="lamp-light"></div>';
+    room.after(glow);
     // The product cards (and the project pages' demo panels) wait in the dark
     // and appear as the light comes up: switch-on at 0.9s, then 0.5s, when
     // the flicker reaches full strength (Jay, 17 Nov 2026: waiting for the
@@ -2662,7 +2670,7 @@ gl.viewport(0, 0, gridW, gridH);
     const cord = room.querySelector(".lamp-cord");
     const rod = room.querySelector(".lamp-rod");
     const shade = room.querySelector(".lamp-shade");
-    const beam = room.querySelector(".lamp-light");
+    const beam = room.parentNode.querySelector(".lamp-beam > .lamp-light");
     const arc = room.querySelector(".lamp-arc");
     const sparkPaths = [...room.querySelectorAll(".lamp-sparks path")];
     const DROP = +getComputedStyle(room).getPropertyValue("--lamp-drop") || 0;
@@ -3638,7 +3646,7 @@ gl.viewport(0, 0, gridW, gridH);
     if (main) walk(main);
     // anything else on screen outside main (the footer on a short page) joins the first block
     const rest = [...document.body.children].filter((el) =>
-      !el.matches("main, .nav, .sky, .cursor, .cursor-trail, .intro, .cs-toc, .pdf-modal, .lamp-room, .lamp-key, script") && getComputedStyle(el).position !== "fixed" && shown(el));
+      !el.matches("main, .nav, .sky, .cursor, .cursor-trail, .intro, .cs-toc, .pdf-modal, .lamp-room, .lamp-beam, .lamp-key, script") && getComputedStyle(el).position !== "fixed" && shown(el));
     // Apple's StaggeredFadeIn values (Jay, 7 Nov 2026; briefly quicker on
     // 16 Nov, which Jay found too fast): rise 30px over 0.7s, fade over 0.9s,
     // easeInOutQuad, 0.15s apart.
@@ -3882,7 +3890,7 @@ gl.viewport(0, 0, gridW, gridH);
     };
     const sampleAt = (x, y) => {
       for (const el of document.elementsFromPoint(x, y)) {
-        if (nav.contains(el) || el.closest(".cursor, .peel, .intro, .sky, .lamp-room")) continue;
+        if (nav.contains(el) || el.closest(".cursor, .peel, .intro, .sky, .lamp-room, .lamp-beam")) continue;
         const tag = el.tagName;
         if (tag === "IMG" || tag === "VIDEO") {
           const url = tag === "IMG" ? (el.currentSrc || el.src) : el.getAttribute("poster");

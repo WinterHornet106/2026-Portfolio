@@ -1763,7 +1763,7 @@ body.page-side .hoji-moves {
 --ink-2: oklch(33% 0.012 250);
 }
 body.page-side { background-color: transparent; }
-.lamp-room {
+.lamp-room, .lamp-beam {
 position: absolute;
 top: 0; left: 0; right: 0;
 bottom: 0;
@@ -1783,7 +1783,7 @@ transform: translateX(-50%);
 overflow: visible;
 }
 .lamp-halo { opacity: 0; filter: blur(5px); }
-.lamp-room { --lamp-drop: 0; --rim-y: calc((192 + var(--lamp-drop)) * 0.6px); --rim-r: 39.6px; }
+.lamp-room, .lamp-beam { --lamp-drop: 0; --rim-y: calc((192 + var(--lamp-drop)) * 0.6px); --rim-r: 39.6px; }
 .lamp-light {
 position: absolute;
 top: var(--rim-y);
@@ -1805,13 +1805,13 @@ mask-image: var(--beam-l), var(--beam-r), var(--beam-fade);
 -webkit-mask-composite: source-in;
 mask-composite: intersect;
 }
-.lamp-room.is-on .lamp-light { animation: lamp-on 1.1s linear forwards; }
+.lamp-room.is-on ~ .lamp-beam .lamp-light { animation: lamp-on 1.1s linear forwards; }
 .lamp-room.is-on .lamp-halo { animation: lamp-halo 1.1s linear forwards; }
 .lamp-room.is-on .lamp-bulb-a { stop-color: #fffaf0; transition: stop-color 0.4s 0.35s; }
 .lamp-room.is-on .lamp-bulb-b { stop-color: #ffd28a; transition: stop-color 0.4s 0.35s; }
 .lamp-room.is-on .lamp-in-a { stop-color: #ffe7c2; transition: stop-color 0.5s 0.35s; }
 .lamp-room.is-on .lamp-in-b { stop-color: #c8925a; transition: stop-color 0.5s 0.35s; }
-.lamp-room.is-on.is-cut .lamp-light,
+.lamp-room.is-on.is-cut ~ .lamp-beam .lamp-light,
 .lamp-room.is-on.is-cut .lamp-halo { animation: none; opacity: 0; }
 .lamp-room.is-on.is-cut stop { transition: none; }
 .lamp-room.is-on.is-cut .lamp-bulb-a { stop-color: #6f6a60; }
@@ -1828,7 +1828,7 @@ mask-composite: intersect;
 }
 @media (max-width: 720px) {
 .lamp { width: 84px; }
-.lamp-room { --rim-y: calc((192 + var(--lamp-drop)) * 0.42px); --rim-r: 27.7px; }
+.lamp-room, .lamp-beam { --rim-y: calc((192 + var(--lamp-drop)) * 0.42px); --rim-r: 27.7px; }
 }
 .lamp-key {
 position: absolute; z-index: 41;
@@ -1840,7 +1840,7 @@ padding: 0; border: 0; background: none; opacity: 0; pointer-events: none;
 body.page-side { touch-action: manipulation; }
 @media (max-width: 720px) { .lamp-key { top: 38px; left: calc(50% - 34px); width: 68px; height: 52px; } }
 @media (prefers-reduced-motion: reduce) {
-.lamp-room.is-on .lamp-light, .lamp-room.is-on .lamp-halo { animation: none; opacity: 1; }
+.lamp-room.is-on ~ .lamp-beam .lamp-light, .lamp-room.is-on .lamp-halo { animation: none; opacity: 1; }
 .lamp-room.is-on .lamp-halo { opacity: 0.9; }
 .lamp-room.is-on stop { transition: none; }
 }
@@ -4951,8 +4951,8 @@ html body.page-home .hero :is(.hero__tag, .hero__status, .hero__status *, .hero_
 .nav__island.is-unfurl { transition-duration: 1.1s !important; }
 .nav__island:is(.is-unfurl, .is-unfurling) .nav__toggle { animation-duration: .6s; animation-delay: .18s; }
 }
-html.pt-out body.page-side > :not(.nav, .cursor, .cursor-trail, .lamp-room) { transition: opacity .19s .05s cubic-bezier(.4,0,1,1) !important; }
-html.pt-out body.page-side > .lamp-room { opacity: 1 !important; transition: none !important; }
+html.pt-out body.page-side > :not(.nav, .cursor, .cursor-trail, .lamp-room, .lamp-beam) { transition: opacity .19s .05s cubic-bezier(.4,0,1,1) !important; }
+html.pt-out body.page-side > :is(.lamp-room, .lamp-beam) { opacity: 1 !important; transition: none !important; }
 .home-top__links { gap: 7px; }
 .sky { -webkit-mask-image: none; mask-image: none; }
 body.page-dark .sky--static {
@@ -5102,4 +5102,39 @@ html body.has-toc main .cs-flow h2:not(.x):not(.y), html body.has-toc main .cs-s
 html body.page-home main .section--roomy h2:not(.x):not(.y) { font-size: 18px !important; }
 }
 body.has-toc main .cs-story--close .cs-story__text > p:not(.cs-kicker) { font-size: 15px; line-height: 1.55; }
+body.has-toc :is(.flow, .cs-diagram__vp) { position: relative; background: var(--glass-fill); box-shadow: var(--glass-drop); }
+body.has-toc .cs-diagram__vp .dg.dg { background: none; }
+body.has-toc :is(.flow, .cs-diagram__vp)::after {
+content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; corner-shape: inherit; pointer-events: none;
+background: var(--glass-edge);
+-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+body.has-toc .fl-pan { background: #30333a; }
+body.has-toc :is(.fl-menu, .fl-ev) { background: #3a3e46; }
+body.has-toc .hl-2 > path { fill: #3a3e46; }
+body.has-toc .hl-2 > .hl-face { fill: #434852; }
+body.has-toc .flow { --tile: #27282b; }
+body.page-dark.has-toc .cs-diagram__vp .dg { --card: #303338; }
+html body.has-toc main :is(.cs-carousel__track > .cs-carousel__slide, .cs-tile:not(.cs-carousel__slide > *)) {
+position: relative; background: var(--glass-fill) !important; box-shadow: var(--glass-drop);
+}
+html body.has-toc main :is(.cs-carousel__track > .cs-carousel__slide, .cs-tile:not(.cs-carousel__slide > *))::after {
+content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; corner-shape: inherit; pointer-events: none;
+background: var(--glass-edge);
+-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html body.page-side main :is(.side__demo, .side-card__img:not(.side-card__img--photo)) {
+position: relative; background: var(--glass-fill); box-shadow: var(--glass-drop);
+}
+html body.page-side main :is(.side__demo, .side-card__img:not(.side-card__img--photo))::after {
+content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; corner-shape: inherit; pointer-events: none;
+background: var(--glass-edge);
+-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.lamp-beam { z-index: 5; mix-blend-mode: screen; }
+body.page-side:not([data-secret]) main > section.side:not(:has(.side__demo)) { position: relative; z-index: 6; }
+body.page-side main { view-transition-name: none; }
 
