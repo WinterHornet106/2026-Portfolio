@@ -4117,7 +4117,7 @@ gl.viewport(0, 0, gridW, gridH);
         await wait(180); await f.run("blink"); await wait(280);
       } else await wait(1100);
       const flown = fly(c);
-      if (slow) await wait(1350);                          // his moment first: well up the arc before anything else moves
+      if (slow) await wait(1800);                          // his moment first: well up the arc before anything else moves
       aim(FRONT, 8, 0.82);
       const ready = again();
       await flown;
@@ -4129,13 +4129,16 @@ gl.viewport(0, 0, gridW, gridH);
       say("whisk");
     };
 
-    // Up to the nav: lifted out of the page at exactly its own size and tossed:
-    // straight up off the plank, bending steadily over to the nav, a quarter of
-    // an ellipse and nothing more. (Tried: a loop, and an arch that swung out
-    // first. Both looked forced.) How far along it he is (e) only ever gathers
-    // speed, measured along its length, so he hits the nav at full tilt and the
-    // bar takes the knock. He is a full glass, so he stays level: 2.5 degrees
-    // at most.
+    // Up to the nav, like a slingshot. Lifted out of the page at exactly its
+    // own size, he's drawn back and right up to us, so he grows (NEAR), slower
+    // and slower as it tightens. The release starts before the drawing back has
+    // quite finished, and builds up instead of kicking in, so he rolls out of
+    // one into the other: down, round a tight turn to the left (slide, quickest at
+    // the very bottom, where he would otherwise stop) and away. Then he's flung round and into
+    // the bar, shrinking the way a thing does as it flies off (by distance,
+    // not evenly). He is a full glass, so he stays level: 2.5 degrees at most.
+    // (Tried and dropped: a loop, an arch, a toss, and one long swing with less
+    // of him up front.)
     const plusOne = () => {
       const home = document.querySelector(".nav__logo");
       if (!home) return;
@@ -4150,35 +4153,49 @@ gl.viewport(0, 0, gridW, gridH);
       const f = c.f, svg = f.svg, home = document.querySelector(".nav__logo");
       if (!slow || !home) { svg.remove(); plusOne(); return; }
       document.documentElement.classList.remove("nav-tucked");   // phones tuck the nav away on the way down
-      f.key({ squash: 0.05 }, 300, E.inOut); await wait(260);    // crouch
+      f.key({ squash: 0.05 }, 300, E.inOut); await wait(180);    // a dip that runs straight into it
       f.ground(false);
       f.key({ squash: -0.03, wide: 0.3, perk: 0.4 }, 420, E.inOut);
       const r = svg.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+      // how much bigger he gets, as far as the window has room. He's laid out at
+      // that size and scaled down from it, so he's sharp right up at the front.
+      const NEAR = Math.max(1.6, Math.min(4.2, innerWidth * 0.55 / r.width, innerHeight * 0.48 / r.height)), W = r.width * NEAR, H = r.height * NEAR;
       svg.classList.add("is-flying");
-      Object.assign(svg.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transformOrigin: "50% 50%" });
+      Object.assign(svg.style, { left: `${x0 - W / 2}px`, top: `${y0 - H / 2}px`, width: `${W}px`, height: `${H}px`, transform: `scale(${1 / NEAR})`, transformOrigin: "50% 50%" });
       document.body.append(svg);
-      const MS = 1500;
+      const DRAW = 1120, LET = 880, SNAP = 800, MS = LET + SNAP, RAMP = 0.55;   // drawing back; when it lets go; flying; how much of the flight he spends getting up to speed
       let t0 = 0, was = null, lean = 0, eased = false, going = [1, 0];
       await new Promise((done) => {
         const step = (now) => {
           if (!t0) t0 = now;
-          const t = clamp((now - t0) / MS, 0, 1), e = t * t * (0.6 + 0.4 * t);
-          if (t > 0.35 && !eased) { eased = true; f.key({ squash: 0, wide: 0, perk: 0 }, 900, E.inOut); }
+          const t = clamp((now - t0) / MS, 0, 1), go = clamp((now - t0 - LET) / SNAP, 0, 1);
+          const drawn = glide(Math.pow(clamp((now - t0) / DRAW, 0, 1), 0.8)), up = Math.min(1, go / RAMP);
+          const e = (RAMP * up * up * up * (1 - up / 2) + Math.max(0, go - RAMP)) / (1 - RAMP / 2);
+          if (go > 0 && !eased) { eased = true; f.key({ squash: 0, wide: 0, perk: 0 }, 600, E.inOut); }
           const h = home.getBoundingClientRect(), k1 = h.width / r.width;       // read each frame: the page may scroll under him
           const x3 = h.left + h.width / 2, y3 = h.top + r.height * k1 / 2, dx = x3 - x0, dy = y3 - y0;
+          const all = Math.hypot(dx, dy) || 1, back = Math.min(64, all * 0.12);
+          const bx = Math.max(W / 2 + 2, x0 - Math.min(230, all * 0.36)), slide = glide((now - t0 - 160) / 1200), by = Math.min(y0 - dy / all * back, Math.max(y0, innerHeight - H * 0.5));   // where he's held, still on screen
+          // the flight is a shallow sweep, only just rounder than a straight line: any more and it bulges
+          const edge = r.width / 2 + 8, x1 = Math.max(edge, bx - all * 0.03), x2 = Math.max(edge, x3 - (x3 - bx) * 0.42);
           const P = (u) => {
             const v = 1 - u, A = v * v * v, B = 3 * v * v * u, C = 3 * v * u * u, D = u * u * u;
-            return [(A + B) * x0 + C * (x3 - dx * 0.55) + D * x3, A * y0 + B * (y0 + dy * 0.55) + (C + D) * y3];
+            return [A * bx + B * x1 + C * x2 + D * x3, A * by + B * (by + (y3 - by) * 0.36) + C * (y3 + (by - y3) * 0.27) + D * y3];
           };
-          const late = P(0.75), far = Math.hypot(x3 - late[0], y3 - late[1]) || 1;
+          // the point e of the way along its length, so the bend never changes his speed
+          const along = () => {
+            const n = 60, L = [0]; let q = P(0);
+            for (let i = 1; i <= n; i++) { const g = P(i / n); L.push(L[i - 1] + Math.hypot(g[0] - q[0], g[1] - q[1])); q = g; }
+            const want = e * L[n]; let i = 1; while (i < n && L[i] < want) i++;
+            return P((i - 1 + (want - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1])) / n);
+          };
+          const at = along(), x = at[0] + (x0 - bx) * (1 - slide), y = at[1] + (y0 - by) * (1 - drawn);   // the end of one runs under the start of the other
+          const size = 1 / (1 + (1 / NEAR - 1) * drawn + (1 / k1 - 1 / NEAR) * Math.pow(e, 1.2));
+          const late = P(0.8), far = Math.hypot(x3 - late[0], y3 - late[1]) || 1;
           going = [(x3 - late[0]) / far, (y3 - late[1]) / far];
-          const n = 90, L = [0]; let q = P(0);               // the point e of the way along its length
-          for (let i = 1; i <= n; i++) { const g = P(i / n); L.push(L[i - 1] + Math.hypot(g[0] - q[0], g[1] - q[1])); q = g; }
-          const want = e * L[n]; let i = 1; while (i < n && L[i] < want) i++;
-          const [x, y] = P((i - 1 + (want - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1])) / n);
-          if (was && now > was[1]) lean += (clamp((x - was[0]) / (now - was[1]) * 4, -2.5, 2.5) * (1 - e * e) - lean) * 0.12;
+          if (was && now > was[1]) lean += (2.5 * Math.tanh((x - was[0]) / (now - was[1]) * 1.6) * (1 - e * e) - lean) * 0.09;
           was = [x, now];
-          svg.style.transform = `translate3d(${(x - x0).toFixed(2)}px, ${(y - y0).toFixed(2)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(1 + (k1 - 1) * soft(e)).toFixed(4)})`;
+          svg.style.transform = `translate3d(${(x - x0).toFixed(2)}px, ${(y - y0).toFixed(2)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(size / NEAR).toFixed(5)})`;
           if (t < 1) requestAnimationFrame(step); else done();
         };
         requestAnimationFrame(step);
@@ -4188,9 +4205,9 @@ gl.viewport(0, 0, gridW, gridH);
       // The knock: the bar is thrown the way he was going, tips as it's hit on
       // its end, and rings down like a spring. Its own transforms are left
       // alone (these are the separate translate, rotate and scale).
-      const bar = home.closest(".nav__island") || home, hit = innerWidth < 721 ? 11 : 16;
+      const bar = home.closest(".nav__island") || home, hit = innerWidth < 721 ? 18 : 30;
       const ring = (secs, hz, damp, at) => Array.from({ length: 49 }, (_, i) => { const q = i / 48, T = q * secs, a = Math.exp(-damp * T) * (1 - q * q * q); return at(a * Math.sin(T * hz * 6.283), a * Math.cos(T * hz * 6.283)); });
-      bar.animate(ring(1.15, 3.1, 4.2, (s) => ({ translate: `${(hit * going[0] * s).toFixed(2)}px ${(hit * 0.8 * going[1] * s).toFixed(2)}px`, rotate: `${(3.2 * s).toFixed(2)}deg`, scale: `${(1 - 0.05 * s).toFixed(4)} ${(1 + 0.06 * s).toFixed(4)}` })), { duration: 1150 });
+      bar.animate(ring(1.15, 3.1, 4.2, (s) => ({ translate: `${(hit * going[0] * s).toFixed(2)}px ${(hit * 0.8 * going[1] * s).toFixed(2)}px`, rotate: `${(4.5 * s).toFixed(2)}deg`, scale: `${(1 - 0.05 * s).toFixed(4)} ${(1 + 0.06 * s).toFixed(4)}` })), { duration: 1150 });
       home.animate(ring(0.95, 3.6, 5, (s) => ({ scale: `${(1 + 0.22 * s).toFixed(4)} ${(1 - 0.2 * s).toFixed(4)}` })), { duration: 950 });
     };
 
