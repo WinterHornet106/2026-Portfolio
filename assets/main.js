@@ -1253,7 +1253,7 @@ gl.viewport(0, 0, gridW, gridH);
       <linearGradient id="lg-shine" x1="0" y1="150" x2="0" y2="560" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".7"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
       <clipPath id="lg-inside"><path d="M50.7266 0H511.727V550.294C511.727 587.581 408.469 617.808 281.228 617.808C153.988 617.808 50.8393 587.581 50.8393 550.294Z"/></clipPath>
       <clipPath id="lg-below"><path d="M0 193H540V953H0Z"/></clipPath>
-      <clipPath id="lg-above"><path d="M-60 -60H600V193H-60Z"/></clipPath>
+      <clipPath id="lg-above"><path d="M-60 -700H800V193H-60Z"/></clipPath>
       <mask id="lg-rimfront" maskUnits="userSpaceOnUse" x="0" y="0" width="540" height="639"><rect x="0" y="116.963" width="540" height="40" fill="#fff"/></mask>
     </defs>
     <g data-ground><ellipse data-cast cx="332" cy="590" rx="262" ry="50" fill="#1B3A5C" fill-opacity=".14"/><ellipse data-contact cx="291" cy="592" rx="252" ry="58" fill="#1B3A5C" fill-opacity=".34"/></g>
@@ -1413,7 +1413,7 @@ gl.viewport(0, 0, gridW, gridH);
       put(el.below, "d", `${bd}L540 ${to(L - etaAt(540))}V953H0Z`);
       // the straw is cut along the same surface line, so wherever the
       // surface tilts or waves, the straw goes under it exactly there
-      let ad = `M-60 -60H600V${to(L - etaAt(540))}`;
+      let ad = `M-60 -700H800V${to(L - etaAt(540))}`;
       for (let x = 520; x >= 40; x -= 20) ad += `L${x} ${to(L - etaAt(x))}`;
       put(el.above, "d", `${ad}L-60 ${to(L - etaAt(0))}Z`);
       // the surface: the ellipse of the glass's opening at that height,
@@ -3268,6 +3268,985 @@ gl.viewport(0, 0, gridW, gridH);
     });
   } else if (hojiStage) {
     document.querySelectorAll("[data-move]").forEach((b) => { b.disabled = true; });
+  }
+
+  // ---------- Make a hojicha (28 Dec 2026, Jay) ----------
+  // About, in the gap beside the photo. One button, one step per press:
+  // whisk the bowl (a few clicks; it then pours by itself), pour the milk that comes forward, add
+  // the straw. The cup IS Hojicha (makeFigure, the same drawing and the same water), with his eyes and straw put away until
+  // the end: the tea stops where his two colours meet, the milk fills him to
+  // his usual line, his eyes pop out, he flies up into the nav, and a clean
+  // cup slides in.
+  // Everything moves on springs that can be sent somewhere new at any moment
+  // (aim), so one move runs into the next without stopping, and a press is
+  // taken as soon as the last pour ends, not once everything has settled.
+  // Whatever is next gives a small hop now and then, and lifts under the
+  // cursor. Drawn at twice its size on screen (840 x 340), ground at G.
+  // Before the redraw: .verbose-backup/before-brew-cute/
+  const brew = document.querySelector("[data-brew]");
+  if (brew) {
+    const slow = !prefersReduced;
+    const stage = brew.querySelector(".brew__stage"), hint = brew.querySelector(".brew__hint");
+    const bar = brew.querySelector(".brew__bar"), fill = bar.firstElementChild, count = brew.querySelector(".brew__count");
+    brew.hidden = false;
+
+    const G = 304;                                         // the middle of the tray, front to back
+    // Everything is to one scale, 18 to a centimetre: a 12 cm tea bowl, an 8 cm
+    // glass about 9 tall, and the small 200 ml milk carton, 5.7 by 11.
+    // (The cup's size is set in styles.css, .brew__cup, and has to match CUP.)
+    // The same scatter every time, so the glaze and foam never change between visits.
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const dot = (x, y, r, sq = 1) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${(r * sq).toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${(r * sq).toFixed(2)} 0 1 0 -${(2 * r).toFixed(2)} 0Z`;
+    // The whisk's bristles, one stroke each: split from the cane at the
+    // thread, bowed out, tips turned in. They stand in a ring, so seen from
+    // the front they crowd towards the sides (sin) and the gaps stay open.
+    const bristles = (n, wide, tip, base, shift = 0, bow = 0) => Array.from({ length: n }, (_, i) => {
+      const k = Math.sin(((i + 0.5 + shift) / n - 0.5) * Math.PI * 0.94), foot = base + bow * Math.sqrt(1 - k * k);
+      return `M${(k * Math.min(18, wide * 0.9)).toFixed(1)} 82C${(k * wide * 0.62).toFixed(1)} 104 ${(k * wide * 1.1).toFixed(1)} 140 ${(k * wide).toFixed(1)} 168S${(k * tip * 1.05).toFixed(1)} ${foot - 8} ${(k * tip).toFixed(1)} ${foot}`;
+    }).join("");
+    // Microfoam: hundreds of tiny bubbles that move, grow and pop (stir, below).
+    // One path per size and tone, each bubble a dot of its round line cap.
+    const SIZES = [1.3, 1.9, 2.6, 3.4], TONES = ["#FBEFD6", "#EFDAB5", "#D0AB79"];
+    const speck = (n, r0, r1) => Array.from({ length: n }, () => dot(-112 + rand() * 224, -100 + rand() * 88, r0 + rand() * (r1 - r0), 0.8)).join("");
+    // The milk is a real gable-top box, worked out in 3D (across, up, towards
+    // us) and seen from the bowl's own angle, square on (TURN).
+    // The ridge is still sealed on the left; on the right it's been pulled open
+    // and the fold pushed out into a spout, whose tip is TIP3. It stands to the
+    // right of the glass, so see() turns it round: the spout points left.
+    const TURN = 0, EYE = 0.2745, TC = Math.cos(TURN), TS = Math.sin(TURN), EC = Math.sqrt(1 - EYE * EYE);
+    const see = ([x, y, d]) => [d * TS - x * TC, -y * EC + (x * TS + d * TC) * EYE - 7];
+    const face = (...pts) => `M${pts.map((q) => see(q).map((v) => v.toFixed(1)).join(" ")).join("L")}Z`;
+    const CW = 36, CH = 98, RIDGE = CH + 30, FIN = RIDGE + 11;
+    const TIP3 = [CW + 13, CH + 31, 0], SPLIT = [3, RIDGE, 0], SPLITTOP = [3, FIN, 0], RIMF = [23, FIN - 3, 13], RIMB = [23, FIN - 3, -13];
+    const EF = [CW, CH, CW], EB = [CW, CH, -CW], MOUTH = [SPLITTOP, RIMB, TIP3, RIMF];
+    const plane = (o, ux, uy) => { const [ox, oy] = see(o), [ax, ay] = see(ux), [bx, by] = see(uy); return `matrix(${[ax - ox, ay - oy, bx - ox, by - oy, ox, oy].map((v) => v.toFixed(4)).join(" ")})`; };
+    // The bowl is one piece of clay: wall, foot and spout are a single outline
+    // with one glaze and one set of shading over all of it, so there's no edge
+    // where they meet. The foot is half as wide as the rim, as on a chawan.
+    const CLAY = "M-112 -112C-121 -58 -99 -25 -67 -15.500C-60 -13.400 -57.500 -11 -56 -6A56 15.400 0 0 0 56 -6C57.500 -11 60 -13.400 67 -15.500C99 -25 119.500 -56 115 -84C115.500 -92 117.500 -98 121.500 -102Q125.500 -106 122 -108C115 -106 109 -103 103 -98.700A112 34 0 0 1 -112 -112Z";
+    const scene = document.createElementNS(NS, "svg");
+    scene.setAttribute("viewBox", "0 0 840 340");
+    scene.setAttribute("class", "brew__scene");
+    scene.setAttribute("fill", "none");
+    scene.setAttribute("aria-hidden", "true");
+    scene.innerHTML = `<defs>
+      <linearGradient id="bw-tray" x1="0" y1="276" x2="0" y2="324" gradientUnits="userSpaceOnUse"><stop stop-color="#6E472A"/><stop offset="1" stop-color="#8A5C38"/></linearGradient>
+      <linearGradient id="bw-glaze" x1="-116" y1="0" x2="116" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#B9AC98"/><stop offset=".12" stop-color="#D9CDBA"/><stop offset=".32" stop-color="#EBE1D0"/><stop offset=".55" stop-color="#DDD1BE"/><stop offset=".82" stop-color="#B5A690"/><stop offset="1" stop-color="#93846F"/></linearGradient>
+      <linearGradient id="bw-under" x1="0" y1="-70" x2="0" y2="8" gradientUnits="userSpaceOnUse"><stop stop-color="#5E4E3B" stop-opacity="0"/><stop offset="1" stop-color="#5E4E3B" stop-opacity=".5"/></linearGradient>
+      <linearGradient id="bw-lip" x1="-112" y1="0" x2="112" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#CFC2AE"/><stop offset=".3" stop-color="#F6EEDF"/><stop offset="1" stop-color="#BBAC96"/></linearGradient>
+      <linearGradient id="bw-inner" x1="-60" y1="-138" x2="40" y2="-88" gradientUnits="userSpaceOnUse"><stop stop-color="#7F715E"/><stop offset=".6" stop-color="#AC9D87"/><stop offset="1" stop-color="#D2C5B1"/></linearGradient>
+      <linearGradient id="bw-bamboo" x1="-19" y1="0" x2="19" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#B08A50"/><stop offset=".3" stop-color="#EBD19B"/><stop offset=".55" stop-color="#DDBE83"/><stop offset="1" stop-color="#9A7340"/></linearGradient>
+      <linearGradient id="bw-tines" x1="-42" y1="0" x2="42" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#B8925A"/><stop offset=".35" stop-color="#F3DDAE"/><stop offset=".65" stop-color="#E0C28A"/><stop offset="1" stop-color="#A47C46"/></linearGradient>
+      <linearGradient id="bw-milk" x1="-44" y1="0" x2="40" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#E9E1D2"/><stop offset=".2" stop-color="#F8F3E8"/><stop offset=".55" stop-color="#EFE8DA"/><stop offset="1" stop-color="#CDC1AD"/></linearGradient>
+      <linearGradient id="bw-gable" x1="-36" y1="-140" x2="40" y2="-88" gradientUnits="userSpaceOnUse"><stop stop-color="#A3BDBF"/><stop offset=".35" stop-color="#B4CBCB"/><stop offset="1" stop-color="#7B989C"/></linearGradient>
+      <linearGradient id="bw-seal" x1="-8" y1="0" x2="36" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#C2D4D3"/><stop offset=".4" stop-color="#D3E0DE"/><stop offset="1" stop-color="#A9C0C1"/></linearGradient>
+      <linearGradient id="bw-band" x1="-37" y1="0" x2="37" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#94AFB2"/><stop offset=".25" stop-color="#A9C2C3"/><stop offset="1" stop-color="#718E93"/></linearGradient>
+      <linearGradient id="bw-stand" x1="0" y1="-92" x2="0" y2="4" gradientUnits="userSpaceOnUse"><stop stop-color="#5E4E3B" stop-opacity=".3"/><stop offset=".12" stop-color="#5E4E3B" stop-opacity="0"/><stop offset=".62" stop-color="#5E4E3B" stop-opacity="0"/><stop offset="1" stop-color="#5E4E3B" stop-opacity=".34"/></linearGradient>
+      <linearGradient id="bw-gleam" x1="0" y1="-88" x2="0" y2="-28" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF6" stop-opacity="0"/><stop offset=".3" stop-color="#FFFDF6" stop-opacity=".78"/><stop offset="1" stop-color="#FFFDF6" stop-opacity="0"/></linearGradient>
+      <radialGradient id="bw-sheen"><stop stop-color="#FFFDF6" stop-opacity=".5"/><stop offset=".5" stop-color="#FFFDF6" stop-opacity=".2"/><stop offset="1" stop-color="#FFFDF6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="bw-bounce"><stop stop-color="#C08650" stop-opacity=".42"/><stop offset="1" stop-color="#C08650" stop-opacity="0"/></radialGradient>
+      <linearGradient id="bw-cane" x1="0" y1="-26" x2="0" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#EBD19B"/><stop offset="1" stop-color="#A97E45"/></linearGradient>
+      <linearGradient id="bw-scoop" x1="-24" y1="0" x2="24" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#C39A5C"/><stop offset=".35" stop-color="#F0D9A6"/><stop offset="1" stop-color="#9A7340"/></linearGradient>
+      <linearGradient id="bw-gutter" x1="87" y1="0" x2="125" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#CDC0AB" stop-opacity="0"/><stop offset=".34" stop-color="#C8BAA5"/><stop offset=".7" stop-color="#B7A892"/><stop offset="1" stop-color="#CBBEA9"/></linearGradient>
+      <linearGradient id="bw-rimshade" x1="-112" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#5E4E3B" stop-opacity=".2"/><stop offset=".75" stop-color="#5E4E3B" stop-opacity=".2"/><stop offset="1" stop-color="#5E4E3B" stop-opacity="0"/></linearGradient>
+      <linearGradient id="bw-melt" x1="86" y1="0" x2="107" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#D3AF80" stop-opacity="0"/><stop offset="1" stop-color="#D3AF80"/></linearGradient>
+      <linearGradient id="bw-edge" x1="76" y1="0" x2="112" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#F3EADA" stop-opacity="0"/><stop offset="1" stop-color="#F3EADA" stop-opacity=".9"/></linearGradient>
+      <clipPath id="bw-wet"><ellipse cx="0" cy="-112" rx="102" ry="28"/><path d="M92 -124L103 -124.500C109 -121 115 -119 120 -117.500Q126 -112.500 122 -107.500C115 -105.500 109 -103 103 -98.800L92 -100Z"/></clipPath>
+      <clipPath id="bw-air"><path d="M-100 -300H940V163H-100Z"/></clipPath>
+      <linearGradient id="bw-fall" data-b="fall" x1="0" y1="0" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop/><stop offset="1"/></linearGradient>
+      <radialGradient id="bw-shade"><stop stop-color="#241308" stop-opacity=".62"/><stop offset=".45" stop-color="#241308" stop-opacity=".46"/><stop offset=".75" stop-color="#241308" stop-opacity=".16"/><stop offset="1" stop-color="#241308" stop-opacity="0"/></radialGradient>
+      <clipPath id="bw-top"><path d="M52 278H788Q804 278 812 288L832 314Q838 324 824 324H16Q2 324 8 314L28 288Q36 278 52 278Z"/></clipPath>
+      <clipPath id="bw-into"><path d="M-300 -420H300V-112H102A102 27 0 0 1 -102 -112H-300Z"/></clipPath>
+      <clipPath id="bw-mouth"><ellipse cx="0" cy="-112" rx="102" ry="28"/></clipPath>
+      <clipPath id="bw-dip"><path data-b="dip" d="M-300 -420H300V-98H40A40 9 0 0 1 -40 -98H-300Z"/></clipPath>
+      <clipPath id="bw-under-tea"><path data-b="deep" d="M-97 -98H97V-50H-97Z"/></clipPath>
+      <clipPath id="bw-body"><path d="${CLAY}"/></clipPath>
+      <clipPath id="bw-open"><path d="${face(...MOUTH)}"/></clipPath>
+      <linearGradient id="bw-side" x1="${see(EF)[0].toFixed(1)}" y1="0" x2="${see(EB)[0].toFixed(1)}" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#DDD8CE"/><stop offset="1" stop-color="#C9C2B5"/></linearGradient>
+    </defs>
+    <path d="M52 278H788Q804 278 812 288L832 314Q838 324 824 324H16Q2 324 8 314L28 288Q36 278 52 278Z" fill="url(#bw-tray)"/>
+    <path d="M7 317Q8 324 16 324H824Q832 324 833 317L833 325Q833 337 819 337H21Q7 337 7 325Z" fill="#5A3720"/>
+    <path d="M60 290H620M120 303H780" stroke="#5A3720" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+    <g clip-path="url(#bw-top)"><g data-b="cartonShade"><ellipse cx="9" cy="-7" rx="66" ry="17" fill="url(#bw-shade)"/><ellipse cx="-6" cy="-3" rx="46" ry="9" fill="url(#bw-shade)"/></g></g>
+    <g clip-path="url(#bw-top)"><g data-b="bowlShade"><g><ellipse cx="22" cy="-9" rx="112" ry="22" fill="url(#bw-shade)" opacity=".85"/><ellipse cx="-2" cy="-5" rx="72" ry="21" fill="url(#bw-shade)"/><ellipse cx="-5" cy="-5" rx="59" ry="16.500" fill="#1E0F06" fill-opacity=".35"/></g></g></g>
+    <g data-b="carton" stroke-linejoin="round">
+      <path d="${face([CW, 0, CW], [CW, 0, -CW], EB, EF)}" fill="url(#bw-side)" stroke="url(#bw-side)" stroke-width="2"/>
+      <path d="${face([-CW, 0, CW], [CW, 0, CW], EF, [-CW, CH, CW])}" fill="url(#bw-milk)" stroke="url(#bw-milk)" stroke-width="2"/>
+      <g transform="${plane([0, 0, CW], [-1, 0, CW], [0, -1, CW])}">
+        <path d="M-37 1V-17Q-28 -27 -18.500 -17T0 -17T18.500 -17T37 -17V1Z" fill="url(#bw-band)"/>
+        <text y="-46" text-anchor="middle" font-size="29" font-weight="600" fill="#465F67" style="font-family:'Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Noto Sans JP',sans-serif">牛乳</text>
+      </g>
+      <path d="${Array.from({ length: 34 }, () => dot(-33 + rand() * 66, -86 + rand() * 84, 0.35 + rand() * 0.5)).join("")}" fill="#6B543C" fill-opacity=".3"/>
+      <path d="${face([-CW, 0, CW], [CW, 0, CW], EF, [-CW, CH, CW])}" fill="url(#bw-stand)"/>
+      <path d="M-31 -84V-26" stroke="url(#bw-gleam)" stroke-width="3.500" stroke-linecap="round"/>
+      <g transform="${plane([CW, 0, 0], [CW, 0, -1], [CW, -1, 0])}"><path d="M-36.500 1V-17Q-27 -7 -18 -17T0 -17T18 -17T37 -17V1Z" fill="#7F9B9E"/></g>
+      <path d="${face(SPLITTOP, RIMB, TIP3, EB, [0, CH, -CW])}" fill="#7F9B9E" stroke="#7F9B9E" stroke-width="1.500"/>
+      <path d="${face(...MOUTH)}" fill="#4B4A41"/>
+      <g clip-path="url(#bw-open)"><path data-b="milk" fill="#FFFCF4"/></g>
+      <path d="${face([-CW, CH, CW], EF, RIMF, SPLITTOP, SPLIT, [-CW, RIDGE, 0])}" fill="url(#bw-gable)" stroke="url(#bw-gable)" stroke-width="1.500"/>
+      <path d="${face(EF, EB, TIP3)}" fill="#7F9B9E" stroke="#7F9B9E" stroke-width="1.500"/>
+      <path d="${face(EF, TIP3, RIMF)}" fill="#A5BDBE" stroke="#A5BDBE" stroke-width="1.500"/>
+      <path d="${face([-CW, RIDGE, 0], SPLIT, SPLITTOP, [-CW, FIN, 0])}" fill="url(#bw-seal)" stroke="url(#bw-seal)" stroke-width="1.500"/>
+      <path d="M${see([-CW, RIDGE, 0]).join(" ")}L${see(SPLIT).join(" ")}M${see(EF).join(" ")}L${see(RIMF).join(" ")}M${see([-CW, CH, CW]).join(" ")}L${see(EF).join(" ")}L${see(EB).join(" ")}" stroke="#4F696E" stroke-opacity=".5" stroke-width="1.200" stroke-linecap="round"/>
+      <path d="M-35 ${(see([-CW, CH, CW])[1] + 1.4).toFixed(1)}H35M35 ${(see([-CW, RIDGE, 0])[1] + 1.4).toFixed(1)}H-2" stroke="#FFFDF6" stroke-opacity=".38" stroke-width="1.100" stroke-linecap="round"/>
+      <path d="M${see(SPLITTOP).join(" ")}L${see(RIMF).join(" ")}L${see(TIP3).join(" ")}L${see(RIMB).join(" ")}Z" stroke="#F6F0E3" stroke-width="1.800"/>
+    </g>
+    <path data-b="stream" stroke-linejoin="round" stroke-width="1.600" fill="url(#bw-fall)" stroke="url(#bw-fall)" opacity="0"/>
+    <g data-b="bowl">
+      <ellipse cx="0" cy="-112" rx="112" ry="34" fill="url(#bw-lip)"/>
+      <g clip-path="url(#bw-mouth)">
+        <rect x="-112" y="-148" width="224" height="72" fill="url(#bw-inner)"/>
+        <path d="M-99 -116A99 23 0 0 1 99 -116M-97 -111A97 22 0 0 1 97 -111" stroke="#5E4E3B" stroke-opacity=".22" stroke-width="1.600"/>
+      </g>
+      <path d="${CLAY}" fill="url(#bw-glaze)"/>
+      <g clip-path="url(#bw-body)">
+        <path d="M-118 -76Q0 -42 118 -76M-116 -62Q0 -27 116 -62M-108 -46Q0 -12 108 -46M-96 -32Q0 -1 96 -32" stroke="#6E5D48" stroke-opacity=".16" stroke-width="2"/>
+        <path d="M-118 -73.500Q0 -39.500 118 -73.500M-116 -59.500Q0 -24.500 116 -59.500M-108 -43.500Q0 -9.500 108 -43.500" stroke="#FFFFFF" stroke-opacity=".2" stroke-width="1.600"/>
+        <rect x="-130" y="-74" width="260" height="90" fill="url(#bw-under)"/>
+        ${[13, 9, 5.5, 2.5].map((w) => `<path d="M-68 -15A66 17.500 0 0 0 68 -15" stroke="#3A2C1E" stroke-opacity=".085" stroke-width="${w}"/>`).join("")}
+        <path d="M-50 2A56 15.400 0 0 0 50 2" stroke="#F1E6D3" stroke-opacity=".2" stroke-width="2.500" stroke-linecap="round"/>
+        <ellipse cx="114" cy="-86" rx="17" ry="24" fill="url(#bw-shade)" opacity=".34"/>
+        <path d="${speck(70, 0.5, 1.2)}" fill="#6B543C" fill-opacity=".5"/><path d="${speck(12, 1.2, 2)}" fill="#7A6046" fill-opacity=".42"/>
+        <ellipse cx="-58" cy="-58" rx="62" ry="36" transform="rotate(24 -58 -58)" fill="url(#bw-sheen)"/><ellipse cx="66" cy="-14" rx="62" ry="24" transform="rotate(-26 66 -14)" fill="url(#bw-bounce)"/>
+        <path d="M-103 -88C-102 -66 -92 -46 -74 -30C-83 -46 -89 -62 -92 -83Q-97 -84 -103 -88Z" fill="url(#bw-gleam)"/>
+        <path d="M-112 -106A112 34 0 0 0 100 -90.700" stroke="url(#bw-rimshade)" stroke-width="4"/>
+      </g>
+      <path d="M92 -128C103 -124 113 -120 120 -117.500Q126 -112.500 122 -107.500C115 -105.500 109 -103 102 -98.500L92 -96Q82 -112 92 -128Z" fill="url(#bw-gutter)"/>
+      <g clip-path="url(#bw-wet)">
+        <path data-b="film" fill="#7A4C25" opacity=".34"/>
+        <g data-b="tea">
+          <path data-b="teaTop"/>
+          <path data-b="foam" fill="#D8B585"/>
+          <g data-b="waves">${"<path/>".repeat(16)}</g>
+          <g data-b="swirl" stroke-linecap="round" opacity="0"><path d="M-78 -8A78 78 0 0 1 20 -76M74 26A78 78 0 0 1 -10 78M-46 30A55 55 0 0 1 -30 -46M50 -22A55 55 0 0 1 28 48" stroke="#FFF3DB" stroke-width="7"/><path d="M-64 -44A78 78 0 0 1 -20 -75M30 -20A36 36 0 0 1 -14 33M-60 52A80 80 0 0 0 -34 72" stroke="#E9D1A9" stroke-width="5"/></g>
+          <g data-b="bubbles" transform="scale(1 .76)" stroke-linecap="round"><path stroke="#D2AF7F" stroke-width="4.200"/>${TONES.map((c) => SIZES.map((w) => `<path stroke="${c}" stroke-width="${w}"/>`).join("")).join("")}</g>
+          <path data-b="edge" stroke="#3B1F08" stroke-opacity=".16" stroke-width="4" stroke-linejoin="round"/>
+          <ellipse data-b="ripA" stroke="#A9743F" stroke-width="2" opacity="0"/><ellipse data-b="ripB" stroke="#A9743F" stroke-width="2" opacity="0"/>
+          <path data-b="melt" fill="url(#bw-melt)" stroke="url(#bw-melt)" stroke-width="4" opacity="0"/>
+          <ellipse data-b="ring" cx="0" cy="-97" rx="52" ry="13" stroke="#FFF3DC" stroke-width="2" opacity="0"/>
+          <ellipse data-b="wet" cx="0" cy="-97" rx="47" ry="11.500" fill="#3B1F08"/>
+          <g clip-path="url(#bw-under-tea)"><use href="#bw-whisk" data-b="sunk"/></g>
+        </g>
+      </g>
+      <g clip-path="url(#bw-into)"><g data-b="within"></g><path data-b="refill" stroke-linejoin="round" stroke-width="2" fill="#6B4320" stroke="#6B4320" opacity="0"/></g>
+      <g clip-path="url(#bw-dip)"><g data-b="whisk" id="bw-whisk">
+        <path d="${bristles(9, 34, 27, 197, 0.5, -7)}" stroke="#7D5A2C" stroke-width="1.800" stroke-linecap="round"/>
+        <path d="${bristles(5, 13, 9, 194)}" stroke="#A47C46" stroke-width="2" stroke-linecap="round"/>
+        <path d="${bristles(13, 41, 33, 197, 0, 8)}" stroke="url(#bw-tines)" stroke-width="2.300" stroke-linecap="round"/>
+        <path d="M-19 41V84Q0 91 19 84V41Q0 32 -19 41Z" fill="url(#bw-bamboo)"/>
+        <path d="M-11 46V81M-3 48V84M5 48V83M12.500 46V81" stroke="#8A6433" stroke-opacity=".26" stroke-width="1.100"/>
+        <path d="M-19.300 58Q0 66 19.300 58" stroke="#8A6433" stroke-width="2.200"/><path d="M-19.300 61.200Q0 69.200 19.300 61.200" stroke="#FBEBC6" stroke-opacity=".7" stroke-width="1.200"/>
+        <path d="M-15.500 77V86M-10.500 78V87.500M-5 79V88M0 79V88.500M5 79V88M10.500 78V87.500M15.500 77V86" stroke="#7D5A2C" stroke-width="1.200"/>
+        <path d="M-21 92Q0 99.500 21 92M-22.500 96Q0 103.500 22.500 96M-24 100Q0 107.500 24 100" stroke="#33251A" stroke-width="2.200" stroke-linecap="round"/>
+        <ellipse cx="0" cy="41" rx="19" ry="5.200" fill="#F6E4BB"/><ellipse cx="0" cy="41" rx="19" ry="5.200" stroke="#C9A567" stroke-width="1"/><ellipse cx="0" cy="41.300" rx="10.500" ry="2.800" fill="#A47C46"/><ellipse cx="0" cy="41.900" rx="9" ry="2" fill="#7D5A2C"/>
+      </g></g>
+      <g data-b="collar"><path d="M-42 -98A42 10 0 0 0 42 -98" stroke="#E6CCA2" stroke-width="2.600" stroke-linecap="round"/><path d="${Array.from({ length: 34 }, (_, i) => { const t = Math.PI * (i + 0.5) / 34; return dot(Math.cos(t) * (42 + rand() * 4), -98 + Math.sin(t) * (10 + rand() * 2.5), 0.8 + rand() * 1.1, 0.4); }).join("")}" fill="#F5E4C4"/></g>
+      <path d="M80 -132.600C90 -129.300 109 -121.500 120 -117.500Q125.500 -112.500 122 -107.500" stroke="url(#bw-edge)" stroke-width="2.600" stroke-linecap="round"/>
+      <path d="M-108 -109A107.500 31.500 0 0 0 98 -96C104 -100 113 -105.500 122 -107.500" stroke="#FBF5E9" stroke-opacity=".82" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g data-b="ladle" opacity="0">
+      <path d="M20 -11L172 -10Q176 -6.500 172 -3L20 0Z" fill="url(#bw-cane)"/><path d="M78 -10.500V-1.500M132 -10V-2.500" stroke="#8A6433" stroke-width="2"/>
+      <path d="M-24 -20V16Q0 26 24 16V-20Z" fill="url(#bw-scoop)"/><path d="M-24 8Q0 18 24 8" stroke="#8A6433" stroke-opacity=".5" stroke-width="1.600"/>
+      <ellipse cx="0" cy="-20" rx="24" ry="6.500" fill="#EBD19B"/><ellipse cx="0" cy="-19.500" rx="20.500" ry="4.800" fill="#7A5126"/><ellipse data-b="scoop" cx="0" cy="-18.500" rx="19" ry="3.800" fill="#6B4320"/>
+    </g>
+    <g data-b="bits"></g>`;
+    // The bowl, the milk and the ladle live on a layer of their own, over the
+    // glass; the stream and its splashes stay on the first one, inside it.
+    const front = scene.cloneNode();
+    front.setAttribute("class", "brew__scene brew__front");
+    ["carton", "bowl", "ladle"].forEach((k) => front.append(scene.querySelector(`[data-b="${k}"]`)));
+    // the first of a falling stream, from the lip down to the glass's rim, over
+    // the lip it runs off; the same shape again behind the glass (stream)
+    front.insertAdjacentHTML("beforeend", '<g clip-path="url(#bw-air)"><path data-b="neck" stroke-linejoin="round" stroke-width="1.600" fill="url(#bw-fall)" stroke="url(#bw-fall)" opacity="0"/></g><g data-b="over"></g>');
+    const b = {};
+    [scene, front].forEach((l) => l.querySelectorAll("[data-b]").forEach((n) => { b[n.dataset.b] = n; }));
+    stage.append(scene, front);
+
+    // ----- springs -----
+    // Each number has a place (x), a speed (v) and somewhere to be (to). w is
+    // how quick it is, z how much it wobbles (1 none).
+    // A bare spring leaves at full force, which looks yanked. So a move chases a
+    // point (g) that itself eases over to where it's going: a soft start, a long
+    // glide, no bounce at the end. e: whether it's a move like that, or has to
+    // track something exactly (a hand holding the lip over the glass).
+    const V = {};
+    const spring = (o) => { for (const k in o) V[k] = { x: o[k], v: 0, to: o[k], g: o[k], w: 12, z: 1, e: 0 }; };
+    spring({ bx: 124, by: G, br: 0, bs: 0.965, bo: 1, bq: 0, cx: 704, cy: 288, cr: 0, cs: 1, co: 0.42, cq: 0, lift: 0, wy: 0, wo: 1, mix: 0, lx: 300, ly: 70, lr: 0, lo: 0, sip: 0, so: 0 });
+    const aim = (o, w = 11, z = 0.86) => { for (const k in o) { const s = V[k]; if (!s.e || !s.v) s.g = s.x; Object.assign(s, { to: o[k], w, z: k === "sip" ? Math.max(z, 0.8) : 1, e: 1 }); if (!slow) { V[k].x = o[k]; V[k].v = 0; } } wake(); };
+    const FRONT = { bx: 124, by: G, bs: 0.965, bo: 1 }, BACK = { bx: 124, by: 288, bs: 0.72, bo: 0.42 };
+    const M_FRONT = { cx: 690, cy: G, cs: 1.42, co: 1 }, M_BACK = { cx: 704, cy: 288, cs: 1, co: 0.42 };
+
+    // where a point on the bowl or carton is, once it has been moved and turned
+    const LIP = [124, -106], SPOUT = see(TIP3);
+    const off = (r, s, [px, py]) => { const c = Math.cos(r / 57.3), n = Math.sin(r / 57.3); return [s * (px * c - py * n), s * (px * n + py * c)]; };
+    const hold = (p, at, pt) => { const [dx, dy] = off(V[`${p}r`].x, V[`${p}s`].x, pt); V[`${p}x`].to = at[0] - dx; V[`${p}y`].to = at[1] - dy; };
+    const sway = (p) => clamp(V[`${p}x`].v * 0.007, -5, 5);     // it leans a little into a move
+    const spot = (p, pt) => { const [dx, dy] = off(V[`${p}r`].x + sway(p), V[`${p}s`].x, pt); return [V[`${p}x`].x + dx, V[`${p}y`].x + dy]; };
+
+    // ----- the tea in the bowl -----
+    // Real moving water. The bowl is a dish IN.R wide and IN.D deep, cut into
+    // N upright slices from the back of the tilt to the tip of the spout. Each slice holds
+    // an amount of tea (A), each wall between two of them a speed (U). Gravity
+    // pulls along the tilt, higher slices push on lower ones, thin tea drags
+    // on the clay: so it surges to the lip, rocks back, and clings at the end.
+    // Tea only leaves off the tip, and what leaves is what fills the cup.
+    // In the drawing a slice is as deep front to back as its level lets it be.
+    const IN = { R: 102, D: 64, foot: -48, FULL: 47.5, SEE: 0.2745 }, DISH = 46, N = 52, DX = 2 * IN.R / 48, GRAV = 7000;
+    const A = new Float64Array(N), U = new Float64Array(N + 1), H = new Float64Array(N), FLUX = new Float64Array(N + 1), WET = new Float64Array(N);
+    const XS = Array.from({ length: N }, (_, i) => -IN.R + (i + 0.5) * DX), SILL = 62, BED = XS.map((x, i) => (i < DISH ? IN.D * x * x / (IN.R * IN.R) : SILL + (i - DISH) * 0.05));
+    const WID = XS.map((_, i) => (i < DISH ? 0 : 92 - (i - DISH) * 5.5));   // the spout: a narrow level channel from the wall to its tip
+    const AK = 4 / 3 * IN.R / Math.sqrt(IN.D), HK = Math.pow(1 / AK, 2 / 3);     // a slice is a parabola too: area to height and back
+    const level = (v) => { const e = IN.FULL * Math.sqrt(v); let sum = 0; A.fill(0); H.fill(0); for (let i = 0; i < DISH; i++) { H[i] = Math.max(0, e - BED[i]); A[i] = AK * Math.pow(H[i], 1.5); sum += A[i]; } U.fill(0); return sum; };
+    const FULL = level(1);
+    let vol = 1, pouring = false, out = 0, prevBx = 0, shove = 0, rough = 0;
+    const lean = () => V.br.x + sway("b");
+    let filling = false, ebb = 0, tick = 1;                // the ladle is at it; how far into the last of a pour; this frame, in seconds
+    const flow = (h, wx, wv) => {
+      const a = lean() / 57.3, gn = GRAV * Math.cos(a), gt = GRAV * (Math.sin(a) + 0.5 * ebb) - shove;
+      rough = 0;
+      for (let i = 1; i < N; i++) {
+        let u = U[i];
+        const dh = (BED[i] + H[i] - BED[i - 1] - H[i - 1]) / DX, thin = Math.max(H[i], H[i - 1]);
+        const du = u > 0 ? u - U[i - 1] : U[i + 1] - u;
+        u += (gt - gn * dh - u * du / DX) * h;
+        if (wv) { const d = (i * DX - IN.R - wx) / 26; u += (wv * 0.3 - u) * Math.exp(-d * d) * 6 * h; }   // the whisk pushes it about
+        u /= 1 + (1.5 + 14 * (1 - 0.85 * ebb) / (thin + 0.4)) * h;
+        if (A[u > 0 ? i - 1 : i] < 0.05) u = 0;
+        U[i] = clamp(u, -800, 800);
+      }
+      U[0] = 0;
+      const over = H[N - 1];
+      U[N] = pouring && over > 0.02 ? Math.max(U[N - 1], Math.sqrt(gn * over * 0.66)) * clamp(vol / 0.22, 0.22, 1) : 0;   // it falls away over the lip
+      for (let i = 1; i <= N; i++) { const d = U[i] <= 0 ? A[i] || 0 : i === DISH ? Math.min(A[i - 1], WID[i] * Math.max(0, BED[i - 1] + H[i - 1] - SILL)) : A[i - 1]; FLUX[i] = clamp(U[i] * d * h / DX, -0.45 * d, 0.45 * d); rough = Math.max(rough, Math.abs(FLUX[i]) / h / FULL); }
+      let sum = 0;
+      for (let i = 0; i < N; i++) { A[i] = Math.max(0, A[i] + FLUX[i] - FLUX[i + 1]); H[i] = i < DISH ? HK * Math.pow(A[i], 2 / 3) : A[i] / WID[i]; sum += A[i]; }
+      out += (FLUX[N] / h / FULL - out) * Math.min(1, h * 30);
+      vol = sum / FULL;
+    };
+    const add = (x, v) => { const c = clamp(Math.round((x + IN.R) / DX - 0.5), 2, N - 3); for (let j = -2; j <= 2; j++) A[c + j] += v * FULL * [0.1, 0.22, 0.36, 0.22, 0.1][j + 2]; };
+    const across = (h) => IN.R * Math.sqrt(Math.max(0, h) / IN.D) * IN.SEE;
+    // Bowl and spout are one body of tea with one outline: the surface's height
+    // (Y) and half its depth (W) at every slice, eased into each other where the
+    // bowl narrows into the spout. null when it's dry.
+    const profile = (hh, Y, W) => {
+      const last = hh === H && ebb ? 0.35 + 0.65 * clamp(vol / 0.12, 0, 1) : 1;
+      for (let i = 0; i < N; i++) {
+        const h = hh[i];
+        Y[i] = IN.foot - BED[i] - (i < DISH ? h : Math.min(h, 7) * 0.6);
+        W[i] = i < DISH ? across(h) * last : (1 - 0.5 * (i - DISH + 1) / (N - DISH)) * WID[i] / 4.4 * IN.SEE * 1.25 * Math.sqrt(clamp(h / 2.2, 0, 1));
+      }
+      const k = clamp(hh[DISH] / 1.5, 0, 1);               // only once there's tea in the spout
+      if (k) for (let j = 0; j < 4; j++) for (const L of [Y, W]) { let was = L[39]; for (let i = 40; i < N - 1; i++) { const me = L[i]; L[i] += k * ((was + 2 * me + L[i + 1]) / 4 - me); was = me; } }
+    };
+    const TY = new Float64Array(N), TW = new Float64Array(N), FY = new Float64Array(N), FW = new Float64Array(N);
+    const shore = (hh, Y, W, min, near) => {
+      let a = 0, z = N - 1;
+      while (a < N && hh[a] < min) a++;
+      while (z > a && hh[z] < min) z--;
+      if (a >= z) return null;
+      profile(hh, Y, W);
+      const top = [], low = [], end = (i, d) => XS[i] + d * clamp(hh[i] / Math.max(0.3, hh[i - d] - hh[i]), 0.1, 1.3) * DX;
+      let xl = end(a, -1), xr = z === N - 1 ? XS[z] + 4 : Math.min(XS[N - 1], end(z, 1));
+      if (near) { const k = 1 - Math.exp(-tick * 30); xl = near.xl + (xl - near.xl) * k; xr = near.xr + (xr - near.xr) * k; }   // the shore glides, it doesn't hop from slice to slice
+      for (let i = a; i <= z; i++) { if (XS[i] <= xl || XS[i] >= xr) continue; const w = Math.max(W[i], 1); top.push([XS[i], Y[i] - w]); low.unshift([XS[i], Y[i] + w]); }
+      if (top.length < 2) return null;
+      const pts = [[xl, Y[a]], ...top, [xr, Y[z]], ...low], f = (v) => v.toFixed(1);
+      let d = "";
+      pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], mx = f((p[0] + q[0]) / 2), my = f((p[1] + q[1]) / 2); d += i ? `Q${f(p[0])} ${f(p[1])} ${mx} ${my}` : `M${mx} ${my}`; });
+      return { d: `${d}Q${f(xl)} ${f(Y[a])} ${f((pts[0][0] + pts[1][0]) / 2)} ${f((pts[0][1] + pts[1][1]) / 2)}Z`, a, z, xl, xr };
+    };
+    let pool = null;
+    const surface = () => {
+      if (!pool || pool.yc) return { xc: 0, yc: pool ? pool.yc : IN.foot, w: pool ? pool.xr - pool.xl : 0 };
+      const xc = (pool.xl + pool.xr) / 2, i = clamp(Math.floor((xc + IN.R) / DX), 0, DISH - 1);
+      return { xc, yc: IN.foot - BED[i] - H[i], w: pool.xr - pool.xl };
+    };
+
+    // ----- the milk in the carton -----
+    // A box of milk with its own level: tip it and the surface stays level with
+    // the world (and rocks, s), so it climbs to the spout by itself. What stands
+    // above the lip runs out, faster the higher it stands. v: how full it is.
+    const BOX = [[-CW, 0, CW], [CW, 0, CW], [CW, 0, -CW], TIP3, SPLITTOP, [-CW, RIDGE, 0], [-CW, CH, CW]].map(see), GIVE = 0.3;
+    const milk = { v: 0.62, s: 0, sv: 0, q: 0, was: 0, on: false, open: false, y: 0, r: 0, ease: 1 };
+    const under = (pts, y) => {                            // the area of the box below a level
+      let sum = 0; const o = [];
+      pts.forEach((p, i) => { const n = pts[(i + 1) % pts.length], a = p[1] >= y, z = n[1] >= y; if (a) o.push(p); if (a !== z) { const k = (y - p[1]) / (n[1] - p[1]); o.push([p[0] + (n[0] - p[0]) * k, y]); } });
+      o.forEach((p, i) => { const n = o[(i + 1) % o.length]; sum += p[0] * n[1] - n[0] * p[1]; });
+      return Math.abs(sum) / 2;
+    };
+    const BOXFUL = under(BOX, -999);
+    const milkFlow = (dt) => {
+      const push = (V.cx.v - milk.was) / dt; milk.was = V.cx.v;
+      milk.sv += (-95 * milk.s - 4 * milk.sv - clamp(push * 0.0025, -9, 9)) * dt; milk.s = clamp(milk.s + milk.sv * dt, -0.3, 0.3);
+      milk.r = (V.cr.x + sway("c")) / 57.3 + milk.s;
+      const c = Math.cos(milk.r), n = Math.sin(milk.r), pts = BOX.map(([x, y]) => [x * c - y * n, x * n + y * c]);
+      let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
+      for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (under(pts, m) > milk.v * BOXFUL) lo = m; else hi = m; }
+      milk.y = lo;
+      const head = SPOUT[0] * n + SPOUT[1] * c - lo, want = milk.open && head > 0 ? Math.min(1, 0.017 * Math.pow(head, 1.5)) * milk.ease : 0;
+      milk.q += (want - milk.q) * (1 - Math.exp(-dt * 16));
+      if (milk.open) milk.v -= milk.q * GIVE * dt;
+    };
+    const milkDraw = () => {
+      if (!milk.on) return;
+      const c = Math.cos(milk.r), n = Math.sin(milk.r), back = (x, y) => `${(x * c + y * n).toFixed(1)} ${(-x * n + y * c).toFixed(1)}`;
+      b.milk.setAttribute("d", `M${back(-300, milk.y)}L${back(300, milk.y)}L${back(300, milk.y + 400)}L${back(-300, milk.y + 400)}Z`);
+    };
+
+    // ----- bits: drops -----
+    const bits = [];
+    const bit = (o) => {
+      const n = document.createElementNS(NS, "path");
+      n.setAttribute("d", `M-${o.r} 0a${o.r} ${o.r} 0 1 0 ${2 * o.r} 0a${o.r} ${o.r} 0 1 0 -${2 * o.r} 0Z`);
+      n.setAttribute("fill", o.fill);
+      (o.inside ? b.bits : o.bowl ? b.within : b.over).append(n);
+      bits.push({ age: 0, ...o, n });
+    };
+    const rnd = (a, z) => a + Math.random() * (z - a);
+
+    const mixCol = (a, z, t) => `rgb(${a.map((v, i) => Math.round(v + (z[i] - v) * t)).join(" ")})`;
+    let pace = 0, paceTo = 0, lastClick = 0, ang = 0, vel = 0;                                  // the whisk: a pendulum hung from the top of its handle
+    const at3 = (n, v) => n.setAttribute("opacity", clamp(v, 0, 1).toFixed(3));
+    // While it waits to be clicked the carton breathes: a slow swell from its
+    // base, over and over, which lets go softly when it's pressed.
+    let throb = 0, beating = false;
+    const beat = () => {
+      if (!slow || beating) return;
+      beating = true;
+      let k = 0;
+      during((t, dt) => {
+        const on = at === "pourMilk" && !busy && seen;
+        k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dt * (on ? 4 : 14)));
+        throb = k * 0.06 * Math.pow(Math.sin(Math.PI * t / 1.4), 2);
+        if (on || k > 0.02) return false;
+        throb = 0; beating = false;
+        return true;
+      });
+    };
+    const thing = (n, p, next) => {
+      const g = (k) => V[p + k].x, q = clamp(g("q") * 0.45, -0.1, 0.12);
+      const lean = sway(p), big = g("s") * (p === "c" ? 1 + throb : 1), y = g("y") - (next ? V.lift.x : 0);
+      n.setAttribute("transform", `translate(${g("x").toFixed(2)} ${y.toFixed(2)}) rotate(${(g("r") + lean).toFixed(2)}) scale(${(big * (1 + q * 0.6)).toFixed(4)} ${(big * (1 - q)).toFixed(4)})`);
+      at3(n, g("o"));
+      const sh = b[p === "b" ? "bowlShade" : "cartonShade"], high = Math.max(0, (p === "b" && V.bo.to < 1) || (p === "c" && V.co.to < 1) ? 0 : G - y);
+      const near = clamp(1 - high / 130, 0, 1);
+      sh.setAttribute("transform", `translate(${(g("x") + 8).toFixed(1)} ${Math.min(G, g("y") + high).toFixed(1)}) scale(${(g("s") * (0.6 + 0.4 * near)).toFixed(3)})`);
+      at3(sh, near * near * g("o"));
+    };
+    const tea = () => {
+      if (filling) {                                       // level and still: exactly an ellipse
+        const e = IN.FULL * Math.sqrt(vol), rx = IN.R * Math.sqrt(e / IN.D), y = IN.foot - e, f = (v) => v.toFixed(2);
+        pool = vol > 0 ? { d: `M${f(-rx)} ${f(y)}A${f(rx)} ${f(rx * IN.SEE)} 0 0 1 ${f(rx)} ${f(y)}A${f(rx)} ${f(rx * IN.SEE)} 0 0 1 ${f(-rx)} ${f(y)}Z`, a: 0, z: DISH, xl: -rx, xr: rx, yc: y } : null;
+      } else pool = shore(H, TY, TW, 0.3, pool);
+      const film = filling ? null : shore(WET, FY, FW, 0.3);
+      b.film.setAttribute("d", film ? film.d : "");
+      at3(b.tea, pool ? 1 : 0);
+      if (!pool) return;
+      [b.teaTop, b.foam, b.edge, b.melt].forEach((n) => n.setAttribute("d", pool.d));
+      at3(b.edge, clamp((vol - 0.02) / 0.12, 0, 1));
+      at3(b.melt, clamp((V.br.x - 6) / 8, 0, 1));          // froth and shoreline smooth out towards the tip, into the stream
+      // light on the waves: a slice leaning away from level catches it or loses it
+      const flat = Math.tan(lean() / 57.3), K = (DISH - 1) / 16;
+      for (let j = 0; j < 16; j++) {
+        const i = Math.floor(j * K), e = Math.floor((j + 1) * K), n = b.waves.children[j];
+        if (H[i] < 0.6 || H[e] < 0.6) { n.setAttribute("opacity", 0); continue; }
+        const sl = flat - (BED[e] + H[e] - BED[i] - H[i]) / (XS[e] - XS[i]);
+        const y0 = IN.foot - BED[i] - H[i], y1 = IN.foot - BED[e] - H[e], w0 = across(H[i]), w1 = across(H[e]), bow = 7;
+        n.setAttribute("d", `M${XS[i].toFixed(1)} ${(y0 - w0).toFixed(1)}L${XS[e].toFixed(1)} ${(y1 - w1).toFixed(1)}Q${(XS[e] + bow).toFixed(1)} ${y1.toFixed(1)} ${XS[e].toFixed(1)} ${(y1 + w1).toFixed(1)}L${XS[i].toFixed(1)} ${(y0 + w0).toFixed(1)}Q${(XS[i] + bow).toFixed(1)} ${y0.toFixed(1)} ${XS[i].toFixed(1)} ${(y0 - w0).toFixed(1)}Z`);
+        n.setAttribute("fill", sl > 0 ? "#FFF6E2" : "#3B1F08"); n.setAttribute("opacity", (clamp(Math.abs(sl) * 1.5 - 0.02, 0, 0.3) * clamp((14 - j) / 5, 0, 1)).toFixed(3));
+      }
+    };
+    const draw = () => {
+      thing(b.bowl, "b", at === "whisk"); thing(b.carton, "c", at === "pourMilk");
+      b.whisk.setAttribute("transform", `translate(0 ${(-229 + V.wy.x).toFixed(2)}) rotate(${(ang * 1.42).toFixed(2)} 0 39)`);   // hung from the top of its handle; 1.42: the foot goes as far as wx says
+      at3(b.whisk, V.wo.x);
+      const m = clamp(V.mix.x, 0, 1);
+      b.teaTop.setAttribute("fill", mixCol([92, 56, 24], [160, 110, 66], m));
+      at3(b.foam, clamp(m * 1.25 - 0.1, 0, 0.92));
+      tea(); bubbles(m); milkDraw();
+      b.ladle.setAttribute("transform", `translate(${V.lx.x.toFixed(2)} ${V.ly.x.toFixed(2)}) rotate(${V.lr.x.toFixed(2)})`); at3(b.ladle, V.lo.x);
+      // The waterline is worked out, not placed: it sits on the tea as it is right
+      // now, goes along with the whisk, and is as wide as the bristles are at that
+      // depth (41 at their widest, 33 at the tips), so they meet all the way in.
+      const wx = -Math.sin(ang / 57.3) * 131, lie = pool ? surface().yc - 2.5 : -98;
+      const down = lie + 229 - V.wy.x, deepIn = 205 - down;      // how far along the whisk the surface is, and how much is under
+      const girth = (41 - 8 * clamp((down - 168) / 32, 0, 1)) / 41, inTea = pool ? V.wo.x * clamp(deepIn / 12, 0, 1) : 0;
+      const at0 = `translate(${wx.toFixed(2)} ${lie.toFixed(2)}) scale(${girth.toFixed(3)}) translate(0 98)`;
+      b.dip.setAttribute("transform", pool ? at0 : "translate(0 300)");
+      b.collar.setAttribute("transform", at0); b.wet.setAttribute("transform", at0); b.ring.setAttribute("transform", at0);
+      b.deep.setAttribute("transform", `translate(0 ${(lie + 98).toFixed(2)})`);
+      at3(b.collar, inTea * (0.35 + 0.65 * m)); at3(b.wet, inTea * (0.42 - 0.2 * m)); at3(b.sunk, inTea * 0.34 * (1 - m));
+      at3(b.ring, clamp(Math.abs(vel) / 110, 0, 0.6) * V.wo.x);
+      fill.style.transform = `scaleX(${m.toFixed(3)})`;
+    };
+
+    // ----- the foam -----
+    // Bubbles sit on a disc (-1 to 1 both ways) that the view flattens. The
+    // whisk drags the ones near it and gets the whole surface turning, faster
+    // in the middle; left alone it slows to a drift. Each bubble swells, pops,
+    // and comes up somewhere else.
+    const foam = Array.from({ length: 460 }, () => {
+      const t = rand() * 6.283, q = Math.sqrt(rand());
+      return { x: Math.cos(t) * q, y: Math.sin(t) * q, px: 0, s: Math.pow(rand(), 2.6), tone: Math.floor(rand() * 3), age: rand() * 4 + 0.4, life: 5 + rand() * 4 };
+    });
+    let spin = 0.12, turned = 0, clock = 0, wasX = 0;
+    const stir = (dt) => {
+      clock += dt;
+      const go = Math.min(150, Math.abs(vel)) * V.wo.x, wx = -Math.sin(ang / 57.3) * 131 / 88, wv = clamp((wx - wasX) / dt, -5, 5) * V.wo.x; wasX = wx;
+      spin += (0.12 + go * 0.022 - spin) * (1 - Math.exp(-dt * 1.3));
+      turned += spin * dt * 57.3 * 0.75;
+      const hurry = 1 + clamp(go / 40, 0, 2.5);            // whisked foam turns over faster
+      for (const o of foam) {
+        const q = Math.hypot(o.x, o.y), w = spin * (1.35 - 0.85 * q);
+        const near = Math.exp(-((o.x - wx) ** 2 + o.y * o.y) / 0.11);
+        const vx = -w * o.y + wv * near * 0.75 + 0.035 * Math.sin(o.y * 5 + clock * 0.8);
+        const vy = w * o.x + (o.y < 0 ? -1 : 1) * Math.abs(wv) * near * 0.16 + 0.035 * Math.sin(o.x * 4 - clock * 0.6);
+        const c = clamp(Math.round((o.px + IN.R) / DX), 0, N), run = pool ? U[c] / Math.max(20, (pool.xr - pool.xl) / 2) : 0;
+        o.x += (vx + clamp(run, -3, 3) * 0.6) * dt; o.y += vy * dt;
+        const e = Math.hypot(o.x, o.y);
+        if (pouring && e > 0.95 && o.x > 0) o.age = o.life + 1;   // gone over the lip
+        if (e > 0.985) { o.x *= 0.985 / e; o.y *= 0.985 / e; }
+        o.age += dt * hurry;
+        if (o.age > o.life) { const t = Math.random() * 6.283, k = Math.sqrt(Math.random()); Object.assign(o, { x: Math.cos(t) * k, y: Math.sin(t) * k, s: Math.pow(Math.random(), 2.6), age: 0, life: 3 + Math.random() * 6 }); }
+      }
+    };
+    const bubbles = (m) => {
+      if (!pool) return;
+      const tl = lean() / 57.3, ca = Math.cos(tl), sa = Math.sin(tl);   // each lies flat on the tea, level with the world
+      b.bubbles.setAttribute("transform", `rotate(${(-tl * 57.3).toFixed(2)}) scale(1 .36)`);
+      const room = (pool.xr - pool.xl) / 2, mid = (pool.xl + pool.xr) / 2;
+      const n = Math.round(foam.length * clamp((m - 0.03) / 0.8, 0, 1) * Math.pow(clamp(room / 88, 0, 1), 1.4)), d = Array(1 + TONES.length * SIZES.length).fill("");
+      for (let i = 0; i < n; i++) {
+        const o = foam[i], left = o.life - o.age;
+        const z = o.s * clamp(o.age / 0.5, 0.1, 1) * (left < 0.2 ? 1.5 : 1) * (1.25 - 0.35 * m);   // big ones first, finer as it's whipped
+        const k = z > 0.62 ? 3 : z > 0.3 ? 2 : z > 0.08 ? 1 : 0, px = mid + o.x * room * 0.96, c = clamp((px + IN.R) / DX - 0.5, 0, N - 1.001), i0 = Math.floor(c), fr = c - i0;
+        const hh = H[i0] * (1 - fr) + H[i0 + 1] * fr;
+        o.px = px;
+        if (hh < 0.4) continue;
+        const py = TY[i0] * (1 - fr) + TY[i0 + 1] * fr + o.y / Math.sqrt(Math.max(0.05, 1 - o.x * o.x)) * (TW[i0] * (1 - fr) + TW[i0 + 1] * fr) * 0.92;
+        const at = `M${(px * ca - py * sa).toFixed(1)} ${((px * sa + py * ca) / 0.36).toFixed(1)}h0`;
+        d[1 + (k === 3 ? 1 : o.tone) * SIZES.length + k] += at;
+        if (k === 3) d[0] += at;                           // a thin dark edge, so it reads as a bubble
+      }
+      d.forEach((v, i) => b.bubbles.children[i].setAttribute("d", v));
+      const dish = (Math.min(pool.xr, 92) - pool.xl) / 2;
+      b.swirl.setAttribute("transform", `translate(${(pool.xl + dish).toFixed(1)} ${surface().yc.toFixed(1)}) rotate(${(-lean()).toFixed(1)}) scale(${(dish / 97).toFixed(3)} ${(dish / 97 * 0.25).toFixed(3)}) rotate(${turned.toFixed(2)})`);
+      at3(b.swirl, clamp((m - 0.35) * 0.9, 0, 0.5) * clamp(dish / 44 - 1, 0, 1) * (pouring ? 0 : 1));
+    };
+
+    // ----- one clock for all of it -----
+    let raf = 0, last = 0;
+    const acts = new Set();                                // things that run every frame until they return true
+    const during = (f) => new Promise((done) => { acts.add({ f, done, t: 0 }); wake(); });
+    const till = (f) => (slow ? during(f) : Promise.resolve());
+    const land = (p) => {                                  // it meets the tray: a small squash, hardly a bounce
+      const y = V[`${p}y`];
+      if (y.to === G && y.x > G && y.v > 0) { V[`${p}q`].v += Math.min(1.2, y.v * 0.002); y.x = G; y.v *= -0.12; }
+    };
+    const frame = () => {
+      const now = performance.now(), dt = clamp((now - last) / 1000, 0.001, 0.04); last = now;
+      const n = Math.ceil(dt * 240), h = dt / n; tick = dt;
+      paceTo *= Math.exp(-dt / (now - lastClick > 350 ? 0.35 : 1.4)); pace += (paceTo - pace) * (1 - Math.exp(-dt * 9));
+      for (let i = 0; i < n; i++) {
+        for (const k in V) { const s = V[k]; s.g = s.e ? s.g + (s.to - s.g) * Math.min(1, h * s.w * 0.9) : s.to; s.v += (s.w * s.w * (s.g - s.x) - 2 * s.z * s.w * s.v) * h; s.x += s.v * h; }
+        land("b"); land("c");
+        const push = (V.bx.v - prevBx) / h; prevBx = V.bx.v;
+        shove += (clamp(push * 0.16, -GRAV * 0.3, GRAV * 0.3) - shove) * Math.min(1, h * 40);
+        if (vol > 0 && !filling) { const on = V.wo.x > 0.5 && V.wy.x > -20, wx = -Math.sin(ang / 57.3) * 131, wv = on ? clamp(-vel / 57.3 * 131, -200, 200) : 0; flow(h / 2, wx, wv); flow(h / 2, wx, wv); }
+        // pace (clicks a second, fading) sets how quick and how wide it swings:
+        // each time it passes the middle it's sent on at that speed
+        const was = ang, w = 15 + pace * 2.6;
+        vel += (-w * w * ang - 2.6 * vel) * h; ang += vel * h;
+        if (pace > 0.5 && (was < 0) !== (ang < 0)) vel += (Math.sign(vel) * (2.4 + Math.min(pace, 9) * 0.4) * w - vel) * 0.5;
+        if (Math.abs(ang) > 6) vel -= Math.sign(ang) * (Math.abs(ang) - 6) * 1400 * h;   // small, quick strokes, well inside the bowl
+      }
+      for (const a of [...acts]) { a.t += dt; if (a.f(a.t, dt)) { acts.delete(a); a.done(); } }
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const p = bits[i];
+        p.age += dt; p.vy += 1500 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.age > p.life) { p.n.remove(); bits.splice(i, 1); continue; }
+        p.n.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+        at3(p.n, Math.min(1, (p.life - p.age) * 3));
+      }
+      stir(dt); if (milk.on) milkFlow(dt);
+      for (let i = 0; i < N; i++) WET[i] = Math.max(H[i], WET[i] - (vol > 0 ? 1.2 + WET[i] * 0.5 : 6 + WET[i] * 3) * dt);   // the clay stays wet a while
+      draw();
+      let moving = acts.size || bits.length || (vol > 0 && rough > 0.012) || WET.some((v, i) => v > H[i] + 0.3) || Math.abs(ang) > 0.04 || Math.abs(vel) > 0.4;
+      if (!moving) for (const k in V) { const s = V[k], u = Math.abs(s.to) < 2 && Math.abs(s.x) < 2 ? 0.001 : 0.04; if (Math.abs(s.to - s.x) > u || Math.abs(s.v) > u * 8) { moving = true; break; } }
+      // only the foam drifting: that's slow, so every other frame will
+      // do, and only while it's on screen
+      const alive = vol > 0 && V.mix.x > 0.02 && at === "whisk";
+      if (moving) raf = requestAnimationFrame(frame);
+      else if (alive && seen) raf = requestAnimationFrame(() => { raf = requestAnimationFrame(frame); });
+      else { U.fill(0); shove = pace = paceTo = 0; for (const k in V) { V[k].x = V[k].to; V[k].v = 0; } ang = vel = 0; raf = 0; tick = 1; draw(); }
+    };
+    function wake() { if (!raf && slow) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (!slow) draw(); }
+
+    // ----- the cup -----
+    // 412 on his own drawing is where the milk and the tea meet; 193 is full.
+    const TEA = (412 - 193) / 429, CUP = { x: 340, y: 131 }, SC = 154 / 540, UP = 280;
+    let cup, cupN = 0;
+    const newCup = () => {
+      const f = makeFigure(`hc${cupN++}`, "brew__cup logo-live"), q = (s) => f.svg.querySelector(s);
+      const latte = q("[data-drink] > rect"), wave = q("[data-wave]");
+      const plain = latte.cloneNode();                     // tea only: his dark layer's own colour, up to the surface
+      plain.setAttribute("fill", wave.getAttribute("fill"));
+      wave.after(plain);
+      const eyes = q("[data-eyes]"), straws = [...f.svg.querySelectorAll("[data-straw]")];
+      eyes.style.display = "none";
+      // His straw is drawn long, since the drink hides the rest of it. Held up
+      // in the air it would all show, so this one is cut short: at UP its tip
+      // is clear above the rim.
+      straws[0].querySelector("path").setAttribute("d", "M560.279 -42.628L427.4 330Q398 335 375.1 314L507.867 -58.438Z");
+      straws[0].querySelectorAll("ellipse").forEach((n) => n.setAttribute("transform", `translate(22 -61.6) ${n.getAttribute("transform")}`));
+      straws.forEach((n) => { n.style.opacity = 0; });
+      q("[data-drop]").style.display = "none";             // a clean glass, not a finished one
+      f.set({ drain: 1, sip: UP });
+      return { f, plain, eyes, straws, level: 1 };
+    };
+    const topOf = (d) => CUP.y + Math.min(566, 193 + 429 * d) * SC;
+    const soft = (t) => t * t * (3 - 2 * t);
+    // A falling stream from (x0, y0) to y1: it leaves sideways and thins as it
+    // speeds up. head, tail: how far down its two ends are. fat: half its width.
+    // from: the two edges of the liquid at the lip, so it begins as part of that
+    // and gathers over the lip into the fall, with no join.
+    const ribbon = (ns, x0, y0, y1, push, fat, head, tail, t, from) => {
+      const L = [], R = [], P = [];
+      for (let i = 0; i <= 16; i++) {
+        const u = tail * tail + (head * head - tail * tail) * (i / 16);
+        const x = x0 + push * Math.sqrt(u), y = y0 + (y1 - y0) * u;
+        const w = Math.max(0.3, fat * (1 - 0.38 * u) + Math.sin(u * 9 - t * 26) * 0.05 * fat) * (tail ? [0.25, 0.6, 0.85][i] || 1 : 1) * (head < 1 ? [0.35, 0.75][16 - i] || 1 : 1);   // rounded where it ends in the air
+        P.push([x - w, x + w, y]);
+      }
+      const f = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+      if (from) P.shift();
+      P.forEach(([l, r, y]) => { L.push(f(l, y)); R.unshift(f(r, y)); });
+      const [l1, r1, yy] = P[0], bend = (a, z) => (a < z ? Math.min(z, a + 1 + (z - a) * 0.3) : z);
+      const d = from
+        ? `M${f(...from[1])}Q${f(l1, bend(from[1][1], yy))} ${L.join("L")}L${R.join("L")}Q${f(r1, bend(from[0][1], yy))} ${f(...from[0])}Z`
+        : `M${L.join("L")}L${R.join("L")}Z`;
+      ns.forEach((n) => n.setAttribute("d", d));
+    };
+    // Into the cup, behind its glass. drive() runs every frame and says how
+    // much has left so far (0 to 1), how hard it's running, and if it's over.
+    const pour = async (p, pt, edges, spotAt, colour, to, drive, leave) => {
+      const way = p === "c" ? -1 : 1;                      // the tea falls away to the right, the milk to the left
+      let lip = null;                                      // where it was when the last of it let go
+      const c = cup, from = c.level;
+      const [near, far] = colour, fall = b.fall.children;    // the surface's colour at the lip, the drink's own further down
+      fall[0].setAttribute("stop-color", near); fall[1].setAttribute("stop-color", far);
+      let head = 0, tail = 0, drops = 0, fat = 0, got = 0, from0 = null;
+      await during((t, dt) => {
+        if (!lip) hold(p, spotAt(t), pt);
+        const { gone, run, over } = lip ? { gone: 1, run: 0, over: true } : drive(t, dt);
+        if (over && !lip) { lip = spot(p, pt); leave(); }
+        if (head === 1) got += (gone - got) * (1 - Math.exp(-dt * 14));   // only what has landed
+        if (tail > 0.6) got = Math.max(got, tail === 1 ? 1 : got);
+        c.level = from + (to - from) * got;
+        c.f.set({ drain: c.level }); c.f.kick(0);          // his own water takes it from here
+        if (run > 0) { fat += (run - fat) * (1 - Math.exp(-dt * 14)); head = Math.min(1, head + dt / 0.2); }
+        if (over) tail = Math.min(1, tail + dt / 0.22);
+        if (!head) return over;
+        // The spout comes to a point and the liquid gathers there, so it leaves
+        // slimmer than what's behind it (WIDE: half its width, at most). It
+        // starts from the liquid itself, wherever that ends (edges), and falls
+        // from the lip.
+        const ends = lip ? null : edges().map((q) => spot(p, q));
+        if (ends) from0 = ends[2];
+        const [x0, y0] = from0, WIDE = 2.3, y1 = topOf(c.level) + 4;
+        b.fall.setAttribute("y1", (y0 + 5).toFixed(1)); b.fall.setAttribute("y2", (y0 + 62).toFixed(1));
+        ribbon([b.stream, b.neck], x0 + way * 0.5, y0, y1, 9 * way, Math.min(WIDE, fat * 0.42), head, tail, t, ends && (way < 0 ? [ends[1], ends[0]] : ends));
+        at3(b.stream, 1); at3(b.neck, 1);
+        drops += dt;
+        if (drops > 0.09 && head === 1 && !over) {          // small splashes where it lands
+          drops = 0;
+          bit({ x: x0 + 9 * way + rnd(-6, 6), y: y1 - 4, vx: rnd(-70, 70), vy: rnd(-190, -110), r: rnd(1.6, 3), fill: far, life: 0.24, inside: true });
+        }
+        return tail >= 1;
+      });
+      at3(b.stream, 0); at3(b.neck, 0);
+      c.f.key({ drain: to }, 160, E.out); c.level = to;
+    };
+    // A pour is one sweep, planned from start to end: the lip rides a single
+    // curve from where it is to over the glass (CARRY seconds), and the tilt
+    // only ever grows, following how much should be left by then. The liquid
+    // answers to that by itself. As the last drop goes it's already leaving.
+    const CARRY = 1.35;
+    const glide = (t) => { const k = clamp(t, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
+    const carry = (p, pt, to, size) => {
+      const [x0, y0] = spot(p, pt), s0 = V[`${p}s`].x;
+      ["x", "y", "r", "s"].forEach((k) => Object.assign(V[p + k], { w: 26, z: 1, e: 0 }));
+      return (t) => {
+        const k = glide(t / CARRY);
+        V[`${p}s`].to = s0 + (size - s0) * k;
+        return [x0 + (to[0] - x0) * k, y0 + (to[1] - y0) * glide(t / (CARRY * 0.7))];   // up a little ahead of across: an arc
+      };
+    };
+    const sweep = (t, secs, brim, rest) => {               // the tilt at time t; brim(v): the tilt that brings v to the lip
+      const left = 1 - (1 - rest) * glide((t - CARRY * 0.72) / secs), late = Math.max(0, t - CARRY * 0.72 - secs);
+      return brim(left) * glide(t / CARRY) + 4 * glide((t - CARRY * 0.6) / 0.8) + late * 9;
+    };
+    // The next bowl: a bamboo ladle comes over, tips, fills it and leaves, all
+    // on one timeline: every place, tilt and level here is read off the clock
+    // (t), so nothing waits for anything else and nothing can stutter. The tea
+    // stays level as it comes up, with rings spreading from where it lands.
+    const refill = async () => {
+      if (!slow) { level(1); vol = 1; return; }
+      const SCOOP = [-23, -20], IN_T = 1.15, RUN = 1.45, START = 0.95;   // glides over; how long it runs; when it starts to
+      const put = (o) => { for (const k in o) Object.assign(V[k], { x: o[k], g: o[k], to: o[k], v: 0, e: 0 }); };
+      level(0); vol = 0; filling = true; WET.fill(0); ebb = 0;
+      let head = 0, tail = 0, fat = 0;
+      await during((t, dt) => {
+        const came = glide(t / IN_T), went = glide((t - START - RUN) / 1.1), k = clamp((t - START) / RUN, 0, 1);
+        const tilt = -47 * glide((t - 0.45) / 1.5) * (1 - went), [dx, dy] = off(tilt, 1, SCOOP);
+        // it's the lip that's steered: over the middle of the bowl, then away
+        const x = 330 - 188 * came + 170 * went, y = 84 + 30 * came - 34 * went;
+        put({ lr: tilt, lx: x - dx, ly: y - dy, lo: clamp(t / 0.45, 0, 1) * (1 - clamp((went - 0.25) / 0.6, 0, 1)) });
+        const run = Math.min(1, k * 5) * Math.min(1, (1 - k) * 6);         // on, steady, off
+        vol = k < 1 ? Math.max(k > 0.12 ? 1e-5 : 0, soft(clamp((k - 0.12) / 0.88, 0, 1))) : 1; level(vol);
+        if (vol) vol = k < 1 ? vol : 1;
+        at3(b.scoop, 1 - soft(k));
+        b.scoop.setAttribute("transform", `translate(${(-9 * k).toFixed(2)} 0) scale(${(1 - 0.55 * k).toFixed(3)} 1)`);
+        const s = V.bs.x, floor = vol > 0 ? IN.foot - IN.FULL * Math.sqrt(vol) : IN.foot;
+        if (k > 0) { head = Math.min(1, head + dt / 0.17); fat += (4.6 * run - fat) * (1 - Math.exp(-dt * 16)); }
+        if (k >= 1) tail = Math.min(1, tail + dt / 0.17);
+        if (head && tail < 1) ribbon([b.refill], (x - V.bx.x) / s, (y - V.by.x) / s, floor + 2, -14, Math.max(0.8, fat), head, tail, t);
+        at3(b.refill, head && tail < 1 ? 1 : 0);
+        const wide = IN.R * Math.sqrt(IN.FULL * Math.sqrt(vol) / IN.D);
+        [b.ripA, b.ripB].forEach((n, i) => {
+          const q = (t * 1.1 + i * 0.5) % 1, rx = wide * (0.1 + 0.85 * q);
+          n.setAttribute("rx", rx.toFixed(1)); n.setAttribute("ry", (rx * IN.SEE).toFixed(1)); n.setAttribute("cy", floor.toFixed(1));
+          at3(n, vol > 0 ? 0.6 * Math.sin(Math.PI * q) * (1 - tail) * Math.min(1, k * 4) : 0);
+        });
+        return went >= 0.9;
+      });
+      put({ lo: 0 }); at3(b.ripA, 0); at3(b.ripB, 0);
+      level(1); vol = 1; filling = false;
+    };
+
+    // ----- the count -----
+    // Kept in this browser only. A count shared by everyone needs somewhere
+    // online to live, which a plain site has not got.
+    let gifted = 0;
+    try { gifted = +localStorage.hojichasGifted || 0; } catch (e) { /* private window: starts at 0 */ }
+    const showCount = () => { count.textContent = `${gifted.toLocaleString("en-CA")} Hojicha${gifted === 1 ? "" : "s"} made`; };
+    showCount();
+
+    // ----- the steps -----
+    // "Tap" on touch and at phone width (28 Dec 2026, Jay), so a narrow preview reads like the phone
+    const narrow = matchMedia("(max-width: 720px)");
+    const STEP = { whisk: "whisk", pourMilk: "pour the milk", straw: "add the straw" };
+    const sayFor = (step) => `${coarse || narrow.matches ? "Tap" : "Click"} to ${STEP[step]}`;
+    const NAME = { whisk: "Whisk the hojicha", pourMilk: "Pour the milk", straw: "Add the straw" };
+    let at = "whisk", busy = false, whipped = 0, downOn = "", nudge = 0, over = false, seen = false;
+    // the words change with a short fade, never a jump
+    let sayN = 0;
+    const words = (t) => {
+      const me = ++sayN;
+      if (!slow || !hint.textContent) { hint.textContent = t; hint.style.opacity = t ? 1 : 0; return; }
+      hint.style.opacity = 0;
+      setTimeout(() => { if (me === sayN) { hint.textContent = t; hint.style.opacity = t ? 1 : 0; } }, 160);
+    };
+    const say = (step) => {
+      at = step; busy = false;
+      words(sayFor(step));
+      stage.setAttribute("aria-label", NAME[step]);
+      bar.classList.toggle("is-off", step !== "whisk");
+      if (over) aim({ lift: 7 }, 16, 0.7);
+      if (step === "pourMilk") beat(); else remind(step === "straw" ? 800 : 1500);
+    };
+    narrow.addEventListener("change", () => { if (!busy && hint.textContent) words(sayFor(at)); });
+    const begin = () => { busy = true; clearTimeout(nudge); words(""); aim({ lift: 0 }, 16, 0.9); };
+    // whatever is next gives a small hop, so it's clear what to press
+    const remind = (ms = 3200) => {
+      clearTimeout(nudge);
+      if (!slow) return;
+      nudge = setTimeout(() => {
+        if (busy || !seen || document.hidden) { if (!busy) remind(); return; }
+        if (at === "whisk") vel += vel < 0 ? -40 : 40;
+        else if (at === "straw") {                          // a dip towards the glass: in it wants to go
+          aim({ sip: UP - 72 }, 17, 1);
+          setTimeout(() => { if (at === "straw" && !busy) aim({ sip: UP }, 10, 0.8); }, 260);
+        }
+        wake(); remind(at === "straw" ? 1700 : 3200);
+      }, ms);
+    };
+
+    // The whisk swings like a pirate ship ride: hung from the top of its
+    // handle, each stroke pushes it the way it's already going. Strokes are
+    // short and quick, the way a real one is used. CLICKS of them and it's
+    // done. How fast they come is how fast it whisks (pace, in frame).
+    const CLICKS = slow ? 11 : 6;
+    const stroke = (v) => {
+      const dir = vel < 0 ? -1 : 1;
+      vel += dir * v; V.bq.v += 0.16;
+      if (whipped > 0.3 && Math.random() < 0.4) bit({ bowl: true, x: dir * rnd(30, 60), y: -100, vx: dir * rnd(10, 60), vy: rnd(-210, -130), r: rnd(1.2, 2.2), fill: "#E2C497", life: 0.3 });
+    };
+    const froth = (d) => {
+      whipped = whipped + d > 0.999 ? 1 : whipped + d;
+      Object.assign(V.mix, { to: whipped, w: 6, z: 1 });
+      if (!slow) { V.mix.x = whipped; draw(); }
+      const pct = Math.round(whipped * 100);
+      if (bar.getAttribute("aria-valuenow") !== `${pct}`) bar.setAttribute("aria-valuenow", pct);
+      if (whipped === 1) whisked();
+    };
+    const whisk = () => {
+      if (at !== "whisk" || busy || whipped === 1) return;
+      const now = performance.now(), rate = clamp(1000 / (now - lastClick), 1.5, 9); lastClick = now;
+      paceTo += (rate - paceTo) * 0.6;
+      if (slow) stroke(24);
+      froth(1 / CLICKS); remind(); wake();
+    };
+    const whisked = async () => {
+      begin(); bar.classList.add("is-off");
+      stage.setAttribute("aria-label", "Pouring the hojicha");
+      await till(() => V.mix.x > 0.985);
+      aim({ wy: -118 }, 7, 1);
+      await till(() => V.wy.x < -70);                      // clear of the tea before it fades
+      aim({ wo: 0 }, 11, 1);
+      await till((t) => t > 0.12);
+      doTea();
+    };
+
+    const doTea = async () => {
+      const to = [390, 77];                                // over the opening, high enough that no part of the bowl meets the glass
+      const back = async () => {
+        pouring = false; out = 0; ebb = 0; level(0); vol = 0;
+        aim({ br: 0, bx: BACK.bx, bs: BACK.bs }, 6.5, 1);
+        await till((t) => t > 0.3);
+        aim({ by: BACK.by }, 6.5, 1); aim({ bo: BACK.bo }, 4, 1);
+      };
+      if (!slow) { cup.level = TEA; cup.f.set({ drain: TEA }); back(); }
+      else {
+        const over = carry("b", LIP, to, 0.82), tip = [XS[N - 1] - 2, 0];
+        const thin = () => clamp((vol - 0.015) / 0.2, 0, 1);  // the last fifth thins to a thread, the way the ladle ends
+        // the last slice there's tea in: near the end that's short of the tip, and the stream reaches back to it
+        const edges = () => {
+          const i = pool ? clamp(Math.round((pool.xr + IN.R) / DX - 0.5) - 2, DISH - 8, N - 2) : N - 2, w = Math.max(0.8, Math.min(TW[i], 6) * (0.35 + 0.65 * thin()));
+          return [[XS[i], TY[i] - w], [XS[i], TY[i] + w], [tip[0] + 1, TY[N - 1]]];
+        };
+        // the lip comes down a little as the bowl goes over, so the back of it stays off the words above
+        await pour("b", LIP, edges, (t) => { const q = over(t); return [q[0], q[1] + 26 * soft(clamp((V.br.x - 18) / 28, 0, 1))]; }, ["#D3AF80", "#8F5E35"], TEA, (t, dt) => {
+          pouring = t > CARRY * 0.8 && V.br.x > 13;             // tipped first, then it runs
+          V.br.to = 46 * soft(clamp((t - 0.4) / 2.2, 0, 1));    // one long tip, no stops on the way
+          // the last of it goes with the rest: no slow end, nothing left in the bowl
+          ebb += ((vol < 0.45 && pouring ? 1 : 0) - ebb) * (1 - Math.exp(-dt * 5));
+          const done = vol < 0.015 || t > 6;
+          return { gone: done ? 1 : clamp((1 - vol) / 0.985, 0, 1), run: out > 0.004 ? Math.max(0.7, clamp(1.6 + 9 * out, 1.6, 7) * thin()) : 0, over: done };
+        }, back);
+      }
+      // the milk comes forward while the bowl is still on its way back
+      await till(() => V.bx.x < 220);
+      aim({ cs: M_FRONT.cs, co: 1, cx: M_FRONT.cx, cy: M_FRONT.cy }, 7.5, 1);
+      await till(() => V.cs.x > M_FRONT.cs - 0.03);
+      say("pourMilk");
+    };
+    const doPourMilk = async () => {
+      const to = [450, 82];                                // the same: over the opening, clear of the glass
+      const back = async () => {
+        milk.open = false; cup.plain.style.opacity = 0;
+        aim({ cr: 0, cx: M_BACK.cx, cs: M_BACK.cs }, 6.5, 1);
+        await till((t) => t > 0.3);
+        aim({ cy: M_BACK.cy }, 6.5, 1); aim({ co: M_BACK.co }, 4, 1);
+      };
+      milk.on = true; milk.ease = 1; milk.s = milk.sv = 0; milk.was = V.cx.v;
+      // the milk finds its way in over the tea: his two layers and the wavy line between
+      if (!slow) { cup.level = 0; cup.f.set({ drain: 0 }); back(); }
+      else {
+        const had = milk.v;
+        const brim = (left) => {                           // tilt until what fits under the spout is what's in there
+          const v = (had - GIVE * (1 - left)) * BOXFUL;
+          let lo = 0, hi = 88;
+          for (let i = 0; i < 11; i++) { const m = (lo + hi) / 2, c = Math.cos(m / 57.3), n = -Math.sin(m / 57.3); if (under(BOX.map(([x, y]) => [x * c - y * n, x * n + y * c]), SPOUT[0] * n + SPOUT[1] * c) > v) lo = m; else hi = m; }
+          return lo;
+        };
+        // from the top of the milk standing in the opening, a little inside its rim, down to the tip
+        const lerp3 = (q, k) => see(TIP3.map((v, i) => v + (q[i] - v) * k)), BACKRIM = RIMB.map((v, i) => v + (RIMF[i] - v) * 0.3), HIGH = see(RIMB);
+        const edges = () => {
+          const c = Math.cos(milk.r), n = Math.sin(milk.r), yt = SPOUT[0] * n + SPOUT[1] * c, yb = HIGH[0] * n + HIGH[1] * c;
+          const k = clamp((yt - milk.y) / Math.max(1, yt - yb), 0.04, 0.8);
+          return [lerp3(BACKRIM, k), lerp3(RIMF, 0.02), lerp3(RIMB, k * 0.3)];
+        };
+        await pour("c", SPOUT, edges, carry("c", SPOUT, to, 1.24), ["#FFFCF4", "#FFFCF4"], 0, (t) => {
+          milk.open = t > CARRY * 0.8 && V.cr.x < -30;
+          V.cr.to = -Math.min(88, sweep(t, 1.7, brim, 0));
+          const gone = clamp((had - milk.v) / GIVE, 0, 1), over = gone > 0.985 || t > 6;
+          milk.ease = clamp((1 - gone) / 0.2, 0.22, 1);
+          cup.plain.style.opacity = 1 - soft(clamp(gone / 0.4, 0, 1));
+          return { gone: over ? 1 : gone, run: milk.q > 0.004 ? Math.max(0.7, clamp(1 + 10 * milk.q, 1, 7) * clamp((0.985 - gone) / 0.2, 0, 1)) : 0, over };
+        }, back);
+      }
+      await till(() => V.cx.x > 650);
+      // the straw comes to wait over the glass
+      cup.f.set({ sip: UP + 60 });
+      Object.assign(V.sip, { x: UP + 60, v: 0 }); aim({ sip: UP }, 10, 0.6); Object.assign(V.so, { x: 0, v: 0 }); aim({ so: 1 }, 9, 1);
+      follow(cup);
+      say("straw");
+    };
+    // while it waits and as it drops, the straw goes where its spring does
+    const follow = (c) => {
+      const put = () => { c.f.set({ sip: V.sip.x }); c.straws.forEach((n) => { n.style.opacity = clamp(V.so.x, 0, 1).toFixed(2); }); };
+      if (!slow) { put(); return; }
+      let was = NaN;
+      during(() => { if (V.sip.x !== was || V.so.x < 0.99) { was = V.sip.x; put(); } return c.done; });
+    };
+    const doStraw = async () => {
+      const c = cup, { f, eyes, straws } = c;
+      if (slow) {
+        aim({ sip: UP + 34 }, 14, 1);                      // up a touch, then in
+        await till((t) => t > 0.2);
+        aim({ sip: 0 }, 12, 0.8);
+        await till(() => V.sip.x < 60);
+        f.kick(0.8);
+        for (let i = 0; i < 5; i++) bit({ x: 465 + rnd(-8, 8), y: topOf(0) - 4, vx: rnd(-90, 60), vy: rnd(-260, -150), r: rnd(2, 3.500), fill: "#EBD6B4", life: 0.34, inside: true });
+        await till((t) => t > 0.34);
+      } else { V.sip.x = 0; f.set({ sip: 0 }); straws.forEach((n) => { n.style.opacity = ""; }); }
+      eyes.style.display = "";
+      if (slow) {
+        f.key({ squash: -0.05, wide: 0.5 }, 140, E.out).then(() => f.key({ squash: 0, wide: 0 }, 420, E.spring));
+        await during((t) => {
+          const k = clamp(t / 0.8, 0, 1);
+          eyes.setAttribute("transform", `translate(193 366) scale(${Math.max(0.001, E.spring(k)).toFixed(3)}) translate(-193 -366)`);
+          return k >= 1;
+        });
+        eyes.removeAttribute("transform");
+        c.done = true;
+        straws.forEach((n) => { n.style.opacity = ""; });
+        await wait(180); await f.run("blink"); await wait(280);
+      } else await wait(1100);
+      const flown = fly(c);
+      if (slow) await wait(1350);                          // his moment first: well up the arc before anything else moves
+      aim(FRONT, 8, 0.82);
+      const ready = again();
+      await flown;
+      gifted++;
+      try { localStorage.hojichasGifted = gifted; } catch (e) { /* private window: counts until it closes */ }
+      showCount();
+      if (slow) count.animate([{ transform: "translateY(5px)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      await ready;
+      say("whisk");
+    };
+
+    // Up to the nav: lifted out of the page at exactly its own size and tossed:
+    // straight up off the plank, bending steadily over to the nav, a quarter of
+    // an ellipse and nothing more. (Tried: a loop, and an arch that swung out
+    // first. Both looked forced.) How far along it he is (e) only ever gathers
+    // speed, measured along its length, so he hits the nav at full tilt and the
+    // bar takes the knock. He is a full glass, so he stays level: 2.5 degrees
+    // at most.
+    const plusOne = () => {
+      const home = document.querySelector(".nav__logo");
+      if (!home) return;
+      const h = home.getBoundingClientRect(), n = document.createElement("span");
+      n.className = "nav-plus"; n.textContent = "+1"; n.setAttribute("aria-hidden", "true");
+      n.style.left = `${h.left - 24}px`; n.style.top = `${h.top + h.height / 2}px`;   // just outside the pill, on his side
+      document.body.append(n);
+      const at = (y, k, o, offset) => ({ transform: `translate(-100%, calc(-50% + ${slow ? y : 0}px)) scale(${slow ? k : 1})`, opacity: o, offset });
+      n.animate([at(12, 0.5, 0, 0), at(0, 1.18, 1, 0.16), at(0, 1, 1, 0.3), at(-3, 1, 1, 0.7), at(-16, 1, 0, 1)], { duration: 2000, easing: "cubic-bezier(.33, 0, .3, 1)", fill: "both" }).finished.catch(() => {}).then(() => n.remove());
+    };
+    const fly = async (c) => {
+      const f = c.f, svg = f.svg, home = document.querySelector(".nav__logo");
+      if (!slow || !home) { svg.remove(); plusOne(); return; }
+      document.documentElement.classList.remove("nav-tucked");   // phones tuck the nav away on the way down
+      f.key({ squash: 0.05 }, 300, E.inOut); await wait(260);    // crouch
+      f.ground(false);
+      f.key({ squash: -0.03, wide: 0.3, perk: 0.4 }, 420, E.inOut);
+      const r = svg.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+      svg.classList.add("is-flying");
+      Object.assign(svg.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transformOrigin: "50% 50%" });
+      document.body.append(svg);
+      const MS = 1500;
+      let t0 = 0, was = null, lean = 0, eased = false, going = [1, 0];
+      await new Promise((done) => {
+        const step = (now) => {
+          if (!t0) t0 = now;
+          const t = clamp((now - t0) / MS, 0, 1), e = t * t * (0.6 + 0.4 * t);
+          if (t > 0.35 && !eased) { eased = true; f.key({ squash: 0, wide: 0, perk: 0 }, 900, E.inOut); }
+          const h = home.getBoundingClientRect(), k1 = h.width / r.width;       // read each frame: the page may scroll under him
+          const x3 = h.left + h.width / 2, y3 = h.top + r.height * k1 / 2, dx = x3 - x0, dy = y3 - y0;
+          const P = (u) => {
+            const v = 1 - u, A = v * v * v, B = 3 * v * v * u, C = 3 * v * u * u, D = u * u * u;
+            return [(A + B) * x0 + C * (x3 - dx * 0.55) + D * x3, A * y0 + B * (y0 + dy * 0.55) + (C + D) * y3];
+          };
+          const late = P(0.75), far = Math.hypot(x3 - late[0], y3 - late[1]) || 1;
+          going = [(x3 - late[0]) / far, (y3 - late[1]) / far];
+          const n = 90, L = [0]; let q = P(0);               // the point e of the way along its length
+          for (let i = 1; i <= n; i++) { const g = P(i / n); L.push(L[i - 1] + Math.hypot(g[0] - q[0], g[1] - q[1])); q = g; }
+          const want = e * L[n]; let i = 1; while (i < n && L[i] < want) i++;
+          const [x, y] = P((i - 1 + (want - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1])) / n);
+          if (was && now > was[1]) lean += (clamp((x - was[0]) / (now - was[1]) * 4, -2.5, 2.5) * (1 - e * e) - lean) * 0.12;
+          was = [x, now];
+          svg.style.transform = `translate3d(${(x - x0).toFixed(2)}px, ${(y - y0).toFixed(2)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(1 + (k1 - 1) * soft(e)).toFixed(4)})`;
+          if (t < 1) requestAnimationFrame(step); else done();
+        };
+        requestAnimationFrame(step);
+      });
+      svg.remove();
+      plusOne();
+      // The knock: the bar is thrown the way he was going, tips as it's hit on
+      // its end, and rings down like a spring. Its own transforms are left
+      // alone (these are the separate translate, rotate and scale).
+      const bar = home.closest(".nav__island") || home, hit = innerWidth < 721 ? 11 : 16;
+      const ring = (secs, hz, damp, at) => Array.from({ length: 49 }, (_, i) => { const q = i / 48, T = q * secs, a = Math.exp(-damp * T) * (1 - q * q * q); return at(a * Math.sin(T * hz * 6.283), a * Math.cos(T * hz * 6.283)); });
+      bar.animate(ring(1.15, 3.1, 4.2, (s) => ({ translate: `${(hit * going[0] * s).toFixed(2)}px ${(hit * 0.8 * going[1] * s).toFixed(2)}px`, rotate: `${(3.2 * s).toFixed(2)}deg`, scale: `${(1 - 0.05 * s).toFixed(4)} ${(1 + 0.06 * s).toFixed(4)}` })), { duration: 1150 });
+      home.animate(ring(0.95, 3.6, 5, (s) => ({ scale: `${(1 + 0.22 * s).toFixed(4)} ${(1 - 0.2 * s).toFixed(4)}` })), { duration: 950 });
+    };
+
+    const seat = () => {
+      cup = newCup();
+      stage.append(cup.f.svg);
+      if (slow) return cup.f.svg.animate([{ transform: "translateX(44px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 1000, easing: "cubic-bezier(.22, 1, .36, 1)" }).finished.catch(() => {});
+      return Promise.resolve();
+    };
+    const again = async () => {
+      whipped = 0; pace = paceTo = ang = vel = 0;
+      milk.on = false; milk.v = 0.62;                      // and a fresh carton
+      V.mix.x = V.mix.to = 0; V.mix.v = 0;                  // an empty bowl: nothing to see change
+      bar.setAttribute("aria-valuenow", 0);
+      const seated = seat();
+      await till(() => V.bs.x > 0.9);
+      await refill();
+      Object.assign(V.wy, { x: -118, v: 0 }); Object.assign(V.wo, { x: 0, v: 0 });
+      aim({ wo: 1 }, 11, 1); aim({ wy: 0 }, 6, 1);
+      await till(() => V.wy.x > -5);
+      await seated;
+    };
+
+    const DO = { pourMilk: doPourMilk, straw: doStraw };
+    // The whisk answers the press itself, straight away; the rest wait for the click. A press that began on one step never sets
+    // off the next.
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      downOn = at;
+      if (busy) return;
+      if (at === "whisk") whisk();
+      else if (at !== "straw") { V.cq.v += 1.3; wake(); }
+    });
+    stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { over = true; if (!busy) aim({ lift: 7 }, 16, 0.7); } });
+    stage.addEventListener("pointerleave", () => { over = false; aim({ lift: 0 }, 14, 0.8); });
+    stage.addEventListener("click", (e) => {
+      const key = e.detail === 0;                          // Enter, Space or a screen reader
+      if (busy || (!key && downOn !== at)) return;
+      if (at === "whisk") { if (key) whisk(); return; }
+      begin();
+      DO[at]();
+    });
+    cup = newCup();
+    stage.append(cup.f.svg);
+    say("whisk"); draw();
+    // awake whenever a good part of it is on screen: it ends level with the
+    // photo, so on a short window it sits right at the foot of the page
+    if (slow) new IntersectionObserver(([e]) => {
+      const now = e.isIntersecting && e.intersectionRatio >= 0.35;
+      if (now === seen) return;
+      seen = now;
+      if (!seen) return;
+      if (at === "whisk" && !whipped) vel += 50;
+      if (at === "pourMilk" && !busy) beat();
+      wake();
+    }, { threshold: [0, 0.35, 0.7] }).observe(stage);
   }
 
   // Intro: the home page when arriving from outside the site, or ?intro. The

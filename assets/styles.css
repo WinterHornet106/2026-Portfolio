@@ -9179,3 +9179,71 @@ html body.has-toc.cs--dda main .cs-tile--posters.cs-tile--posters .cs-tile__shot
   /* the Playground cards' category pills, smaller (27 Dec 2026, Jay): 22 tall, were 30 */
   html body.page-side:not(#x) .side-cards .side-card__img > .side-pill { top: 8px; right: 8px; padding: 5.75px 8px; font-size: 10.5px; }
 }
+
+/* About's opening is one layout (28 Dec 2026, Jay): the headline starts level
+   with the top of the photo, "I'm Jay" sits in the middle, and the hojicha
+   station ends level with the photo's foot. The photo
+   beside that paragraph alone left a hole above it and another in the text.
+   Phones: headline, photo, then the paragraph. Photo cropped 4:5 from
+   PC230415.jpg, square corners. Before: .verbose-backup/before-about-hero/ */
+.about-hero__photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 0; }
+.about-hero__photo > img { display: block; width: 100%; height: 100%; }
+@media (min-width: 721px) {
+  html body.page-about:not(#x) main > .about-hero {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); grid-template-rows: auto auto 1fr auto;
+    column-gap: var(--s-8); row-gap: 0; padding-bottom: var(--s-8) !important;
+  }
+  .about-hero > * { grid-column: 1; }
+  .about-hero > .about-hero__photo { grid-column: 2; grid-row: 1 / -1; align-self: start; }
+  html body.page-about:not(#x) .about-hero > .hero__lead { margin-top: -.2em !important; }   /* the tops of the capitals, not the line box, meet the photo's top edge */
+  html body.page-about:not(#x) .about-hero > .copy-block { align-self: end; padding-top: var(--s-6); margin-bottom: -6px !important; }
+  html body.page-about:not(#x) .about-hero .copy-block .lede { font-size: 17px !important; line-height: 1.5 !important; }
+}
+@media (min-width: 721px) and (max-width: 959px) {
+  html body.page-about:not(#x) main > .about-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 50%); column-gap: var(--s-6); }
+  html body.page-about:not(#x) .about-hero .hero__lead { font-size: 30px !important; }
+}
+@media (max-width: 720px) {
+  /* a landscape crop on phones (28 Dec 2026, Jay): the tall one filled the
+     screen. tea-wide.jpg is cut 7:5 from "PC230415 copy.jpg". */
+  .about-hero > .about-hero__photo { aspect-ratio: 7 / 5; margin: var(--s-5) 0; }
+  /* even lines, so the two paragraphs stack as one block with no short last line (28 Dec 2026, Jay) */
+  html body.page-about:not(#x) .about-hero > .copy-block > p { max-width: 312px !important; text-wrap: balance !important; }
+  html body.page-about:not(#x) .about-hero > .hero__lead { margin-top: 0; }
+}
+
+/* Make a hojicha (28 Dec 2026, Jay): the toy in the gap beside About's photo.
+   main.js draws it and runs it (see "Make a hojicha" there). Wide windows: at
+   the foot of the column, level with the bottom of the photo. Narrower ones have no gap, so it
+   sits under everything. The scene is 840 x 340 units; the cup is placed in
+   percentages of it. */
+.brew { width: 100%; max-width: 420px; }
+.brew__stage { position: relative; display: block; width: 100%; aspect-ratio: 840 / 340; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.brew__stage:focus-visible { outline-offset: 8px; }
+.brew__scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.brew__cup { position: absolute; left: 40.476%; top: 38.529%; width: 18.333%; height: auto; overflow: visible; pointer-events: none; }
+.brew__cup.is-flying { position: fixed; z-index: 2147483000; margin: 0; transform-origin: 0 0; will-change: transform; }
+.brew__row { display: flex; align-items: center; gap: var(--s-3); min-height: 20px; margin-top: var(--s-2); font-size: 13px; line-height: 20px; color: oklch(84% 0.006 250); }
+.brew__hint { transition: opacity .16s linear; }
+.brew__bar { flex: none; width: 88px; height: 6px; border-radius: 3px; transition: opacity var(--t-base) var(--ease); background: rgb(255 255 255 / .16); overflow: hidden; }
+.brew__bar.is-off { opacity: 0; }
+.brew__bar > span { display: block; height: 100%; border-radius: 3px; background: #E7C39E; transform: scaleX(0); transform-origin: 0 50%; }
+.brew__count { margin-left: auto; color: oklch(70% 0.008 250); font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) {
+  .brew { max-width: 380px; }                              /* leaves the bowl room to tip under the text */
+  html body.page-about:not(#x) .about-hero > .copy-block { grid-row: 3; align-self: center; padding-top: 0; margin-bottom: 0 !important; }
+  html body.page-about:not(#x) .about-hero > .brew { grid-row: 4; align-self: end; margin-bottom: -5px; }   /* the words under the tray, not their line box, end level with the photo's foot */
+}
+@media (min-width: 1024px) and (max-width: 1099px) { .brew { max-width: 340px; } }
+@media (min-width: 721px) and (max-width: 1023px) {
+  html body.page-about:not(#x) .about-hero > .brew { grid-column: 1 / -1; grid-row: 5; justify-self: center; margin-top: var(--s-8); }
+  .about-hero > .about-hero__photo { grid-row: 1 / 5; }
+}
+@media (max-width: 720px) {
+  .about-hero > .brew { margin: var(--s-7) auto 0; }
+  .brew__row { font-size: 12px; }
+}
+/* the bowl and the milk pass in front of the glass */
+.brew__front { z-index: 1; }
+/* one more made: floats up beside the Hojicha in the nav as he lands */
+.nav-plus { position: fixed; z-index: 2147483000; pointer-events: none; font-size: 20px; font-weight: 700; line-height: 24px; color: #FFDDB8; text-shadow: 0 0 6px rgb(0 0 0 / .8), 0 1px 2px rgb(0 0 0 / .7); font-variant-numeric: tabular-nums; }
