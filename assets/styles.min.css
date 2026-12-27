@@ -5137,4 +5137,157 @@ mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 html body.page-side main :is(.side__demo, .side-card__img:not(.side-card__img--photo)) {
 background: linear-gradient(180deg, rgba(255,255,255,.115), rgba(255,255,255,.082));
 }
+@media (max-width: 720px) {
+html body.page-home main > .hero > .hero__lead.hero__lead { font-size: clamp(1.5rem, 7.6vw, 2.125rem) !important; }
+html body.page-home main > .hero > .hero__sub .hero__tag.hero__tag.hero__tag { font-size: 12px !important; width: auto; max-width: 34ch; }
+html body.page-home main > .hero .hero__links.hero__links, html body.page-home main > .hero .hero__links.hero__links * { font-size: 12px !important; }
+}
+@media (max-width: 720px) {
+html body.page-home:not(.has-toc):not(.page-about) main > header.hero.shell:not(.cs-toc):not(.section-divider) { row-gap: 12px; padding-top: clamp(122px, 23vh, 194px) !important; }
+html body.page-home main > header.hero.shell > .hero__sub { padding-top: 9px; }
+html body.page-home main > header.hero.shell > .hero__lead.hero__lead { line-height: 1.15 !important; }
+html body.page-home main > header.hero.shell > .hero__sub .hero__tag.hero__tag { line-height: 1.5; }
+html body.page-home main > header.hero.shell .hero__links { gap: var(--s-5); margin: 9px 0 -18px; }
+}
+@media (max-width: 720px) {
+html body.page-home main > header.hero.shell { position: relative; isolation: isolate; }
+html body.page-home main > header.hero.shell::before {
+content: ""; position: absolute; z-index: -1; inset: calc(clamp(122px, 23vh, 194px) - 64px) 0 -24px; pointer-events: none;
+background: #0b0c0f; opacity: .8;
+-webkit-mask: linear-gradient(180deg, transparent, rgba(0,0,0,.5) 32px, #000 64px, #000 calc(100% - 64px), rgba(0,0,0,.5) calc(100% - 32px), transparent), linear-gradient(90deg, #000 60%, rgba(0,0,0,.5) 80%, transparent);
+-webkit-mask-composite: source-in;
+mask: linear-gradient(180deg, transparent, rgba(0,0,0,.5) 32px, #000 64px, #000 calc(100% - 64px), rgba(0,0,0,.5) calc(100% - 32px), transparent) intersect, linear-gradient(90deg, #000 60%, rgba(0,0,0,.5) 80%, transparent);
+}
+html body.page-home main > header.hero.shell > .hero__rail--top { margin-bottom: -1px; }
+html body.page-home main > header.hero.shell .hero__status.hero__status { color: var(--ink); }
+}
+@keyframes nav-menu-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) {
+.nav.has-island.is-open .nav__island .nav__links { top: 0; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links { transition: none; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a { animation: nav-menu-drop .5s cubic-bezier(.25,.8,.3,1) both; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(1) { animation-delay: .06s; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(2) { animation-delay: .13s; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(3) { animation-delay: .2s; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(4) { animation-delay: .27s; }
+.nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a:nth-of-type(5) { animation-delay: .34s; }
+}
+@media (prefers-reduced-motion: reduce) { .nav.has-island.is-open .nav__island:is(.is-menu, .is-menuing) .nav__links > a { animation: none; } }
+@media (max-width: 720px) {
+:is(body.page-side, body.page-dark) :is(.nav.has-island, .nav[data-tone]) .nav__island {
+--fill: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.025)), rgba(24,25,29,.42);
+-webkit-backdrop-filter: blur(4px) saturate(140%) brightness(.78);
+backdrop-filter: blur(4px) saturate(140%) brightness(.78);
+}
+:is(body.page-side, body.page-dark) .nav.has-island.is-open .nav__island {
+--fill: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03)), rgba(22,23,27,.72);
+-webkit-backdrop-filter: blur(10px) saturate(140%) brightness(.78);
+backdrop-filter: blur(10px) saturate(140%) brightness(.78);
+}
+}
+@media (max-width: 720px) {
+html body[class*="cs--"] main a.back.back, html body[class*="cs--"] main > .hero.cs-intro .hero__rail--top { font-size: 12px; line-height: 1.5; }
+html body[class*="cs--"] main > .hero.cs-intro { padding-top: 20px !important; }
+html body[class*="cs--"] main > .hero.cs-intro .hero__lead.hero__lead { font-size: clamp(1.3125rem, 6.2vw, 1.75rem) !important; line-height: 1.15 !important; margin: 6px 0 0; max-width: 12.5em; text-wrap: wrap; }
+html body[class*="cs--"] main > .hero.cs-intro .hero__sub { margin-top: 14px; }
+html body[class*="cs--"] main > .hero.cs-intro .hero__sub .hero__tag.hero__tag { font-size: 12px !important; line-height: 1.5; max-width: none; text-wrap: balance; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts.cs-facts { margin: 22px 0 -4px !important; row-gap: 6px; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts > div { grid-template-columns: 52px 1fr; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts :is(dt, dd) { font-size: 12px; line-height: 1.5; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts dd { max-width: 184px; }
+}
+@media (max-width: 720px) {
+html body[class*="cs--"] main > .hero.cs-intro .hero__rail--top { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html body[class*="cs--"] main > .hero.cs-intro .hero__lead.hero__lead { margin-top: 0; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts > div:last-child { display: none; }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts.cs-facts { margin: 30px 0 4px !important; row-gap: var(--s-2); }
+html body[class*="cs--"] main > .hero.cs-intro .cs-facts dd { color: oklch(84% 0.006 250); }
+}
+@media (max-width: 720px) {
+html body.has-toc[class*="cs--"] main > section.cs-flow.cs-flow { padding-top: var(--s-7) !important; padding-bottom: var(--s-7) !important; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text { font-size: 12px; line-height: 1.55; text-wrap: balance; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > h2:not(.x):not(.y) { font-size: 17px !important; font-weight: 450 !important; line-height: 1.25 !important; max-width: none; text-wrap: balance; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > p.cs-kicker { margin-bottom: var(--s-2); }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > :is(p, h3):not(.cs-kicker):not(.x):not(.y) { font-size: 12px !important; line-height: 1.55 !important; max-width: none; color: oklch(84% 0.006 250); text-wrap: balance; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story.cs-story--titled .cs-story__text.cs-story__text > h3:first-child:not(.x):not(.y),
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story-pair .cs-story .cs-story__text.cs-story__text > h3:first-child:not(.x):not(.y) { font-size: 13px !important; font-weight: 500 !important; line-height: 1.4 !important; color: var(--ink); }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story.cs-story--close .cs-story__text.cs-story__text > h3:not(.x):not(.y) { font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: var(--ink); }
+html body.has-toc[class*="cs--"] main .flow .flow__cap b { font-size: 14px; font-weight: 500; line-height: 1.4; }
+html body.has-toc[class*="cs--"] main .flow .flow__cap li > span { margin-top: 2px; font-size: 12px; line-height: 1.5; }
+html body.has-toc[class*="cs--"] main .cs-next .title { font-size: 14px !important; }
+}
+@media (max-width: 720px) {
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story-pair { row-gap: var(--s-4); }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story-pair + .cs-story-pair { margin-top: var(--s-4); }
+html body.has-toc[class*="cs--"] main :is(.cs-story-pair > .cs-story, .cs-flow > .cs-story--titled) { position: relative; border-radius: var(--thumb-r); background: var(--glass-fill); box-shadow: var(--glass-drop); }
+html body.has-toc[class*="cs--"] main :is(.cs-story-pair > .cs-story, .cs-flow > .cs-story--titled)::after {
+content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; corner-shape: inherit; pointer-events: none;
+background: var(--glass-edge);
+-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html body.has-toc[class*="cs--"] main .cs-story-pair > .cs-story > figure.cs-tile.cs-tile--ui.cs-tile--ui { position: static; margin: 0; padding: 0; background: none !important; box-shadow: none; }
+html body.has-toc[class*="cs--"] main .cs-story-pair > .cs-story > figure.cs-tile.cs-tile--ui.cs-tile--ui::after { content: none; }
+html body.has-toc[class*="cs--"] main section.cs-flow:is(.cs-flow, #x) :is(.cs-story-pair > .cs-story, .cs-story--titled) > .cs-story__text.cs-story__text { order: 1; margin: 0; padding: 0 64px 24px 20px; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story-pair .cs-story .cs-story__text.cs-story__text > h3:first-child:not(.x):not(.y) { font-size: 14px !important; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story-pair .cs-story .cs-story__text.cs-story__text > h3:first-child + p:not(.x):not(.y) { margin-top: 2px !important; max-width: 216px; line-height: 1.5 !important; color: var(--body-soft); text-wrap: wrap; }
+html body.has-toc[class*="cs--"] main :is(.flow, .cs-story-pair > .cs-story > figure) > .loop-btn { top: auto; right: 12px; bottom: 12px; }
+}
+@media (max-width: 720px) {
+html body.has-toc[class*="cs--"] main > #overview.section--first { padding-top: 41px !important; padding-bottom: 43px !important; }
+html body.has-toc[class*="cs--"] main .cs-swipe { row-gap: 10px; }
+html body.has-toc[class*="cs--"] main > section.cs-flow.cs-flow { padding-top: 44px !important; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > p.cs-kicker { margin-bottom: 3px; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > h2:not(.x) + p:not(.x):not(.y) { margin-top: 10px !important; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story .cs-story__text.cs-story__text > p.cs-ask:not(.x):not(.y) { margin-top: 14px !important; }
+html body.has-toc[class*="cs--"] main #solution > .cs-story-pair + .cs-story:not(.x) { margin-top: 44px; }
+html body.has-toc[class*="cs--"] main #solution > .cs-story-pair + .cs-story .cs-story__text.cs-story__text > h3:first-child:not(.x):not(.y) { display: block; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: var(--ink); }
+html body.has-toc[class*="cs--"] main #solution > .cs-story-pair + .cs-story .cs-story__text.cs-story__text > h3:first-child::after { content: none !important; }
+html body.has-toc[class*="cs--"] main #solution > .cs-story-pair + .cs-story .cs-story__text.cs-story__text > h3 + p:not(.x):not(.y) { display: block; margin-top: 2px !important; }
+html body.has-toc[class*="cs--"] main .cs-showcase { row-gap: 25px; }
+html body.has-toc[class*="cs--"] main .cs-figure { row-gap: 9px; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story--close.cs-story--close:not(.x) { margin-top: 37px; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story--close.cs-story--close .cs-story__text.cs-story__text > h3 + p:not(.x):not(.y) { margin-top: 6px !important; }
+html body.has-toc[class*="cs--"] main section.cs-flow .cs-story--close.cs-story--close .cs-story__text.cs-story__text > p + p:not(.x):not(.y) { margin-top: 14px !important; }
+html body.has-toc[class*="cs--"] main > section:has(> .cs-next) { padding-top: 5px !important; }
+html body.has-toc[class*="cs--"] main .cs-next { row-gap: 2px; }
+html body.has-toc[class*="cs--"] main .cs-next .arr { line-height: 18px; }
+html body.has-toc[class*="cs--"] .foot.foot { padding-top: 26px; row-gap: 28px; }
+html body.has-toc[class*="cs--"] .foot.foot :is(.brand-line, .blurb, .foot__h, .foot__links a) { font-size: 12px !important; }
+html body.has-toc[class*="cs--"] .foot.foot .blurb { margin: 4px 0 0; max-width: none; }
+}
+@media (max-width: 480px) {
+html body.has-toc[class*="cs--"] .foot.foot .foot__h { margin-bottom: 4px; }
+}
+@media (max-width: 480px) and (pointer: coarse) {
+html body.has-toc[class*="cs--"] .foot.foot .foot__h { margin-bottom: -6px; }
+}
+@media (max-width: 720px) {
+html body.has-toc.cs--carepath main .cs-flow > .cs-story--titled:not(.x) { display: flex; flex-direction: column; margin-top: var(--s-4) !important; }
+html body.has-toc.cs--carepath main .cs-flow > .cs-story--intro + .cs-story--titled:not(.x) { margin-top: 24px !important; }
+html body.has-toc.cs--carepath main .cs-flow > .cs-story--titled > figure.cs-tile.cs-tile--scr.cs-tile--scr { position: static; margin: 0; padding: 28px 16px 32px !important; background: none !important; box-shadow: none; }
+html body.has-toc.cs--carepath main .cs-flow > .cs-story--titled > figure.cs-tile.cs-tile--scr.cs-tile--scr::after { content: none; }
+html body.has-toc.cs--carepath main .cs-flow > .cs-story--titled > figure > .loop-btn { top: auto; right: 12px; bottom: 12px; }
+html body.has-toc.cs--carepath main section.cs-flow:is(.cs-flow, #x) .cs-carousel__slide.cs-carousel__slide > .cs-story__text.cs-story__text { padding: 0; }
+html body.has-toc.cs--carepath main section.cs-flow .cs-story.cs-story--titled .cs-story__text.cs-story__text > h3:first-child:not(.x):not(.y) { font-size: 14px !important; }
+html body.has-toc.cs--carepath main section.cs-flow .cs-story.cs-story--titled .cs-story__text.cs-story__text > h3:first-child + p:not(.x):not(.y) { margin-top: 2px !important; max-width: 240px; line-height: 1.5 !important; color: var(--body-soft); text-wrap: pretty; }
+html body.has-toc:is(.cs--carepath, .cs--dda) main > .hero.cs-intro .hero__lead.hero__lead { text-wrap: balance; }
+html body.has-toc.cs--dda main > #overview.section--first { padding-bottom: 48px !important; }
+html body.has-toc.cs--dda main section.cs-flow:is(.cs-flow, #x) .cs-story-pair > .cs-story > .cs-story__text.cs-story__text { padding: 20px 20px 24px; }
+html body.has-toc.cs--dda main .cs-story-pair > .cs-story { overflow: hidden; }
+html body.has-toc.cs--dda main .cs-story-pair > .cs-story > figure { margin: 0; }
+html body.has-toc.cs--dda main .cs-tile .cs-tile__shot figcaption { font-size: 12px; line-height: 1.5; }
+html body.has-toc.cs--dda main .cs-tile .cs-tile__shot figcaption b { margin-bottom: 2px; font-size: 14px; line-height: 1.4; }
+html body.has-toc.cs--dda main .dg.dg .dg__kicker { font-size: 12px; }
+html body.has-toc.cs--dda main .dg.dg .dg__title { font-size: 14px; font-weight: 500 !important; line-height: 1.4 !important; }
+html body.has-toc.cs--dda main .dg.dg .pr__item .h { font-size: 14px; font-weight: 500; line-height: 1.4; }
+html body.has-toc.cs--dda main .dg.dg .pr__item p:not(.h) { font-size: 12px; line-height: 1.5; }
+html body.has-toc.cs--carepath main section.cs-flow:is(.cs-flow, #x) > .cs-story--titled:not(:has(.loop-btn)) > .cs-story__text.cs-story__text,
+html body.has-toc.cs--dda main section.cs-flow:is(.cs-flow, #x) .cs-story-pair > .cs-story > .cs-story__text.cs-story__text { padding-right: 20px; }
+html body.has-toc.cs--dda main section.cs-flow .cs-story-pair .cs-story .cs-story__text.cs-story__text > h3:first-child + p:not(.x):not(.y) { max-width: 272px; text-wrap: balance; }
+html body.has-toc.cs--dda main .cs-tile--compare { row-gap: 28px; }
+html body.has-toc[class*="cs--"] main .cs-next .title { text-wrap: balance; }
+html body.has-toc[class*="cs--"] main section.cs-flow > :not(:has(figcaption)) + .cs-story--close.cs-story--close:not(.x) { margin-top: 43px; }
+}
+@media (max-width: 350px) { html body.has-toc.cs--dda main .dg-narrow .dg.dg .pr__art { zoom: .48; } }
 
