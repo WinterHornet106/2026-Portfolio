@@ -5140,14 +5140,6 @@ html body.page-home main > header.hero.shell > .hero__sub .hero__tag.hero__tag {
 html body.page-home main > header.hero.shell .hero__links { gap: var(--s-5); margin: 9px 0 -18px; }
 }
 @media (max-width: 720px) {
-html body.page-home main > header.hero.shell { position: relative; isolation: isolate; }
-html body.page-home main > header.hero.shell::before {
-content: ""; position: absolute; z-index: -1; inset: calc(clamp(122px, 23vh, 194px) - 64px) 0 -24px; pointer-events: none;
-background: #0b0c0f; opacity: .8;
--webkit-mask: linear-gradient(180deg, transparent, rgba(0,0,0,.5) 32px, #000 64px, #000 calc(100% - 64px), rgba(0,0,0,.5) calc(100% - 32px), transparent), linear-gradient(90deg, #000 60%, rgba(0,0,0,.5) 80%, transparent);
--webkit-mask-composite: source-in;
-mask: linear-gradient(180deg, transparent, rgba(0,0,0,.5) 32px, #000 64px, #000 calc(100% - 64px), rgba(0,0,0,.5) calc(100% - 32px), transparent) intersect, linear-gradient(90deg, #000 60%, rgba(0,0,0,.5) 80%, transparent);
-}
 html body.page-home main > header.hero.shell > .hero__rail--top { margin-bottom: -1px; }
 html body.page-home main > header.hero.shell .hero__status.hero__status { color: var(--ink); }
 }
