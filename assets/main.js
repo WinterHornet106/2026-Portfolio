@@ -546,11 +546,16 @@ const whenReached = (() => {
       { scale: 1 / 2, jacobi: 8 },    // fewer pressure passes (warm-started, so still smooth)
       { scale: 1 / 3, jacobi: 8 },    // a third of the pixels; the CSS blur hides the difference
       { scale: 1 / 4, jacobi: 6 },
+      { scale: 1 / 4, jacobi: 6, still: true },   // even that's too much: one picture of the dots, then nothing more is drawn (27 Dec 2026)
     ];
-    let level = 0, SCALE = LEVELS[0].scale;
+    // Where a slow machine ended up is remembered for the visit, so it doesn't
+    // lag again at the start of every page (27 Dec 2026, Jay: laggy on a PC).
+    let level = 0;
+    try { level = Math.min(LEVELS.length - 1, Math.max(0, +sessionStorage.getItem("skyLevel") || 0)); } catch {}
+    let SCALE = LEVELS[level].scale;
     let vel = [], col = [], prs = [], milk = [], div = null, duo = null, seen = null, cells = null, gridW = 0, gridH = 0, simW = 0, simH = 0, fresh = true, milkFresh = true;
     // the dots' own springs (see JELLY above): made the first time the mouse moves
-    let fxOk = !!(fxP && fxDotP), fx = null, fxN = 0, fxBuf = null, fxW = 0, fxH = 0, spare = 0;
+    let fxOk = !!(fxP && fxDotP) && level < 3, fx = null, fxN = 0, fxBuf = null, fxW = 0, fxH = 0, spare = 0;
     let fxIn = 0, fxMoved = -1e9, fxT = 0, mx = 0, my = 0, tx = 0, ty = 0, mvx = 0, mvy = 0, hvx = 0, hvy = 0, fxHere = false, fxFlat = true, fxReach = JELLY.reach, flying = false;   // m: the press, t: the mouse, hv: the hand's speed
     const fxClear = () => { if (fx) fx.forEach(free); fx = null; };
     const fxMake = () => {
@@ -812,6 +817,9 @@ const whenReached = (() => {
       gl.viewport(0, 0, PW, PH);
       gl.uniform1f(probeP.u.uTime, time); gl.uniform1f(probeP.u.uAspect, aspect);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    const probeRead = () => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
       gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, probePx);
       for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) {
         let lo = -0.15, hi = 0.4;
@@ -849,6 +857,9 @@ const whenReached = (() => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb); gl.viewport(0, 0, PW, PH);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cells.tex); gl.uniform1i(meterP.u.uCells, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    const meterRead = () => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, probeFb);
       gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, probePx);
       const part = [0, 0, 0];
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) part[Math.floor(x / CW)] += probePx[(y * PW + x) * 4] / 255 / (CW * PH);
@@ -880,16 +891,28 @@ const whenReached = (() => {
     // power (Low Power Mode, Energy Saver), and drawing less doesn't speed it up.
     // It used to count as slow, so a few seconds after the cursor started moving
     // the dots dropped to half resolution: a visible reset and dim (26 Dec 2026, Jay).
-    let lastT = 0, slowSum = 0, slowN = 0, even = 0;
-    const adapt = (now) => {
+    // Four holes closed (27 Dec 2026, Jay: laggy on a PC). Frames over a quarter
+    // of a second were thrown out, so the slowest machines never stepped down at
+    // all. It didn't look while the page was at rest. An even 30 a second was
+    // always taken for power saving, but a PC that just misses 60 is held to
+    // exactly that too; away from Apple it now steps down, though never as far
+    // as the last two levels on that alone. And each page began again at the top.
+    const apple = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+    let lastT = 0, slowSum = 0, slowN = 0, slowMs = 0, even = 0;
+    const adapt = (now, still) => {
       const gap = lastT ? now - lastT : 0;
       lastT = now;
-      if (!gap || gap > 250 || now - born < 2500 || level >= LEVELS.length - 1) return;
-      slowSum += gap; slowN++; if (gap > 30 && gap < 37) even++;
-      if (slowN < 60) return;
-      const avg = slowSum / slowN, capped = even > slowN * 0.85;
-      slowSum = 0; slowN = 0; even = 0;
-      if (avg > 22 && !capped) { level++; SCALE = LEVELS[level].scale; sized = false; }
+      if (!gap || gap > 2000 || now - born < 2500 || level >= LEVELS.length - 1) return;
+      const g = Math.min(gap, 250);                                         // one long hiccup isn't a slow machine
+      slowSum += g / (still ? 90 : 22); slowMs += g; slowN++; if (gap > 30 && gap < 37) even++;
+      if (slowN < 60 && !(slowMs > 1200 && slowN > 7)) return;
+      const by = slowSum / slowN, capped = even > slowN * 0.85;             // by: over 1 is too slow
+      slowSum = slowMs = slowN = even = 0;
+      if (by <= 1 || (capped && (apple || level > 1))) return;
+      level = Math.min(LEVELS.length - 1, level + (by > 2.5 ? 2 : 1));
+      SCALE = LEVELS[level].scale; sized = false;
+      if (level > 2) { fxOk = false; fxClear(); }                           // the jelly rests
+      try { sessionStorage.setItem("skyLevel", String(level)); } catch {}
     };
     // At most about 60 frames a second: on a 120Hz screen every other
     // frame is skipped, halving the graphics work for no visible change.
@@ -908,27 +931,36 @@ const whenReached = (() => {
     // frame, needs only 8 pressure steps.
     const STILL = 1e-5, CRAWL = 2.5e-4;
     let drawn = 0, liquidAt = -1e9, calmed = false, speed = 0, nap = 0, slept = false;
-    const rouse = () => { if (nap) { clearTimeout(nap); nap = 0; kick(); } };
+    let asked = 0, turn = false, frozen = false, lastHeld = -1e9;
+    const rouse = () => {
+      if (nap) { clearTimeout(nap); nap = 0; kick(); }
+      else if (frozen && held) kick();                                      // the intro's glass still parts a still sky
+    };
     const pushing = () => {
       if (cx === null || px === null || Math.hypot(cx - px, cy - py) <= 0.0004) return false;
       // the mouse further down the page than the sky reaches moves no water
       return held;                                  // only the intro's glass pushes the liquid now; the cursor plays with the dots (see JELLY)
     };
+    const restMs = () => (level ? 43 : 28);                                  // the slow drift, on a machine that struggles: about 20 a second
     const frame = (now) => {
       raf = 0;
       if (!visible || document.hidden) { lastT = 0; return; }
       const atRest = (speed < STILL || now - lastPush > 5000) && !held && !pushing();
       const still = atRest && !(fxOk && now - fxMoved < 3500);           // moving jelly is drawn on every frame, even at 120 a second, so it keeps up with the hand
-      if (!slept && now - drawn < (still ? 30 : atRest && !level ? 6 : 14)) { raf = requestAnimationFrame(frame); return; }
+      if (!slept && now - drawn < (still ? restMs() + 2 : atRest && !level ? 6 : 14)) { raf = requestAnimationFrame(frame); return; }
       slept = false;
       const step = drawn ? Math.min(4, (now - drawn) / (1000 / 60)) : 1;
       drawn = now;
-      if (!still) adapt(now); else lastT = 0;
+      adapt(now, still); if (held) lastHeld = now;
       if (atRest && !calmed) { vel.forEach(clear); calmed = true; }
       if (!atRest) calmed = false;
       if (!sized || ratio !== window.devicePixelRatio) { if (!resize()) return fallback(); liquidAt = -1e9; }
       const aspect = simW / simH;
-      if (now - probed > 250) { probed = now; if (metered) meter(); probe((now - start) / 1000, aspect); }
+      // Read back one picture after it was drawn, when the graphics chip has
+      // long finished it. Read straight away, the page stood still until the
+      // chip had caught up, twice at a time (27 Dec 2026, PC lag).
+      if (asked) { if (asked > 1) meterRead(); else probeRead(); asked = 0; }
+      if (!lifted) { probed = now; probe((now - start) / 1000, aspect); probeRead(); }
       easeLifts(1 - Math.pow(0.04, step / 60)); easeGains(1 - Math.pow(0.001, step / 60));   // quick, or it lags behind the drift   // eases most of the way in about a second
       // This frame's push, capped so a flick doesn't tear the water.
       let on = 0, vx = 0, vy = 0, clr = 1;
@@ -1025,7 +1057,7 @@ gl.viewport(0, 0, gridW, gridH);
       tex(0, seen, cellP.u.uS); gl.uniform2f(cellP.u.uBox, boxW, boxH); gl.uniform1f(cellP.u.uCell, cell);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      if (!metered) meter();                                                // the first picture is already at the right light
+      if (!metered) { meter(); meterRead(); }                                                // the first picture is already at the right light
       px = cx; py = cy;
       const moving = fxOn(now) && (fx || fxMake());
       if (moving) { fxStep(now); fxDraw(); fxFlat = false; } else {
@@ -1037,6 +1069,7 @@ gl.viewport(0, 0, gridW, gridH);
       pass(dotP, null, (u) => { tex(0, cells, u.uCells); gl.uniform2f(u.uBox, boxW, boxH); gl.uniform2f(u.uGrid, gridW, gridH); gl.uniform1f(u.uPx, dpx); gl.uniform1f(u.uCell, cell); gl.uniform3fv(u.uGain, shownGains()); });
       gl.disable(gl.SCISSOR_TEST);
       }
+      if (now - probed > 125) { probed = now; turn = !turn; if (turn) { meter(); asked = 2; } else { probe((now - start) / 1000, aspect); asked = 1; } }   // each four times a second
       if (waiting) { warmed = true; raf = 0; return; }                      // warmed up: hold here, unseen
       if (!shown) {
         shown = true;
@@ -1044,7 +1077,9 @@ gl.viewport(0, 0, gridW, gridH);
         else requestAnimationFrame(() => layer.classList.add("is-on"));                      // fade in once there's a picture
         try { sessionStorage.setItem("skySeen", "1"); } catch {}
       }
-      if (still) nap = setTimeout(() => { nap = 0; slept = true; kick(); }, 28);
+      frozen = Boolean(LEVELS[level].still) && !held && now - lastHeld > 4000;
+      if (frozen) { asked = 0; return; }
+      if (still) nap = setTimeout(() => { nap = 0; slept = true; kick(); }, restMs());
       else raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf && !nap && visible && !document.hidden && !(waiting && warmed)) raf = requestAnimationFrame(frame); };
@@ -1052,6 +1087,7 @@ gl.viewport(0, 0, gridW, gridH);
       new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }).observe(layer);
     }
     document.addEventListener("visibilitychange", kick);
+    window.addEventListener("resize", () => { if (frozen) kick(); });
     kick();
     return () => { waiting = false; kick(); };
   };
@@ -1319,10 +1355,26 @@ gl.viewport(0, 0, gridW, gridH);
     let prevLift = 0, prevTilt = 0, velLift = 0, velTilt = 0;
 
     let leftInFront = false;
+    // Only what changed is written, and nothing finer than the eye can see
+    // (27 Dec 2026, Jay: "make it as smooth as you can"). Every frame used to
+    // rewrite every part, moved or not, and a wave far too small to show kept
+    // the whole nav repainting for seconds after each scroll: about half of
+    // Home's graphics load. snap: a twenty-fifth of a screen pixel, in the
+    // drawing's own units, measured as he wakes.
+    // Before: .verbose-backup/main-before-logo-lighter.js
+    let snap = 0.1;
+    const to = (v) => +(Math.round(v / snap) * snap).toFixed(2);
+    const deg = (v) => +(Math.round(v * 11 / snap) * snap / 11).toFixed(4);   // the same step at the far end of the glass
+    const wrote = new WeakMap();
+    const put = (node, name, v) => {
+      let o = wrote.get(node); if (!o) wrote.set(node, (o = {}));
+      if (o[name] !== v) { o[name] = v; node.setAttribute(name, v); }
+    };
+    const measureSnap = () => { const w = svg.clientWidth; if (w) snap = Math.min(0.8, Math.max(0.1, 540 / (w * (window.devicePixelRatio || 1)) * 0.04)); };
     const render = () => {
       const sq = P.squash;
-      el.body.setAttribute("transform",
-        `translate(281 630) translate(0 ${P.lift}) rotate(${P.tilt}) scale(${1 + sq * 0.6} ${1 - sq}) translate(-281 -630)`);
+      put(el.body, "transform",
+        `translate(281 630) translate(0 ${to(P.lift)}) rotate(${deg(P.tilt)}) scale(${1 + sq * 0.6} ${1 - sq}) translate(-281 -630)`);
       // Ground shadows, the way a resting object casts them (light from the
       // top left), in two flat tones and no gap, so it sits on the ground
       // rather than hovering:
@@ -1337,13 +1389,13 @@ gl.viewport(0, 0, gridW, gridH);
       {
         const up = Math.max(0, -P.lift), wide = 1 + sq * 0.6;
         const kc = Math.max(0, 1 - up / 40), ks = 1 - Math.min(0.6, up / 200);
-        el.contact.setAttribute("cx", (291 + P.tilt * 4).toFixed(1));
-        el.contact.setAttribute("rx", (252 * wide * (0.85 + 0.15 * kc)).toFixed(1));
-        el.contact.setAttribute("fill-opacity", (0.34 * kc).toFixed(3));
-        el.cast.setAttribute("cx", (332 + P.tilt * 2 + up * 0.15).toFixed(1));
-        el.cast.setAttribute("rx", (262 * wide * ks).toFixed(1));
-        el.cast.setAttribute("ry", (50 * ks).toFixed(1));
-        el.cast.setAttribute("fill-opacity", (0.14 * ks).toFixed(3));
+        put(el.contact, "cx", to(291 + P.tilt * 4));
+        put(el.contact, "rx", to(252 * wide * (0.85 + 0.15 * kc)));
+        put(el.contact, "fill-opacity", (0.34 * kc).toFixed(3));
+        put(el.cast, "cx", to(332 + P.tilt * 2 + up * 0.15));
+        put(el.cast, "rx", to(262 * wide * ks));
+        put(el.cast, "ry", to(50 * ks));
+        put(el.cast, "fill-opacity", (0.14 * ks).toFixed(3));
       }
       // the dark layer below follows the surface's overall slope (a
       // least-squares line through the columns), more gently
@@ -1351,19 +1403,19 @@ gl.viewport(0, 0, gridW, gridH);
       for (let i = 0; i < LQ.N; i++) { const xc = i - (LQ.N - 1) / 2; sxy += xc * eta[i]; sxx += xc * xc; }
       const slope = sxy / sxx / LQ.dx;
       const tip = Math.atan(-slope) * 57.3 * 0.6;
-      el.wave.setAttribute("transform", `rotate(${tip} 281 430)`);
+      put(el.wave, "transform", `rotate(${deg(tip)} 281 430)`);
       // drink level: the surface sits at L (193 full, 622 is past the bottom),
       // and turns coffee-coloured once it drops into the dark layer
       const L = 193 + 429 * P.drain;
       // the body of the drink starts at the simulated surface line
-      let bd = `M0 ${(L - etaAt(0)).toFixed(1)}`;
-      for (let x = 40; x <= 520; x += 20) bd += `L${x} ${(L - etaAt(x)).toFixed(1)}`;
-      el.below.setAttribute("d", `${bd}L540 ${(L - etaAt(540)).toFixed(1)}V953H0Z`);
+      let bd = `M0 ${to(L - etaAt(0))}`;
+      for (let x = 40; x <= 520; x += 20) bd += `L${x} ${to(L - etaAt(x))}`;
+      put(el.below, "d", `${bd}L540 ${to(L - etaAt(540))}V953H0Z`);
       // the straw is cut along the same surface line, so wherever the
       // surface tilts or waves, the straw goes under it exactly there
-      let ad = `M-60 -60H600V${(L - etaAt(540)).toFixed(1)}`;
-      for (let x = 520; x >= 40; x -= 20) ad += `L${x} ${(L - etaAt(x)).toFixed(1)}`;
-      el.above.setAttribute("d", `${ad}L-60 ${(L - etaAt(0)).toFixed(1)}Z`);
+      let ad = `M-60 -60H600V${to(L - etaAt(540))}`;
+      for (let x = 520; x >= 40; x -= 20) ad += `L${x} ${to(L - etaAt(x))}`;
+      put(el.above, "d", `${ad}L-60 ${to(L - etaAt(0))}Z`);
       // the surface: the ellipse of the glass's opening at that height,
       // lifted and dropped along its width by the simulated waves
       // The last of it: once the level reaches the floor (556) the drink's
@@ -1379,16 +1431,16 @@ gl.viewport(0, 0, gridW, gridH);
       for (let i = 0; i <= 48; i++) {
         const th = (i / 48) * Math.PI * 2, x = pcx + prx * Math.cos(th);
         const y = pcy - etaAt(x) * (1 - e) + pry * Math.sin(th);
-        d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+        d += `${i ? "L" : "M"}${to(x)} ${to(y)}`;
       }
-      el.surface.setAttribute("d", d + "Z");
+      put(el.surface, "d", d + "Z");
       const c = clamp((L - 395) / 40, 0, 1), mix = (a, b) => Math.round(a + (b - a) * c);
       const toDrop = (v, w) => Math.round(v + (w - v) * e);
-      el.surface.setAttribute("fill", `rgb(${toDrop(mix(235, 107), 217)} ${toDrop(mix(214, 72), 190)} ${toDrop(mix(180, 38), 152)})`);
+      put(el.surface, "fill", `rgb(${toDrop(mix(235, 107), 217)} ${toDrop(mix(214, 72), 190)} ${toDrop(mix(180, 38), 152)})`);
       el.drink.style.opacity = clamp((566 - L) / 20, 0, 1);
       const swap = clamp((fin - 0.9) / 0.1, 0, 1);
       el.surface.style.opacity = 1 - swap;
-      el.drop.setAttribute("opacity", swap.toFixed(3));
+      put(el.drop, "opacity", swap.toFixed(3));
       // straw: swings about where it enters the drink (447, 193) and slides
       // along its own length (up the straw is 0.336, -0.942)
       const sl = P.sip + sway.s;
@@ -1397,23 +1449,23 @@ gl.viewport(0, 0, gridW, gridH);
       // passing through the glass (a soft stop, no hard corner in the motion)
       const a0 = P.straw + sway.a, A = 4.4;
       const ang = a0 > A - 1 ? A - Math.exp(-(a0 - (A - 1))) : a0;
-      const stf = `translate(${0.336 * sl} ${-0.942 * sl}) rotate(${ang} 447 193)`;
-      el.straws.forEach((g) => g.setAttribute("transform", stf));   // above and under the drink move as one
+      const stf = `translate(${to(0.336 * sl)} ${to(-0.942 * sl)}) rotate(${deg(ang)} 447 193)`;
+      el.straws.forEach((g) => put(g, "transform", stf));   // above and under the drink move as one
       // eyes: size, then pupils (pose + spring), then lids
       const s = 1 + 0.14 * P.wide;
-      el.scale.forEach((g) => g.setAttribute("transform", `translate(${EYE_C[0]} ${EYE_C[1]}) scale(${s}) translate(${-EYE_C[0]} ${-EYE_C[1]})`));
+      el.scale.forEach((g) => put(g, "transform", `translate(${EYE_C[0]} ${EYE_C[1]}) scale(${s}) translate(${-EYE_C[0]} ${-EYE_C[1]})`));
       const k = clamp(P.look, 0, 1);
       const px = 96 * P.look + pupil.x, py = 16 * k - 34 * P.perk + pupil.y;
       // At rest the pupil's left side is tucked past the edge of the white;
       // as it slides right that edge tightens so it doesn't look wider.
       const pd = `M${-19 + 50.4 * k} 301.83H129.375L103.977 396.208C101.156 406.689 91.6527 413.972 80.7989 413.971H${-44.6 + 27.4 * k}Z`;
-      el.pupils.forEach((p) => { p.setAttribute("transform", `translate(${px} ${py})`); p.setAttribute("d", pd); });
+      el.pupils.forEach((p) => { put(p, "transform", `translate(${to(px)} ${to(py)})`); put(p, "d", pd); });
       const front = P.look > 0.5;                          // looking right, the left eye comes forward
       if (front !== leftInFront) { leftInFront = front; el.eyes.appendChild(el.eye[front ? 0 : 1]); }
       const top = P.lid, y = 245 + 250 * top;
       const lid = top > 0.005 ? `M-10 235H235V${y - 10}Q112 ${y + 14} -10 ${y - 10}Z` : "";
       const lash = top > 0.005 && top < 0.97 ? `M-10 ${y - 10}Q112 ${y + 14} 235 ${y - 10}` : "";
-      for (let i = 0; i < 2; i++) { el.lids[i].setAttribute("d", lid); el.lashes[i].setAttribute("d", lash); }
+      for (let i = 0; i < 2; i++) { put(el.lids[i], "d", lid); put(el.lashes[i], "d", lash); }
     };
 
     const tweens = new Set();
@@ -1476,12 +1528,15 @@ gl.viewport(0, 0, gridW, gridH);
         }
       }
       render();
-      const still = (v) => Math.abs(v) < 0.02;
+      // He stops once all that's left is under the smallest step drawn (snap):
+      // a speed counts as what it could still become on its spring, a turn as
+      // how far it moves the far end of the glass.
+      const still = (v, per = 1) => Math.abs(v) < Math.max(0.02, snap / per);
       let wet = 0;
       for (let i = 0; i < LQ.N; i++) wet = Math.max(wet, Math.abs(eta[i]), Math.abs(flow[i]) * 0.05);
-      const moving = tweens.size || wet > STILL ||
-        !still(pupil.x) || !still(pupil.y) || !still(pupil.vx) || !still(pupil.vy) ||
-        !still(sway.a) || !still(sway.va) || !still(sway.s) || !still(sway.vs);
+      const moving = tweens.size || wet > Math.max(STILL, snap) ||
+        !still(pupil.x) || !still(pupil.y) || !still(pupil.vx, 1 / 18) || !still(pupil.vy, 1 / 18) ||
+        !still(sway.a, 11) || !still(sway.va, 1) || !still(sway.s) || !still(sway.vs, 1 / 16);
       if (!moving) {                                       // at rest: settle exactly on the original pose
         sway.a = sway.va = sway.s = sway.vs = 0;
         eta.fill(0); flow.fill(0); pupil.x = pupil.y = pupil.vx = pupil.vy = 0;
@@ -1489,7 +1544,7 @@ gl.viewport(0, 0, gridW, gridH);
       }
       raf = moving ? requestAnimationFrame(tick) : 0;
     };
-    const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const wake = () => { if (!raf) { measureSnap(); last = performance.now(); raf = requestAnimationFrame(tick); } };
     // a shove to the water: sets it flowing sideways (v < 0 to the left)
     const kick = (v) => { for (let i = 1; i < LQ.N; i++) flow[i] += v * 90; wake(); };
     // Move to a key pose: which numbers, how long, what easing. A newer move
