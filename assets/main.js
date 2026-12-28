@@ -3678,7 +3678,7 @@ gl.viewport(0, 0, gridW, gridH);
       b.deep.setAttribute("transform", `translate(0 ${(lie + 98).toFixed(2)})`);
       at3(b.collar, inTea * (0.35 + 0.65 * m)); at3(b.wet, inTea * (0.42 - 0.2 * m)); at3(b.sunk, inTea * 0.34 * (1 - m));
       at3(b.ring, clamp(Math.abs(vel) / 110, 0, 0.6) * V.wo.x);
-      fill.style.transform = `scaleX(${m.toFixed(3)})`;
+      fill.style.transform = `scaleX(${Math.min(1, m / 0.985).toFixed(3)})`;   // full at the point whisked() moves on
     };
 
     // ----- the foam -----
@@ -3947,7 +3947,7 @@ gl.viewport(0, 0, gridW, gridH);
       const me = ++sayN;
       if (!slow || !hint.textContent) { hint.textContent = t; hint.style.opacity = t ? 1 : 0; return; }
       hint.style.opacity = 0;
-      setTimeout(() => { if (me === sayN) { hint.textContent = t; hint.style.opacity = t ? 1 : 0; } }, 160);
+      setTimeout(() => { if (me === sayN) { hint.textContent = t; hint.style.opacity = t ? 1 : 0; } }, t ? 160 : 600);   // emptied only once the bar beside them has faded too, or it slides left mid-fade
     };
     const say = (step) => {
       at = step; busy = false;
@@ -3958,7 +3958,7 @@ gl.viewport(0, 0, gridW, gridH);
       if (step === "pourMilk") beat(); else remind(step === "straw" ? 800 : 1500);
     };
     narrow.addEventListener("change", () => { if (!busy && hint.textContent) words(sayFor(at)); });
-    const begin = () => { busy = true; clearTimeout(nudge); words(""); aim({ lift: 0 }, 16, 0.9); };
+    const begin = (keep) => { busy = true; clearTimeout(nudge); if (!keep) words(""); aim({ lift: 0 }, 16, 0.9); };
     // whatever is next gives a small hop, so it's clear what to press
     const remind = (ms = 3200) => {
       clearTimeout(nudge);
@@ -4000,9 +4000,10 @@ gl.viewport(0, 0, gridW, gridH);
       froth(1 / CLICKS); remind(); wake();
     };
     const whisked = async () => {
-      begin(); bar.classList.add("is-off");
+      begin(true);
       stage.setAttribute("aria-label", "Pouring the hojicha");
-      await till(() => V.mix.x > 0.985);
+      await till(() => V.mix.x > 0.985);                   // the bar fills right up, then goes with the words
+      words(""); bar.classList.add("is-off");
       aim({ wy: -118 }, 7, 1);
       await till(() => V.wy.x < -70);                      // clear of the tea before it fades
       aim({ wo: 0 }, 11, 1);
