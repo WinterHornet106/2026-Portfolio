@@ -4164,6 +4164,16 @@ gl.viewport(0, 0, gridW, gridH);
       svg.classList.add("is-flying");
       Object.assign(svg.style, { left: `${x0 - W / 2}px`, top: `${y0 - H / 2}px`, width: `${W}px`, height: `${H}px`, transform: `scale(${1 / NEAR})`, transformOrigin: "50% 50%" });
       document.body.append(svg);
+      // His glass is see-through, so white words behind it read as if they were
+      // in front of him. While he's up here it has a solid back, the page's own
+      // dark, there before he reaches any words and gone again by the bar.
+      const solid = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      solid.setAttribute("fill", "#0B0C0F"); solid.setAttribute("stroke", "#0B0C0F"); solid.setAttribute("stroke-width", "4"); solid.setAttribute("opacity", "0");
+      const wall = svg.querySelector("[data-body] > path").cloneNode();
+      ["fill", "stroke", "stroke-opacity", "stroke-width"].forEach((n) => wall.removeAttribute(n));
+      solid.append(wall, svg.querySelector("[data-body] > ellipse").cloneNode());
+      ["fill", "fill-opacity"].forEach((n) => solid.lastChild.removeAttribute(n));
+      svg.querySelector("[data-body]").prepend(solid);
       const DRAW = 1120, LET = 880, SNAP = 800, MS = LET + SNAP, RAMP = 0.55;   // drawing back; when it lets go; flying; how much of the flight he spends getting up to speed
       let t0 = 0, was = null, lean = 0, eased = false, going = [1, 0];
       await new Promise((done) => {
@@ -4191,6 +4201,7 @@ gl.viewport(0, 0, gridW, gridH);
             return P((i - 1 + (want - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1])) / n);
           };
           const at = along(), x = at[0] + (x0 - bx) * (1 - slide), y = at[1] + (y0 - by) * (1 - drawn);   // the end of one runs under the start of the other
+          solid.setAttribute("opacity", Math.min(clamp((now - t0) / 260, 0, 1), clamp((1 - e) / 0.2, 0, 1)).toFixed(2));
           const size = 1 / (1 + (1 / NEAR - 1) * drawn + (1 / k1 - 1 / NEAR) * Math.pow(e, 1.2));
           const late = P(0.8), far = Math.hypot(x3 - late[0], y3 - late[1]) || 1;
           going = [(x3 - late[0]) / far, (y3 - late[1]) / far];
